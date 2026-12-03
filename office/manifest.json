@@ -14,19 +14,19 @@
   "categories": ["productivity", "lifestyle"],
   "icons": [
     {
-      "src": "assets/icon-192.png",
+      "src": "assets/icon-192-santa.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/icon-512.png",
+      "src": "assets/icon-512-santa.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/icon-512.png",
+      "src": "assets/icon-512-santa.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
