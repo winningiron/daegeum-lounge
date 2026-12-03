@@ -121,6 +121,8 @@ def enrich(p, kind):
         'no': p['no'],
         'code': p['code'],
         'kind': kind,
+        'real': kind == 'real',
+        'mock': kind == 'mock',
         'title': p['title'],
         'stage': stage,
         'stageName': p.get('stageName') or '',

@@ -430,7 +430,7 @@
     if (!list.length) return;
     state.index = (i + list.length) % list.length;
     const p = list[state.index];
-    const isPractice = !!(p.mock || p.real);
+    const isPractice = !!p.kind;            // kind: real | mock (통합 목록), 초견연습 곡에는 없다
     state.marksPiece = p.no;
     $('#mNo').textContent = codeOf(p);
     $('#mTitle').textContent = p.title;
