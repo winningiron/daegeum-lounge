@@ -1,3 +1,5 @@
 work/
 __pycache__/
 tools/__pycache__/
+data/mock.js
+data/real.js

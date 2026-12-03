@@ -10592,390 +10592,331 @@
   "m": "M201",
   "mock": true,
   "stars": 1.0,
-  "title": "플랫 셋 모의고사",
+  "title": "플랫 셋 기초",
   "level": "모의고사",
   "key": "E♭",
   "fifths": -3,
   "meters": [
-   "4/4",
-   "3/4",
-   "6/8",
    "4/4"
   ],
   "tempos": [
-   72
+   66
   ],
-  "bars": 44,
+  "bars": 42,
   "lines": [
    6,
    6,
    6,
    6,
-   7,
-   7,
+   6,
+   6,
    6
   ],
-  "focus": "C4~D6 · 변박 3회 · 역취 9%",
-  "evaluation": "변박 3회 · 역취 9% · 당김·붙임 11% · 모르덴트·트릴 13곳",
+  "focus": "C4~A♭5",
+  "evaluation": "당김·붙임 7%",
   "tags": [
-   "4/4/3/4/6/8/4/4",
+   "4/4",
    "복합 출제"
   ],
   "mod": false,
   "rng": [
    60,
-   86
+   80
   ],
-  "raw": 2.466,
+  "raw": 1.355,
   "image": "scores/1201.png?v=3",
   "pdf": "scores/1201.pdf?v=3",
-  "thumb": "scores/thumb/1201.jpg?v=3",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움",
-  "eb": true
+  "thumb": "scores/thumb/1201.jpg?v=3"
  },
  {
   "no": 1202,
   "m": "M202",
   "mock": true,
   "stars": 1.0,
-  "title": "E♭의 흐름",
+  "title": "E♭ 기초의 흐름",
   "level": "모의고사",
   "key": "E♭",
   "fifths": -3,
   "meters": [
-   "2/4",
-   "4/4",
-   "3/4",
-   "4/4",
-   "3/4",
    "4/4"
   ],
   "tempos": [
-   64
+   58
   ],
-  "bars": 48,
+  "bars": 42,
   "lines": [
-   7,
-   7,
-   7,
-   7,
-   7,
-   7,
+   6,
+   6,
+   6,
+   6,
+   6,
+   6,
    6
   ],
-  "focus": "D4~E♭6 · 변박 5회 · 역취 13%",
-  "evaluation": "변박 5회 · 3연음 7마디 · 역취 13% · 모르덴트·트릴 14곳",
+  "focus": "C4~A♭5",
+  "evaluation": "순차 위주의 기본 리듬",
   "tags": [
-   "2/4/4/4/3/4/4/4/3/4/4/4",
+   "4/4",
    "복합 출제"
   ],
   "mod": false,
   "rng": [
-   62,
-   87
+   60,
+   80
   ],
-  "raw": 2.542,
+  "raw": 1.336,
   "image": "scores/1202.png?v=3",
   "pdf": "scores/1202.pdf?v=3",
-  "thumb": "scores/thumb/1202.jpg?v=3",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움",
-  "eb": true
+  "thumb": "scores/thumb/1202.jpg?v=3"
  },
  {
   "no": 1203,
   "m": "M203",
   "mock": true,
   "stars": 1.0,
-  "title": "플랫 셋 변박",
+  "title": "플랫 셋 기초",
   "level": "모의고사",
   "key": "E♭",
   "fifths": -3,
   "meters": [
-   "2/4",
-   "3/4",
-   "4/4",
-   "3/4",
    "4/4"
   ],
   "tempos": [
-   66,
-   70
+   62,
+   66
   ],
-  "bars": 44,
+  "bars": 42,
   "lines": [
    6,
    6,
    6,
    6,
-   7,
-   7,
+   6,
+   6,
    6
   ],
-  "focus": "D♭4~E♭6 · 변박 4회 · 역취 10%",
-  "evaluation": "변박 4회 · 3연음 5마디 · 역취 10% · 모르덴트·트릴 11곳",
+  "focus": "C4~G5",
+  "evaluation": "순차 위주의 기본 리듬",
   "tags": [
-   "2/4/3/4/4/4/3/4/4/4",
+   "4/4",
    "복합 출제"
   ],
   "mod": false,
   "rng": [
-   61,
-   87
+   60,
+   79
   ],
-  "raw": 2.444,
+  "raw": 1.41,
   "image": "scores/1203.png?v=3",
   "pdf": "scores/1203.pdf?v=3",
-  "thumb": "scores/thumb/1203.jpg?v=3",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움",
-  "eb": true
+  "thumb": "scores/thumb/1203.jpg?v=3"
  },
  {
   "no": 1204,
   "m": "M204",
   "mock": true,
   "stars": 1.0,
-  "title": "E♭의 흐름",
+  "title": "E♭ 기초의 흐름",
   "level": "모의고사",
   "key": "E♭",
   "fifths": -3,
   "meters": [
-   "3/4",
    "4/4",
-   "3/4",
-   "6/8",
-   "4/4"
+   "3/4"
   ],
   "tempos": [
-   64,
-   76,
-   60
+   60,
+   52
   ],
-  "bars": 52,
+  "bars": 42,
   "lines": [
-   7,
-   7,
-   8,
-   8,
-   8,
-   8,
+   6,
+   6,
+   6,
+   6,
+   6,
+   6,
    6
   ],
-  "focus": "D4~E♭6 · 변박 4회 · 역취 12%",
-  "evaluation": "변박 4회 · 3연음 8마디 · 역취 12% · 당김·붙임 9%",
+  "focus": "D4~A♭5 · 변박 1회",
+  "evaluation": "변박 1회 · 당김·붙임 10%",
   "tags": [
-   "3/4/4/4/3/4/6/8/4/4",
+   "4/4/3/4",
    "복합 출제"
   ],
   "mod": false,
   "rng": [
    62,
-   87
+   80
   ],
-  "raw": 2.646,
+  "raw": 1.521,
   "image": "scores/1204.png?v=3",
   "pdf": "scores/1204.pdf?v=3",
-  "thumb": "scores/thumb/1204.jpg?v=3",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움",
-  "eb": true
+  "thumb": "scores/thumb/1204.jpg?v=3"
  },
  {
   "no": 1205,
   "m": "M205",
   "mock": true,
   "stars": 1.0,
-  "title": "E♭ 역취의 결",
+  "title": "플랫 셋 기초",
   "level": "모의고사",
   "key": "E♭",
   "fifths": -3,
   "meters": [
-   "6/8",
-   "2/4",
-   "6/8",
    "3/4"
   ],
   "tempos": [
-   66,
-   54
+   60
   ],
-  "bars": 52,
+  "bars": 56,
   "lines": [
-   7,
-   7,
-   7,
-   7,
+   8,
+   8,
+   8,
+   8,
    8,
    8,
    8
   ],
-  "focus": "C4~E♭6 · 변박 3회 · 역취 7%",
-  "evaluation": "변박 3회 · 역취 7% · 당김·붙임 13% · 모르덴트·트릴 10곳",
+  "focus": "C4~G5",
+  "evaluation": "당김·붙임 18%",
   "tags": [
-   "6/8/2/4/6/8/3/4",
+   "3/4",
    "복합 출제"
   ],
   "mod": false,
   "rng": [
    60,
-   87
+   79
   ],
-  "raw": 2.617,
+  "raw": 1.745,
   "image": "scores/1205.png?v=3",
   "pdf": "scores/1205.pdf?v=3",
-  "thumb": "scores/thumb/1205.jpg?v=3",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움",
-  "eb": true
+  "thumb": "scores/thumb/1205.jpg?v=3"
  },
  {
   "no": 1206,
   "m": "M206",
   "mock": true,
   "stars": 1.0,
-  "title": "3f 엇박과 붓점",
+  "title": "E♭ 기초의 흐름",
   "level": "모의고사",
   "key": "E♭",
   "fifths": -3,
   "meters": [
-   "2/4",
-   "4/4",
-   "3/4",
-   "2/4",
-   "3/4"
+   "4/4"
   ],
   "tempos": [
-   78,
-   86
+   68
   ],
-  "bars": 50,
+  "bars": 42,
   "lines": [
-   7,
-   7,
    6,
-   7,
-   7,
-   8,
-   8
+   6,
+   6,
+   6,
+   6,
+   6,
+   6
   ],
-  "focus": "E♭4~E♭6 · 변박 4회 · 역취 11%",
-  "evaluation": "변박 4회 · 3연음 6마디 · 역취 11% · 당김·붙임 9%",
+  "focus": "C4~A♭5",
+  "evaluation": "당김·붙임 7%",
   "tags": [
-   "2/4/4/4/3/4/2/4/3/4",
+   "4/4",
    "복합 출제"
   ],
   "mod": false,
   "rng": [
-   63,
-   87
+   60,
+   80
   ],
-  "raw": 2.726,
+  "raw": 1.454,
   "image": "scores/1206.png?v=3",
   "pdf": "scores/1206.pdf?v=3",
-  "thumb": "scores/thumb/1206.jpg?v=3",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움",
-  "eb": true
+  "thumb": "scores/thumb/1206.jpg?v=3"
  },
  {
   "no": 1207,
   "m": "M207",
   "mock": true,
   "stars": 1.0,
-  "title": "3f 잇단음표",
+  "title": "3f 입문 모의고사",
   "level": "모의고사",
   "key": "E♭",
   "fifths": -3,
   "meters": [
-   "4/4",
-   "3/4",
-   "6/8",
-   "4/4",
-   "3/4"
+   "4/4"
   ],
   "tempos": [
-   64,
    60
   ],
-  "bars": 44,
+  "bars": 42,
   "lines": [
    6,
    6,
    6,
    6,
    6,
-   7,
-   7
+   6,
+   6
   ],
-  "focus": "C4~E♭6 · 변박 4회 · 역취 15%",
-  "evaluation": "변박 4회 · 3연음 9마디 · 역취 15% · 당김·붙임 12%",
+  "focus": "C4~A♭5",
+  "evaluation": "당김·붙임 7%",
   "tags": [
-   "4/4/3/4/6/8/4/4/3/4",
+   "4/4",
    "복합 출제"
   ],
   "mod": false,
   "rng": [
    60,
-   87
+   80
   ],
-  "raw": 2.814,
+  "raw": 1.404,
   "image": "scores/1207.png?v=3",
   "pdf": "scores/1207.pdf?v=3",
-  "thumb": "scores/thumb/1207.jpg?v=3",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움",
-  "eb": true
+  "thumb": "scores/thumb/1207.jpg?v=3"
  },
  {
   "no": 1208,
   "m": "M208",
   "mock": true,
   "stars": 1.0,
-  "title": "E♭ 셈의 시험",
+  "title": "3f 입문 모의고사",
   "level": "모의고사",
   "key": "E♭",
   "fifths": -3,
   "meters": [
-   "4/4",
-   "6/8",
-   "3/4",
-   "6/8",
-   "3/4"
+   "4/4"
   ],
   "tempos": [
-   68,
-   60
+   62
   ],
-  "bars": 53,
+  "bars": 42,
   "lines": [
    6,
-   7,
-   8,
-   8,
-   8,
-   8,
-   8
+   6,
+   6,
+   6,
+   6,
+   6,
+   6
   ],
-  "focus": "C4~E♭6 · 변박 4회 · 역취 10%",
-  "evaluation": "변박 4회 · 역취 10% · 당김·붙임 9% · 모르덴트·트릴 7곳",
+  "focus": "D4~A♭5",
+  "evaluation": "당김·붙임 8%",
   "tags": [
-   "4/4/6/8/3/4/6/8/3/4",
+   "4/4",
    "복합 출제"
   ],
   "mod": false,
   "rng": [
-   60,
-   87
+   62,
+   80
   ],
-  "raw": 2.547,
+  "raw": 1.393,
   "image": "scores/1208.png?v=3",
   "pdf": "scores/1208.pdf?v=3",
-  "thumb": "scores/thumb/1208.jpg?v=3",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움",
-  "eb": true
+  "thumb": "scores/thumb/1208.jpg?v=3"
  },
  {
   "no": 1209,

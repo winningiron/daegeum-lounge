@@ -90,6 +90,7 @@ TIER_PLAN = ([1] * 20 + [2] * 50 + [3] * 70 + [4] * 45 + [5] * 15)
 KEY_SEQ = build_key_seq()          # 200곡 조성 — build_configs 가 곡 번호 순서로 쓴다
 
 METER_POOL = {
+    0: [(4, 4)] * 8 + [(3, 4)] * 2,
     1: [(4, 4)] * 4 + [(3, 4)] * 3 + [(2, 4)] * 1 + [(6, 8)] * 2,
     2: [(4, 4)] * 3 + [(3, 4)] * 2 + [(2, 4)] * 1 + [(6, 8)] * 2 + [(9, 8)] * 1 + [(12, 8)] * 1,
     3: [(4, 4)] * 3 + [(3, 4)] * 2 + [(2, 4)] * 1 + [(6, 8)] * 2 + [(9, 8)] * 1
@@ -99,7 +100,7 @@ METER_POOL = {
     5: [(4, 4)] * 2 + [(3, 4)] * 1 + [(2, 4)] * 1 + [(6, 8)] * 1 + [(9, 8)] * 1
        + [(12, 8)] * 1 + [(5, 8)] * 2 + [(7, 8)] * 3,
 }
-BASE_BPM = {1: (60, 78), 2: (68, 88), 3: (76, 96), 4: (84, 104), 5: (92, 116)}
+BASE_BPM = {0: (58, 68), 1: (60, 78), 2: (68, 88), 3: (76, 96), 4: (84, 104), 5: (92, 116)}
 
 
 def pick_mod_key(key, tier, rng):
@@ -115,8 +116,12 @@ def pick_mod_key(key, tier, rng):
 def sample_sections(tier, rng):
     """4~9개의 구간, 구간마다 박자 하나. 곡 전체 44~56마디."""
     pool = METER_POOL[tier]
-    n = rng.randint(4, 6) if tier == 1 else rng.randint(5, 8 if tier >= 3 else 7)
-    max_kinds = {1: 3, 2: 4, 3: 5, 4: 7, 5: 8}[tier]
+    if tier == 0:
+        # 입문 모의고사 — 박자 하나(변박 0) 아니면 둘(변박 1)
+        n = rng.randint(1, 2)
+    else:
+        n = rng.randint(4, 6) if tier == 1 else rng.randint(5, 8 if tier >= 3 else 7)
+    max_kinds = {0: 2, 1: 3, 2: 4, 3: 5, 4: 7, 5: 8}[tier]
     meters = []
     while len(meters) < n:
         m = rng.choice(pool)
@@ -138,7 +143,10 @@ def sample_sections(tier, rng):
         else:
             counts.append(rng.choice([5, 6, 6, 7, 8]))
     # 목표 마디 수에 맞춰 조금 자른다/늘린다
-    target = rng.choice([44, 48, 48, 52] if tier == 1 else ([48, 48, 52, 52] if tier == 2 else [48, 52, 52, 56]))
+    if tier == 0:
+        target = 42 if meters[0] == (4, 4) else 56
+    else:
+        target = rng.choice([44, 48, 48, 52] if tier == 1 else ([48, 48, 52, 52] if tier == 2 else [48, 52, 52, 56]))
     secs = list(zip(counts, meters))
     total = sum(c for c, _ in secs)
     while total > target and len(secs) > 4:
@@ -240,15 +248,15 @@ def make_recipe(rng, sections, tier):
             return m in sixteenth_meters
         return True
 
-    # 쉬운 모의고사(1~2)는 잇단음표를 아예 넣지 않거나 한 마디만 넣는다.
+    # 쉬운 모의고사(0~2)는 잇단음표를 아예 넣지 않거나 한 마디만 넣는다.
     # 어려운 모의고사는 5·6·7잇단과 32분을 섞어 '무엇이 나올지 모르는' 시험으로 만든다.
-    plan = [('trip', {1: rng.randint(1, 2), 2: rng.randint(1, 3)}.get(tier, rng.randint(2, 4))),
-            ('dot16', {1: rng.randint(1, 2), 2: rng.randint(2, 3)}.get(tier, rng.randint(2, 4))),
+    plan = [('trip', {0: 1, 1: rng.randint(1, 2), 2: rng.randint(1, 3)}.get(tier, rng.randint(2, 4))),
+            ('dot16', {0: 1, 1: rng.randint(1, 2), 2: rng.randint(2, 3)}.get(tier, rng.randint(2, 4))),
             ('rest_mid', rng.randint(1, 2)),
             ('rest_start', rng.randint(1, 2)),
-            ('run', {1: rng.randint(0, 1), 2: rng.randint(1, 2)}.get(tier, rng.randint(1, 3))),
+            ('run', {0: 0, 1: rng.randint(0, 1), 2: rng.randint(1, 2)}.get(tier, rng.randint(1, 3))),
             ('long', rng.randint(1, 2)),
-            ('tup5', {1: 0, 2: 1, 3: rng.randint(1, 2), 4: rng.randint(1, 3), 5: rng.randint(1, 3)}[tier]),
+            ('tup5', {0: 0, 1: 0, 2: 1, 3: rng.randint(1, 2), 4: rng.randint(1, 3), 5: rng.randint(1, 3)}[tier]),
             ('tup5b', 1 if (tier >= 3 and rng.random() < 0.5) else 0),
             ('tup6', 1 if (tier >= 4 and rng.random() < 0.6) else 0),
             ('tup7', 1 if (tier >= 5 and rng.random() < 0.5) else 0),
@@ -271,6 +279,10 @@ def make_recipe(rng, sections, tier):
         if m in recipe:
             continue
         x = rng.random()
+        if tier == 0:
+            # 입문 곡: 빈 마디와 긴 음이 많고 16분 달리기는 없다
+            recipe[m] = ('' if x < 0.5 else 'long' if x < 0.7 else 'dot16' if x < 0.88 else 'rest_mid')
+            continue
         if tier == 1:
             # 쉬운 곡: 빈 마디와 긴 음이 많고, 16분 달리기는 드물게
             recipe[m] = ('' if x < 0.42 else 'dot16' if x < 0.62 else 'trip' if x < 0.76
@@ -415,7 +427,9 @@ MOCK_PIECES = build_configs()
 #   조표는 곡 전체 3f 로 고정하고(조바꿈 없음), 대신 리듬·변박·역취·임시표·다이나믹·
 #   꾸밈표를 tier 안에서 최대한 섞어 '무엇이 나올지 모르는' 시험으로 만든다.
 # ---------------------------------------------------------------------------
-EB_TIER_PLAN = ([1] * 8 + [2] * 18 + [3] * 34 + [4] * 30 + [5] * 10)
+# 2026-12-03 — M201~M208 은 tier 0(진짜 입문: 박자 하나·변박 0~1·장식음 절제)으로 바꿨다.
+#   부이 검수 지적: M201(★1.0)이 변박 3회·장식음 24음으로 '가장 낮음' 입문에 비해 과했다.
+EB_TIER_PLAN = ([0] * 8 + [2] * 18 + [3] * 34 + [4] * 30 + [5] * 10)
 
 # 새 100곡의 별점 — 1.0~5.0 을 0.5 단위로 고르게 (합 100)
 TARGET_STARS_EB = ([1.0] * 8 + [1.5] * 9 + [2.0] * 11 + [2.5] * 12 + [3.0] * 14
@@ -474,7 +488,7 @@ def build_eb_configs():
                 octave_seq = [starts_all[len(starts_all) // 2]]
             # 다이나믹 — 곡 안에서 두세 번 바뀌게 (p → mf → f → p)
             dyn_marks = ['p', 'mp', 'mf', 'f']
-            dyn = {1: dyn_marks[min(3, tier - 1)] if tier else 'mp'}
+            dyn = {1: dyn_marks[min(3, tier - 1)] if tier >= 1 else 'mp'}
             pool_starts = [s for s in starts_all if s > 1]
             for st in rng.sample(pool_starts, min(len(pool_starts), rng.randint(2, 3))) if pool_starts else []:
                 dyn[st] = rng.choice(dyn_marks)
@@ -484,18 +498,20 @@ def build_eb_configs():
                     words[st - 1] = ['rit.' if tempos[st] < bpm0 else 'accel.']
             cfg = dict(
                 no=BASE_NO + n, m=f'M{201 + i:03d}', tier=tier, mock=True, eb=True,
-                level='고급' if tier >= 4 else '중급',
+                level='고급' if tier >= 4 else ('기초' if tier == 0 else '중급'),
                 key=key, seed=81000 + n * 983, sections=secs, lines=lines,
                 tempos=tempos, dynamics=dyn,
                 key_changes={},
-                seq=0.28 if tier >= 4 else (0.2 if tier == 3 else 0.1),
-                midi_range=(58, 88) if tier >= 3 else ((59, 87) if tier == 2 else (60, 85)),
-                max_interval={1: 4, 2: 5, 3: 6, 4: 7, 5: 8}[tier],
+                seq=0.28 if tier >= 4 else (0.2 if tier == 3 else (0.06 if tier == 0 else 0.1)),
+                midi_range=(58, 88) if tier >= 3 else ((59, 87) if tier == 2 else
+                                                       ((60, 80) if tier == 0 else (60, 85))),
+                max_interval={0: 3, 1: 4, 2: 5, 3: 6, 4: 7, 5: 8}[tier],
+                **({'grace_p': 0.10} if tier == 0 else {}),
                 peak=peak, low=low, octave_seq=octave_seq,
                 subito=([] if tier < 4 else peaks[:1]),
                 sf=([] if tier < 3 else pick_measure(rng, total, lambda m: True, set(peaks), 2)),
                 words=words, mix=recipe, gid=301 + i,
-                yeok_top=88, no_yeok=False, yeok_natural=True,
+                yeok_top=88, no_yeok=(tier == 0), yeok_natural=True,
                 yeok_phrases=((1, 2) if tier >= 3 else (1, 1)),
                 stem_fix=True, title='', tags=[])
             problems = g.check_line_plan(cfg)
@@ -510,7 +526,12 @@ def build_eb_configs():
     return out
 
 
+EB_TITLE_0 = ['E♭ 첫걸음', '플랫 셋 기초', 'E♭ 기초의 흐름', '3f 입문 모의고사']
+
+
 def make_eb_title(rng, tier):
+    if tier == 0:
+        return rng.choice(EB_TITLE_0)
     if tier == 5 and rng.random() < 0.4:
         return 'E♭ 실전 모의고사'
     return rng.choice(EB_TITLE)
@@ -758,7 +779,7 @@ def render_one(cfg, xml):
     png, pdf, size = g.render(xml, cfg['no'], SCORES, layout=dict(breaks='encoded'),
                               total=g.piece_total(cfg), label=cfg['m'])
     im = Image.open(png)
-    th = im.copy()
+    th = im.convert('RGB')
     th.thumbnail((560, 800), Image.LANCZOS)
     th.save(os.path.join(THUMBS, f"{cfg['no']:03d}.jpg"), quality=82, optimize=True)
     return png, pdf
@@ -864,8 +885,8 @@ def main(only=None):
         save_rows(rows.values())
         print(f"{cfg['m']} {cfg['tier']} {row['key']:2s} {'/'.join(row['meters'])[:26]:26s} "
               f"{row['bars']}마디 {mt['notes']}음 raw {row['raw']}", flush=True)
-    if len(rows) == len(MOCK_PIECES):
-        finalize()
+    if len(rows) == len(MOCK_PIECES) and not only:
+        finalize()          # 일부만 다시 조판했을 때는 별점을 건드리지 않는다
     print('elapsed', round(time.time() - t0, 1), 's')
 
 

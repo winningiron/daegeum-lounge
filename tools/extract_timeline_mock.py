@@ -15,7 +15,7 @@ import extract_timeline as et
 import gen_mock200 as gm
 import gen_real100 as gr
 
-ALL = gm.MOCK_PIECES + gr.REAL_PIECES
+ALL = gm.MOCK_PIECES + gr.real_pieces()
 
 
 def main(only=None):

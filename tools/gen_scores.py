@@ -1431,9 +1431,11 @@ class PieceBuilder:
         if lv == '기초':
             p_slot, sizes = self.cfg.get('grace_p', 0.28), [1]
         elif lv == '중급':
-            p_slot, sizes = 0.40, [1, 2]
+            # 2026-12-03 — 곡마다 정한 장식음 밀도(cfg['grace_p'])를 중급·고급에서도 쓴다.
+            # (그전에는 중급 0.40·고급 0.55 로 고정이라 단계가 올라가도 장식음 수가 그대로였다)
+            p_slot, sizes = self.cfg.get('grace_p', 0.40), [1, 2]
         else:
-            p_slot, sizes = 0.55, [2, 3]
+            p_slot, sizes = self.cfg.get('grace_p', 0.55), [2, 3]
         # 박 경계는 박자표에서 직접 구한다 (6/8 은 점4분음표 = 18 단위).
         # 변형 묶음 마디는 그 묶음 경계를 쓴다.
         beats = set(beat_bounds(meter, groups)[:-1])
@@ -2749,7 +2751,10 @@ def render(xml, number, outdir, credit='LEE SEUNG CHUL (with AI)',
 
     png_out = os.path.join(outdir, f"{filename or f'{number:03d}'}.png")
     pdf_out = os.path.join(outdir, f"{filename or f'{number:03d}'}.pdf")
-    canvas.save(png_out, optimize=True)
+    # 악보는 흑백에 가까워 16색 팔레트로 줄여도 화면·인쇄에서 같아 보인다.
+    # (2026-12-03 — RGB 로 저장하던 때보다 파일이 1/3 로 줄어 저장소 용량을 지킨다)
+    pal = canvas.convert('P', palette=Image.ADAPTIVE, colors=16)
+    pal.save(png_out, optimize=True)
 
     doc = fitz.open()
     # 기본은 A4 세로. 내용이 가로로 넓은 경우에만 A4 가로로 담는다
@@ -2759,7 +2764,7 @@ def render(xml, number, outdir, credit='LEE SEUNG CHUL (with AI)',
         page_w, page_h = 595, 842
     page = doc.new_page(width=page_w, height=page_h)
     buf = io.BytesIO()
-    canvas.save(buf, format="JPEG", quality=92, subsampling=0, optimize=True)
+    pal.save(buf, format="PNG", optimize=True)      # PDF 에도 같은 그림을 그대로 넣는다
     scale = min((page_w - 24) / canvas.width, (page_h - 24) / canvas.height)
     w, h = canvas.width * scale, canvas.height * scale
     page.insert_image(fitz.Rect((page_w - w) / 2, (page_h - h) / 2,

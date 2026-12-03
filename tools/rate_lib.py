@@ -12,8 +12,12 @@
   - 조표 난이도             : 대금에서 E♭(0) ~ D(1.7)
   - 최단음(ms)              : 가장 짧은 본음 길이
 
-난이도 지수(0~100) = 위 지표를 250곡 안에서 0~1로 정규화해 가중 합.
-별점 = 지수 순위를 9단계(1.0~5.0, 0.5 간격)로 고르게 나눈 값에
+난이도 지수(0~100) = 위 지표를 고정 눈금으로 0~1 로 나눠 가중 합한다
+(2026-12-03 v3 — 곡 집합에 따라 눈금이 흔들리던 순위 정규화를 없애고,
+ 변박(박자가 바뀌는 횟수)을 정식 지표로 넣었다).
+별점 = 단계(stage) 안에서 지수 순으로 매기는 사다리(gen_real100.finalize)와
+       모의고사용 지수 대응표(recalc_practice)로 붙이고,
+       변박 3회 이상 최소 2.0 · 5회 이상 2.5 · 7회 이상 3.0,
        불균등 박자 곡 최소 2.5, 역취 25% 이상 곡 최소 4.0 바닥을 적용.
 """
 import json
@@ -23,8 +27,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 KEY_DIFF = {'E♭': 0.0, 'B♭': 0.2, 'A♭': 0.4, 'D♭': 0.7, 'F': 0.9, 'C': 1.3, 'G': 1.5, 'D': 1.7}
 KEY_DIFF_MAX = 1.7
-WEIGHTS = {'yo': 0.15, 'leap': 0.09, 'tup': 0.16, 'sync': 0.05, 'meter': 0.22,
-           'tempo': 0.12, 'grace': 0.08, 'key': 0.08, 'short': 0.05}
+# 2026-12-03 v3 — 변박(byeon)을 0.20 으로 크게 넣고, 5/8·7/8·9/8 불균등 박자 몫(odd)을
+# 따로 두었다. 잇단(tup)은 길이만 보고 세는 값이라 3연음이 섞여 0.10 으로 낮춘다.
+WEIGHTS = {'byeon': 0.20, 'odd': 0.10, 'meter': 0.06, 'tup': 0.10, 'yo': 0.15,
+           'leap': 0.06, 'sync': 0.05, 'tempo': 0.09, 'grace': 0.06, 'key': 0.07,
+           'short': 0.06}
 STAR_DIFF = [(1.0, '가장 낮음'), (1.5, '낮은 편'), (2.5, '기초'), (3.5, '중간'),
              (4.5, '높은 편'), (5.0, '가장 높음')]
 
@@ -68,8 +75,10 @@ def features(tl, meters):
     yo = sum(1 for m in mids if m >= 83) / n_main * 100
     leaps = sum(1 for a, b in zip(mids, mids[1:]) if abs(b - a) >= 7) / max(1, len(mids) - 1) * 100
     tup_bars = set()
+    odd_bars = 0
     sixteenth = dotted = 0
     multi = any(m in ('6/8', '9/8', '12/8') for m in meters) and not any(m in ('4/4', '3/4', '2/4') for m in meters)
+    compound = any(m in ('6/8', '9/8', '12/8') for m in meters)
     for n in main:
         bi = min(max(n[3] - 1, 0), len(bars) - 1)
         b = bars[bi]
@@ -77,10 +86,12 @@ def features(tl, meters):
         d = n[1] * q / 60000.0
         ql = b['d'] * q / 60.0
         name, beat = beat_unit(ql)
+        if compound and (near(ql, 3.0) or near(ql, 4.5) or near(ql, 6.0)):
+            # 6/8·9/8·12/8 의 자연 세분은 8분음표(0.5쿼터)다. 점4분을 한 박으로 보고
+            # 나누면 보통 8분음표가 6연음으로 잘못 세어진다.
+            beat = 0.5
         if name is None:
             beat = 1.5 if multi else 1.0
-        if name == '3/4' and multi:
-            beat = 1.5                      # 6/8 을 3/4 로 잘못 읽지 않게
         if is_tuplet(d / beat):
             tup_bars.add(n[3])
         if abs(d - 0.25) < 0.012:
@@ -88,7 +99,13 @@ def features(tl, meters):
         if abs(d - 0.75) < 0.012:
             dotted += 1
     tempos = sorted(set(int(round(b['q'])) for b in bars))
+    for b in bars:
+        nm, _ = beat_unit(b['d'] * b['q'] / 60.0)
+        if nm in ('5/8', '7/8', '9/8'):
+            odd_bars += 1
     return {
+        'byeon': max(0, len(meters) - 1),      # 박자가 바뀌는 횟수
+        'odd': odd_bars / max(1, len(bars)),   # 5/8·7/8·9/8 마디 몫
         'yo': yo,
         'leap': leaps,
         'tup': len(tup_bars),
@@ -127,6 +144,44 @@ def normalizer(values, invert=False):
         x = (v - lo) / (hi - lo)
         return 1 - x if invert else x
     return fn
+
+
+def c01(x):
+    return 0.0 if x < 0 else (1.0 if x > 1 else x)
+
+
+def abs_index(f, meters, key):
+    """고정 눈금 난이도 지수 0~100 — 곡 집합과 무관하게 같은 값이 나온다.
+
+    변박 횟수(0~8), 불균등 박자, 잇단 마디(0~24), 역취·도약·당김 비중,
+    템포, 장식음, 조표, 최단음을 WEIGHTS 비율로 더한다.
+    """
+    span = f['tempoMax'] - f['tempoMin']
+    parts = {
+        'byeon': c01(f['byeon'] / 8.0),
+        'odd': c01(f['odd'] / 0.8),
+        'meter': meter_score(meters),
+        'tup': c01(f['tup'] / 24.0),
+        'yo': c01(f['yo'] / 35.0),
+        'leap': c01(f['leap'] / 25.0),
+        'sync': c01(f['sync'] / 25.0),
+        'tempo': c01((f['tempoMax'] + 0.5 * span - 60) / 56.0),
+        'grace': c01(f['grace'] / 60.0),
+        'key': KEY_DIFF.get(key, 0.5) / KEY_DIFF_MAX,
+        'short': c01(1.0 - f['minMs'] / 400.0),
+    }
+    return round(100 * sum(WEIGHTS[k] * parts[k] for k in WEIGHTS), 1)
+
+
+def byeon_floor(b):
+    """변박이 많으면 낮은 별점을 줄 수 없다 (입문 = 변박 1~2회)."""
+    if b >= 7:
+        return 3.0
+    if b >= 5:
+        return 2.5
+    if b >= 3:
+        return 2.0
+    return 1.0
 
 
 def difficulty_index(items, feats):
@@ -168,6 +223,7 @@ def apply_floors(stars, items, feats):
     for it in items:
         code = it['code']
         f = feats[code]
+        stars[code] = max(stars[code], byeon_floor(f['byeon']))
         if any(m in ('5/8', '7/8') for m in it['meters']):
             stars[code] = max(stars[code], 2.5)     # 불균등 박자
         if f['yo'] >= 25:

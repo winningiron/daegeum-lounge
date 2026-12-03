@@ -146,9 +146,10 @@ def enrich(p, kind):
         'cats': cats,
         'band': band_of(p['stars']),
         # 파일 내용이 2026-12-03 팔레트 PNG로 바뀌었으니 캐시를 새로 받게 버전을 올린다
-        'image': p['image'].split('?')[0] + '?v=3',
-        'pdf': p['pdf'].split('?')[0] + '?v=3',
-        'thumb': p['thumb'].split('?')[0] + '?v=3',
+        # 2026-12-03 난이도 사다리 개편으로 실전 100곡·M201~M208 악보를 다시 조판했다
+        'image': p['image'].split('?')[0] + '?v=4',
+        'pdf': p['pdf'].split('?')[0] + '?v=4',
+        'thumb': p['thumb'].split('?')[0] + '?v=4',
     }
 
 

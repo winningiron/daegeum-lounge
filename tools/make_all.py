@@ -105,7 +105,7 @@ def main(only=None, meta_only=False):
             png, pdf, size = g.render(xml, cfg['no'], SCORES,
                                       layout=dict(breaks='encoded'), total=total)
             im = Image.open(png)
-            th = im.copy()
+            th = im.convert('RGB')
             th.thumbnail((560, 800), Image.LANCZOS)
             th.save(os.path.join(THUMBS, f"{cfg['no']:03d}.jpg"), quality=82, optimize=True)
         else:
