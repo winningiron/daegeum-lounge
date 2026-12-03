@@ -28,6 +28,7 @@ window.LoungePlayer = (function () {
     focus: false, timerId: 0, rafId: 0,
     countdown: 0, countdownId: 0,
     a4: 442,
+    breathOn: false, breaths: [], hardSpots: [],
     mic: { on: false, stream: null, analyser: null, buf: null },
     session: null,
     result: null,
@@ -39,7 +40,8 @@ window.LoungePlayer = (function () {
   const NAMES = { 57: 'A3', 60: 'C4', 63: 'Ds4', 66: 'Fs4', 69: 'A4',
                   72: 'C5', 75: 'Ds5', 78: 'Fs5', 81: 'A5', 84: 'C6' };
   const Sound = {
-    ctx: null, master: null, bus: null, buffers: {}, ready: false, loading: null,
+    ctx: null, master: null, bus: null, pianoBus: null, clickBus: null,
+    buffers: {}, ready: false, loading: null,
     sources: new Set(),
     init() {
       if (!this.ctx) {
@@ -53,6 +55,43 @@ window.LoungePlayer = (function () {
       if (this.ctx.state === 'suspended') this.ctx.resume();
       return true;
     },
+    // 재생 한 번에 버스 하나를 새로 만들고, 그 안에서 피아노·메트로놈을 따로 통과시킨다.
+    // 모드 전환은 이 두 게인의 세기만 바꾸므로 울리던 소리를 자르지 않는다.
+    newBus() {
+      if (this.bus) { try { this.bus.disconnect(); } catch (e) {} }
+      this.bus = this.ctx.createGain();
+      this.pianoBus = this.ctx.createGain();
+      this.clickBus = this.ctx.createGain();
+      this.pianoBus.gain.value = S.mode === 'metro' ? 0 : 1;
+      this.clickBus.gain.value = S.mode === 'piano' ? 0 : 1;
+      this.pianoBus.connect(this.bus);
+      this.clickBus.connect(this.bus);
+      this.bus.connect(this.master);
+    },
+    // 재생 중 모드를 바꿀 때: 꺼진 쪽 소리는 짧게 줄이고, 켠 쪽은 바로 들리게
+    setModeGains(mode) {
+      const c = this.ctx;
+      if (!c || !this.pianoBus) return;
+      const now = c.currentTime;
+      const ramp = (g, v) => {
+        try {
+          g.gain.cancelScheduledValues(now);
+          g.gain.setValueAtTime(g.gain.value, now);
+          g.gain.linearRampToValueAtTime(v, now + 0.12);
+        } catch (e) { g.gain.value = v; }
+      };
+      ramp(this.pianoBus, mode === 'metro' ? 0 : 1);
+      ramp(this.clickBus, mode === 'piano' ? 0 : 1);
+    },
+    // 아직 울리지 않은(예약만 된) 소리를 취소한다. 배속·위치가 바뀔 때 쓴다.
+    cutAfter(t) {
+      for (const s of Array.from(this.sources)) {
+        if ((s.__when || 0) > t) {
+          try { s.stop(t); } catch (e) {}
+          this.sources.delete(s);
+        }
+      }
+    }, 
     load() {
       if (this.ready) return Promise.resolve(true);
       if (this.loading) return this.loading;
@@ -92,7 +131,8 @@ window.LoungePlayer = (function () {
       const sustainEnd = Math.max(when + atk + 0.02, when + dur);
       g.gain.setValueAtTime(peak, sustainEnd - 0.04 > when + atk ? sustainEnd - 0.04 : when + atk);
       g.gain.exponentialRampToValueAtTime(0.0001, sustainEnd + rel);
-      src.connect(g).connect(this.bus || this.master);
+      src.connect(g).connect(this.pianoBus || this.bus || this.master);
+      src.__when = when;
       src.start(when);
       src.stop(sustainEnd + rel + 0.05);
       this.sources.add(src);
@@ -110,9 +150,12 @@ window.LoungePlayer = (function () {
       g.gain.setValueAtTime(0.0001, when);
       g.gain.exponentialRampToValueAtTime(peak, when + 0.003);
       g.gain.exponentialRampToValueAtTime(0.0001, when + (lvl === 2 ? 0.20 : lvl === 1 ? 0.15 : 0.10));
-      o.connect(g).connect(this.master);
+      o.connect(g).connect(this.clickBus || this.bus || this.master);
+      o.__when = when;
       o.start(when);
       o.stop(when + (lvl === 2 ? 0.24 : 0.16));
+      this.sources.add(o);
+      o.onended = () => this.sources.delete(o);
       // 아주 짧은 타격감 (전자 메트로놈)
       const n = ctx.createBufferSource();
       const len = Math.floor(ctx.sampleRate * 0.012);
@@ -128,8 +171,11 @@ window.LoungePlayer = (function () {
       const bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
       bp.frequency.value = lvl === 2 ? 2600 : lvl === 1 ? 2200 : 1900;
-      n.connect(bp).connect(ng).connect(this.master);
+      n.connect(bp).connect(ng).connect(this.clickBus || this.bus || this.master);
+      n.__when = when;
       n.start(when);
+      this.sources.add(n);
+      n.onended = () => this.sources.delete(n);
     },
     tone(freq, when, dur, vol) {
       const ctx = this.ctx;
@@ -142,8 +188,11 @@ window.LoungePlayer = (function () {
       g.gain.setValueAtTime(vol || 0.16, when + dur - 0.12);
       g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
       o.connect(g).connect(this.master);
+      o.__when = when;
       o.start(when);
       o.stop(when + dur + 0.02);
+      this.sources.add(o);
+      o.onended = () => this.sources.delete(o);
     },
     panic() {
       for (const s of Array.from(this.sources)) {
@@ -164,9 +213,13 @@ window.LoungePlayer = (function () {
     if (S.tl && S.tl.no === no) return Promise.resolve(S.tl);
     if (S.reqNo === no && S.req) return S.req;
     S.reqNo = no;
-    S.req = fetch('data/tl/' + String(no).padStart(3, '0') + '.json?v=21')
+    S.req = fetch('data/tl/' + String(no).padStart(3, '0') + '.json?v=22')
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .catch(() => null);
+      .catch(() => {
+        // 실패한 약속을 캐시에 남기면 다시 눌러도 같은 실패만 돌려준다 → 지워서 재시도
+        S.req = null; S.reqNo = null;
+        return null;
+      });
     return S.req;
   }
 
@@ -204,6 +257,93 @@ window.LoungePlayer = (function () {
     return ev;
   }
 
+  /* ---------------- 호흡 자리 · 난구간 ---------------- */
+  const isTupletRatio = (r) => {
+    for (const n of [5, 6, 7, 9]) {
+      const k = r * n;
+      if (Math.abs(k - Math.round(k)) < 0.05 && Math.round(k) >= 1 && Math.round(k) <= n - 1 && r < 0.97) {
+        if (Math.abs(r * 8 - Math.round(r * 8)) < 0.04) continue;
+        return true;
+      }
+    }
+    return false;
+  };
+
+  // 쉼(0.4초 이상)이 오는 마디를 숨 자리로 잡는다. 악보는 그대로 두고 표시만 얹는다.
+  // 쉼이 드문 곡은 긴 음(1.5박 이상)이 끝나는 마디를 3마디 간격으로 보태 프레이즈 숨을 잡아 준다.
+  function computeBreaths(tl) {
+    const out = [];
+    const notes = tl.notes.filter((n) => n[4] !== 1);
+    for (let i = 0; i < notes.length - 1; i++) {
+      const gap = (notes[i + 1][0] - notes[i][0] - notes[i][1]) / 1000;
+      if (gap >= 0.4) out.push(notes[i][3]);
+    }
+    const last = notes[notes.length - 1];
+    const endBar = tl.bars[tl.bars.length - 1];
+    if (last && endBar.t + endBar.d - (last[0] / 1000 + last[1] / 1000) >= 0.4) out.push(last[3]);
+    let marks = Array.from(new Set(out)).sort((a, b) => a - b);
+    if (marks.length < 4) {
+      const bars = tl.bars;
+      const byBar = {};
+      notes.forEach((n) => { byBar[n[3]] = n; });   // 그 마디의 마지막 본음
+      const extra = [];
+      let prev = -9;
+      bars.forEach((b) => {
+        const n = byBar[b.n];
+        if (!n) return;
+        const beats = n[1] * b.q / 60000;
+        if (beats >= 1.5 && b.n - prev >= 3) { extra.push(b.n); prev = b.n; }
+      });
+      marks = Array.from(new Set(marks.concat(extra))).sort((a, b) => a - b);
+    }
+    // 너무 촘촘하면(쉼이 잦은 곡) 최소 2마디 간격으로 솎아 낸다
+    const thin = [];
+    marks.forEach((m) => { if (!thin.length || m - thin[thin.length - 1] >= 3) thin.push(m); });
+    return thin.slice(0, 20);
+  }
+
+  // 잇단이 빽빽한 마디·불균등 박자·역취 마디를 묶어 '난구간'으로 만든다.
+  function computeHardSpots(tl) {
+    const bars = tl.bars;
+    const tup = {}, hi = {}, irr = {};
+    for (const n of tl.notes) {
+      if (n[4] === 1) continue;
+      const bi = n[3] - 1;
+      const b = bars[Math.min(Math.max(bi, 0), bars.length - 1)];
+      const d = n[1] * b.q / 60000;
+      const ql = b.d * b.q / 60;
+      if (isTupletRatio(d / 1.0) || isTupletRatio(d / 1.5)) tup[bi] = (tup[bi] || 0) + 1;
+      if (Math.abs(ql - 2.5) < 0.05 || Math.abs(ql - 3.5) < 0.05) irr[bi] = 1;
+      if (n[2] >= 84) hi[bi] = (hi[bi] || 0) + 1;
+    }
+    const marked = {};
+    Object.keys(tup).forEach((k) => { if (tup[k] >= 3) marked[k] = 1; });   // 한 마디에 연음 3음 이상
+    Object.keys(irr).forEach((k) => { marked[k] = 1; });
+    Object.keys(hi).forEach((k) => { if (hi[k] >= 2) marked[k] = 1; });
+    const nums = Object.keys(marked).map(Number).sort((a, b) => a - b);
+    const ranges = [];
+    nums.forEach((n) => {
+      const prev = ranges[ranges.length - 1];
+      if (prev && n <= prev.b + 1) prev.b = n;
+      else ranges.push({ a: n, b: n });
+    });
+    const LABEL = { tup: '5·6·7·9연음', irr: '5/8·7/8 변박', hi: '역취' };
+    ranges.forEach((r) => {
+      let score = 0;
+      const kinds = new Set();
+      for (let i = r.a; i <= r.b; i++) {
+        if (tup[i] >= 3) { kinds.add('tup'); score += Math.min(6, tup[i]); }
+        if (irr[i]) { kinds.add('irr'); score += 6; }
+        if (hi[i] >= 2) { kinds.add('hi'); score += 2; }
+      }
+      r.score = score;
+      r.kinds = Array.from(kinds).sort();
+      r.label = r.kinds.map((k) => LABEL[k]).join('·');
+    });
+    ranges.sort((x, y) => y.score - x.score);
+    return ranges.slice(0, 4).sort((x, y) => x.a - y.a);
+  }
+
   function barAt(t) {
     const bars = S.tl.bars;
     let lo = 0, hi = bars.length - 1;
@@ -226,6 +366,59 @@ window.LoungePlayer = (function () {
     D.layer.style.width = w + 'px';
     D.layer.style.height = h + 'px';
     drawCursor(S.pos, true);
+    renderBreath();
+  }
+
+  // 숨 자리(𝄒) 표시 — 악보 PNG 는 그대로 두고 마디 오른쪽 위에 얹는다.
+  function renderBreath() {
+    const layer = D.breath;
+    if (!layer || !S.tl || !S.geo.w) return;
+    if (!S.breathOn) { layer.hidden = true; layer.innerHTML = ''; return; }
+    layer.hidden = false;
+    const w = S.geo.w, h = S.geo.h;
+    layer.innerHTML = (S.breaths || []).map((no) => {
+      const b = S.tl.bars[no - 1];
+      if (!b) return '';
+      const x = Math.min(w - 10, (b.x + b.w) * w - 9);
+      const y = Math.max(2, b.y * h - 10);
+      return `<span class="bmark" style="transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)" title="${no}마디 뒤 숨">𝄒</span>`;
+    }).join('');
+  }
+
+  function setBreath(on, silent) {
+    S.breathOn = !!on;
+    try { localStorage.setItem('dg_breath', on ? '1' : '0'); } catch (e) {}
+    if (D.breathBtn) {
+      D.breathBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      D.breathBtn.classList.toggle('is-on', on);
+      D.breathBtn.textContent = on ? '호흡 표시 켬' : '호흡 표시';
+    }
+    renderBreath();
+    if (!silent) toast(on ? '숨 자리를 악보 위에 표시했습니다. (호흡 표시)' : '호흡 표시를 껐습니다.');
+  }
+
+  function renderHardChips() {
+    const box = D.hardChips;
+    if (!box) return;
+    const spots = S.hardSpots || [];
+    if (!spots.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.innerHTML = '<span class="hc-label">난구간</span>' + spots.map((s, i) => {
+      const range = s.a === s.b ? `${s.a + 1}마디` : `${s.a + 1}–${s.b + 1}마디`;
+      return `<button type="button" class="hc-chip" data-spot="${i}">${range} <i>${s.label}</i></button>`;
+    }).join('');
+  }
+
+  function setABRange(a, b) {
+    if (!S.tl) return;
+    S.ab = { a: a, b: b, on: true };
+    if (D.ab) {
+      D.ab.classList.add('is-on');
+      D.ab.setAttribute('aria-pressed', 'true');
+      D.ab.textContent = `${a + 1}–${b + 1} 반복`;
+    }
+    seekMeasure(a);
+    toast(`${a + 1}~${b + 1}마디를 A–B로 묶었습니다. ▶ 연주로 반복하세요.`);
   }
 
   function barBox(i) {
@@ -306,18 +499,25 @@ window.LoungePlayer = (function () {
   }
 
   function scheduleEvent(e, when) {
-    if (e.k === 'c') {
-      if (S.mode !== 'piano') Sound.click(when, e.s);
-    } else {
-      if (S.mode !== 'metro') Sound.note(e.midi, when, e.d / S.speed, e.v === 3 ? 1.0 : e.v === 1 ? 0.45 : 0.82);
-    }
+    // 모드(피아노/메트로놈)는 버스 게인으로 거른다. 두 소리를 항상 예약해 두면
+    // 재생 중 모드를 바꿔도 이미 예약된 소리가 그 자리에서 살아나고,
+    // 다시 스케줄하지 않으니 같은 박이 두 번 울리지 않는다.
+    if (e.k === 'c') Sound.click(when, e.s);
+    else Sound.note(e.midi, when, e.d / S.speed, e.v === 3 ? 1.0 : e.v === 1 ? 0.45 : 0.82);
+  }
+
+  // p 이후에 울릴 첫 이벤트로 예약 지점을 옮긴다 (배속·위치 변경 직후)
+  function resyncFrom(p) {
+    S.evIdx = 0;
+    while (S.evIdx < S.events.length && S.events[S.evIdx].t <= p + 0.002) S.evIdx++;
   }
 
   function pump() {
     if (!S.playing) return;
     const now = Sound.ctx.currentTime;
     const pos = currentPos();
-    const horizon = pos + 0.5 * S.speed;          // 0.5초 앞까지 미리 잡는다
+    // 백그라운드 탭에서 타이머가 늦게 깨어도 음이 빠지지 않게 1.5초 앞까지 미리 잡는다
+    const horizon = pos + 1.5 * S.speed;
     // A–B: B마디 끝을 넘어서는 음은 미리 잡지 않는다 (반복할 때 B 뒤 소리가 새지 않게)
     let loopEnd = Infinity;
     const looping = S.ab.on && S.ab.a != null && S.ab.b != null;
@@ -326,12 +526,14 @@ window.LoungePlayer = (function () {
       loopEnd = bb.t + bb.d - 0.004;
     }
     let guard = 0;
-    while (S.evIdx < S.events.length && guard++ < 400) {
+    while (S.evIdx < S.events.length && guard++ < 600) {
       const e = S.events[S.evIdx];
       if (e.t > horizon) break;
       if (e.t >= loopEnd) break;
+      // 이미 지나간 음: 0.5초 안쪽이면 늦게라도 바로 울리고, 그보다 오래됐으면 건너뛴다
+      if (e.t < pos - 0.5) { S.evIdx++; continue; }
       const when = now + (e.t - pos) / S.speed;
-      if (when > now - 0.02) scheduleEvent(e, Math.max(when, now));
+      scheduleEvent(e, Math.max(when, now + 0.005));
       S.evIdx++;
     }
     // 끝
@@ -349,9 +551,7 @@ window.LoungePlayer = (function () {
 
   function startAt(pos, countIn, lead) {
     Sound.init();
-    if (Sound.bus) { try { Sound.bus.disconnect(); } catch (e) { /* 이미 끊긴 버스 */ } Sound.bus = null; }
-    Sound.bus = Sound.ctx.createGain();
-    Sound.bus.connect(Sound.master);
+    Sound.newBus();
     const from = countIn ? pos - S.tl.bars[barAt(Math.max(0, pos))].d : pos;
     S.anchorPos = from;
     S.anchorCtx = Sound.ctx.currentTime + (lead == null ? 0.06 : lead);
@@ -368,6 +568,21 @@ window.LoungePlayer = (function () {
     pump();
   }
 
+  // 재생 중 배속 변경: 울리던 소리는 그대로 두고, 아직 울리지 않은 예약만 취소해
+  // 지금 위치를 새 배속의 기준점으로 다시 잡는다.
+  function changeSpeed(v) {
+    const p = S.playing ? currentPos() : S.pos;
+    S.speed = v;
+    if (S.playing) {
+      const now = Sound.ctx.currentTime;
+      Sound.cutAfter(now + 0.004);
+      S.anchorPos = p;
+      S.anchorCtx = now + 0.004;
+      resyncFrom(p);
+      pump();
+    }
+  }
+
   function play() {
     if (!S.tl || Ex.on) return;
     Sound.load().then((ok) => {
@@ -380,12 +595,14 @@ window.LoungePlayer = (function () {
 
   function stop(atEnd) {
     if (!S.playing) return;
+    const p = currentPos();
     S.playing = false;
-    S.pos = atEnd ? S.tl.dur : currentPos();
+    S.pos = atEnd ? S.tl.dur : p;
     clearInterval(S.timerId);
     S.timerId = 0;
     Sound.panic();
     if (Sound.bus) { try { Sound.bus.disconnect(); } catch (e) {} Sound.bus = null; }
+    S.noteIdx = 0;
     D.play.classList.remove('is-playing');
     D.play.querySelector('b').textContent = '연주';
     D.play.querySelector('#pPlayIcon').textContent = '▶';
@@ -404,14 +621,23 @@ window.LoungePlayer = (function () {
     const t = S.tl.bars[S.sel].t;
     S.pos = t;
     S.cursorOn = true;
+    S.noteIdx = 0;                 // 마이크 음정 판정 캐시도 새 위치에서 다시 센다
     if (S.playing) { startAt(t, false); }
     else { drawCursor(t); updateProgress(t); }
   }
 
   function updateProgress(t) {
     const total = S.tl ? S.tl.dur : 0;
-    D.fill.style.width = (total ? clamp(t / total, 0, 1) * 100 : 0).toFixed(2) + '%';
+    const ratio = total ? clamp(t / total, 0, 1) : 0;
+    D.fill.style.width = (ratio * 100).toFixed(2) + '%';
     D.time.textContent = fmt(t);
+    // 위치 슬라이더의 접근성 값도 같이 움직인다
+    if (D.seek) {
+      D.seek.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+      D.seek.setAttribute('aria-valuemin', '0');
+      D.seek.setAttribute('aria-valuemax', '100');
+      D.seek.setAttribute('aria-valuetext', fmt(t) + ' / ' + fmt(total));
+    }
   }
 
   /* ============================================================ 마이크 음정 */
@@ -721,6 +947,11 @@ window.LoungePlayer = (function () {
     D.exClose = $('#exClose');
     D.exMic = $('#exMic');
     D.exNext = $('#exNext');
+    D.exAssess = $('#exAssess');
+    D.exReport = $('#exReport');
+    D.breath = $('#breathLayer');
+    D.breathBtn = $('#pBreath');
+    D.hardChips = $('#hardChips');
   }
 
   function exReset() {
@@ -730,6 +961,8 @@ window.LoungePlayer = (function () {
     Ex.on = false; Ex.phase = 'idle'; Ex.waitCount = 0; Ex.readEnd = 0;
     S.noteIdx = 0;
     if (D.exPanel) D.exPanel.hidden = true;
+    if (D.exAssess) D.exAssess.hidden = false;
+    if (D.exReport) D.exReport.hidden = true;
     if (D.modal) D.modal.classList.remove('is-exam');
   }
 
@@ -743,15 +976,31 @@ window.LoungePlayer = (function () {
 
   function setMode(mode) {
     S.mode = mode;
+    Sound.setModeGains(mode);
     if (D.modeEl) D.modeEl.querySelectorAll('button').forEach((x) => {
       x.classList.toggle('is-active', x.dataset.mode === mode);
     });
   }
 
+  function examPrefs() {
+    // 실전·모의고사 탭에서 연 시험이면 그 화면의 준비 시간·시작 방식을 따른다
+    const app = window.LoungeApp;
+    if (app && typeof app.examPrefs === 'function') {
+      const p = app.examPrefs();
+      if (p) return p;
+    }
+    return { prep: EX_READ_SEC, mode: 'silent' };
+  }
+
   function startExam(prepSec, sound) {
     if (!S.piece) return;
-    EX_PREP_SEC = (prepSec == null) ? EX_READ_SEC : Math.max(0, Math.round(+prepSec));
-    EX_SOUND = sound === 'metro' ? 'metro' : 'silent';
+    const pref = examPrefs();
+    // 클릭 이벤트 객체가 그대로 들어오는 옛 호출도 안전하게 걸러 낸다
+    const prep = (typeof prepSec === 'number' && isFinite(prepSec)) ? prepSec : pref.prep;
+    EX_PREP_SEC = Math.max(0, Math.round(prep));
+    const snd = (sound === 'metro' || sound === 'pitch') ? sound
+      : (sound === 'silent' ? 'silent' : pref.mode);
+    EX_SOUND = snd === 'metro' ? 'metro' : snd === 'pitch' ? 'pitch' : 'silent';
     exReset();
     if (S.playing) stop(false);
     if (S.focus) setFocus(false);
@@ -820,6 +1069,20 @@ window.LoungePlayer = (function () {
       toast('예비박과 메트로놈에 맞춰 시작했습니다.');
       return;
     }
+    if (EX_SOUND === 'pitch') {
+      // 시작음만 듣기: 첫 본음 하나만 들려주고 소리 없이 시작
+      exShow('go');
+      D.exMain.textContent = '시작음만 듣기';
+      D.exSub.textContent = `제한 시간 ${mmss(Ex.dur)} · 첫 음만 듣고 소리 없이`;
+      Sound.init();
+      if (Sound.ctx) {
+        if (Sound.ctx.state === 'suspended') Sound.ctx.resume();
+        const first = (S.tl.notes || []).find((n) => n[4] !== 1);
+        if (first) Sound.note(first[2], Sound.ctx.currentTime + 0.05, 0.9, 0.85);
+      }
+      Ex.goId = setTimeout(() => { if (Ex.on && Ex.phase === 'go') exPlay(); }, 1800);
+      return;
+    }
     exShow('go');
     D.exMain.textContent = '시작하세요!';
     D.exSub.textContent = `제한 시간 ${mmss(Ex.dur)} · 피아노·메트로놈·마디 표시 없이`;
@@ -879,6 +1142,8 @@ window.LoungePlayer = (function () {
       D.exSub.textContent = Ex.dur > 0
         ? `제한 시간 ${mmss(Ex.dur)} 중 ${mmss(used)} 연주`
         : '읽기 단계에서 중단했습니다';
+      // 중단한 시험은 자가진단·기록 대상이 아니다
+      if (D.exAssess) D.exAssess.hidden = true;
     } else if (reason === 'finish') {
       const left = Math.max(0, Ex.dur - used);
       D.exMain.textContent = '연주 마침';
@@ -890,10 +1155,48 @@ window.LoungePlayer = (function () {
     }
     if (S.mic.on && S.session && S.session.samples > 30) showResult();
     else if (S.mic.on) D.exSub.textContent += ' · 음정 표본이 적어 점수는 생략';
+    // 한 장 요약 리포트 (끝까지 연주·제한 시간 종료만)
+    showExamReport(reason, used);
     // 바깥(app.js)에서 진도·자가진단을 기록할 수 있게 알린다
     if (window.LoungePlayerHooks && typeof window.LoungePlayerHooks.examEnd === 'function') {
       try { window.LoungePlayerHooks.examEnd(reason, S.piece); } catch (e) { /* 기록 실패는 연주를 막지 않는다 */ }
     }
+  }
+
+  function showExamReport(reason, used) {
+    const box = D.exReport;
+    if (!box) return;
+    if (reason === 'abort') { box.hidden = true; return; }
+    const shake = [];
+    if (S.session && S.session.measures) {
+      Object.keys(S.session.measures).forEach((m) => {
+        const v = S.session.measures[m];
+        if (!v.cnt || v.cnt < 3) return;
+        const cents = Math.abs(v.sum / v.cnt);
+        const bad = v.bad / v.cnt;
+        if (cents > 25 || bad > 0.4) shake.push({ m: +m + 1, cents: Math.round(v.sum / v.cnt) });
+      });
+    }
+    shake.sort((a, b) => Math.abs(b.cents) - Math.abs(a.cents));
+    const shakeTxt = !S.mic.on
+      ? '음정 체크를 켜지 않아 재지 않았습니다'
+      : shake.length
+        ? shake.slice(0, 4).map((x) => `${x.m}마디(${x.cents > 0 ? '+' : ''}${x.cents}¢)`).join(' · ')
+        : '눈에 띄게 흔들린 마디 없음';
+    const hard = (S.hardSpots || []).slice(0, 2).map((h) => `${h.a + 1}–${h.b + 1}마디 ${h.label}`).join(' · ');
+    const left = Math.max(0, Ex.dur - used);
+    const result = reason === 'finish'
+      ? `끝까지 연주 · ${left >= 1 ? mmss(left) + ' 남음' : '제한 시간과 같음'}`
+      : '제한 시간 종료 — 끝까지 연주하지 못했습니다';
+    box.hidden = false;
+    box.innerHTML = '<div class="xr-head">시험 리포트</div>'
+      + `<div class="xr-grid">`
+      + `<div><span>소요</span><b>${mmss(used)}</b> <i>/ 제한 ${mmss(Ex.dur)}</i></div>`
+      + `<div><span>결과</span><b>${result}</b></div>`
+      + `<div><span>흔들린 마디</span><b>${shakeTxt}</b></div>`
+      + `<div><span>난구간</span><b>${hard || '없음'}</b></div>`
+      + `<div><span>자가진단</span><b id="xrAssess">아래에서 고르면 기록됩니다</b></div>`
+      + '</div>';
   }
 
   /* ============================================================ A–B 구간 반복 */
@@ -958,17 +1261,14 @@ window.LoungePlayer = (function () {
     });
     D.modeEl.querySelectorAll('button').forEach((b) => {
       b.addEventListener('click', () => {
-        S.mode = b.dataset.mode;
-        D.modeEl.querySelectorAll('button').forEach((x) => x.classList.toggle('is-active', x === b));
-        if (S.playing) { const t = currentPos(); startAt(t, false); }
+        // 예약된 소리는 그대로 두고 게인만 바꾼다 → 울리던 음이 끊기지 않고 박도 겹치지 않는다
+        setMode(b.dataset.mode);
       });
     });
     D.speedEl.querySelectorAll('button').forEach((b) => {
       b.addEventListener('click', () => {
-        const t = currentPos();
-        S.speed = +b.dataset.speed;
+        changeSpeed(+b.dataset.speed);
         D.speedEl.querySelectorAll('button').forEach((x) => x.classList.toggle('is-active', x === b));
-        if (S.playing) startAt(t, false);
       });
     });
     D.ab.addEventListener('click', () => {
@@ -987,6 +1287,13 @@ window.LoungePlayer = (function () {
     });
     D.mic.addEventListener('click', micToggle);
     if (D.cursorBtn) D.cursorBtn.addEventListener('click', () => setCursor(!S.cursorEnabled));
+    if (D.breathBtn) D.breathBtn.addEventListener('click', () => setBreath(!S.breathOn));
+    if (D.hardChips) D.hardChips.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-spot]');
+      if (!chip) return;
+      const spot = (S.hardSpots || [])[+chip.dataset.spot];
+      if (spot) setABRange(spot.a, spot.b);
+    });
     D.tune.addEventListener('click', () => {
       if (!D.tunePop.hidden) { D.tunePop.hidden = true; return; }
       updateTune();
@@ -1036,14 +1343,14 @@ window.LoungePlayer = (function () {
         window.LoungeApp.startMockRandom(S.piece ? S.piece.no : null);
       }
     });
-    if (D.exRetry) D.exRetry.addEventListener('click', startExam);
+    if (D.exRetry) D.exRetry.addEventListener('click', () => startExam());
     if (D.exClose) D.exClose.addEventListener('click', () => {
       exReset();
       toast('실전 테스트를 마쳤습니다. 악보 도구를 그대로 쓸 수 있어요.');
     });
     if (D.exMic) D.exMic.addEventListener('click', micToggle);
     const examBtn = $('#pExam');
-    if (examBtn) examBtn.addEventListener('click', startExam);
+    if (examBtn) examBtn.addEventListener('click', () => startExam());
     $('#rcClose').addEventListener('click', () => { D.rc.hidden = true; });
     $('#rcDismiss').addEventListener('click', () => { D.rc.hidden = true; });
     $('#rcAgain').addEventListener('click', () => { D.rc.hidden = true; S.sel = 0; newSession(); play(); });
@@ -1104,7 +1411,7 @@ window.LoungePlayer = (function () {
     D.markA = $('#pMarkA');
     D.markB = $('#pMarkB');
     D.play = $('#pPlay');
-    D.modeEl = $('#pMode');
+    D.modeEl = $('#pModeSeg');
     D.speedEl = $('#pSpeed');
     D.ab = $('#pAB');
     D.cursorBtn = $('#pCursorBtn');
@@ -1138,10 +1445,17 @@ window.LoungePlayer = (function () {
     exDom();
     if (!bind.done) { bind(); bind.done = true; }
     try {
-      const v = localStorage.getItem('dg_a4');
-      if (v) { S.a4 = +v; D.tpSlider.value = String(S.a4); }
+      const v = parseFloat(localStorage.getItem('dg_a4'));
+      if (isFinite(v) && v >= 435 && v <= 455) {
+        S.a4 = v;
+        D.tpSlider.value = String(v);
+      } else {
+        S.a4 = 442;               // 저장된 값이 깨졌으면 기본 442Hz로 돌린다
+        D.tpSlider.value = '442';
+      }
       const cur = localStorage.getItem('dg_cursor');
       if (cur != null) S.cursorEnabled = cur !== '0';   // 저장된 설정(기본 ON)
+      S.breathOn = localStorage.getItem('dg_breath') === '1';
     } catch (e) {}
 
     stop(false);
@@ -1159,6 +1473,9 @@ window.LoungePlayer = (function () {
     updateProgress(0);
     D.cursor.style.opacity = '0';
     setCursor(S.cursorEnabled, true);      // 버튼 표시만 맞춘다 (타임라인은 아직 없음)
+    setBreath(S.breathOn, true);
+    S.breaths = []; S.hardSpots = [];
+    if (D.hardChips) { D.hardChips.hidden = true; D.hardChips.innerHTML = ''; }
     updateTune();
     Sound.load();
     loadTimeline(piece.no).then((tl) => {
@@ -1166,6 +1483,10 @@ window.LoungePlayer = (function () {
       if (!tl) { D.cursor.style.opacity = '0'; toast('이 곡의 연주 데이터를 불러오지 못했어요.'); return; }
       S.tl = tl;
       S.events = buildEvents(tl);
+      S.breaths = computeBreaths(tl);
+      S.hardSpots = computeHardSpots(tl);
+      renderBreath();
+      renderHardChips();
       D.total.textContent = fmt(tl.dur);
       S.sel = 0;
       S.cursorOn = false;              // ▶ 연주를 누르기 전에는 마디 표시 없음

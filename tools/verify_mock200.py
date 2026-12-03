@@ -163,7 +163,7 @@ def merge():
         rows += json.load(open(p, encoding='utf-8'))
     rows.sort(key=lambda r: r['no'])
     meta = {}
-    for name in ('mock.json', 'real.json'):
+    for name in ('tools/source/mock.json', 'tools/source/real.json'):
         path = os.path.join(REPO, name)
         if os.path.exists(path):
             meta.update({r['no']: r for r in json.load(open(path, encoding='utf-8'))})

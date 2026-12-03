@@ -73,7 +73,9 @@
   const state = {
     level: '초급',
     filters: { key: '전체', meter: '전체' },
+    reviewOnly: false,            // 초견연습 탭 ★ 다시 보기만 보기
     src: 'main',                 // 지금 악보 모달이 보여 주는 목록 (main | practice)
+    pKind: 'all',                // all · real · mock
     pType: 'all',                // all · eb · rhythm · byeon · comp
     pStars: 'all',               // all · 1-2 · 3 · 4 · 5
     pReview: false,              // ★ 다시 보기 곡만 보기
@@ -94,14 +96,26 @@
 
   /* ---------------- 연습 진도 (localStorage) ----------------
      done · star · assess — 곡 번호를 열쇠로 오늘 날짜(YYYY-MM-DD)를 적어 둔다.
-     서버가 없으므로 이 브라우저(기기)에만 남는다. */
+     assessHistory — 자가진단을 누를 때마다 {no, date, result, tag, key} 를 쌓는다.
+     서버가 없으므로 이 브라우저(기기)에만 남고, JSON 으로 내보내고 가져올 수 있다. */
   const PROG_KEY = 'dg_prog_v2';
   const PROG = (function () {
+    const empty = () => ({ done: {}, star: {}, assess: {}, starAuto: {}, assessHistory: [] });
     try {
       const v = JSON.parse(localStorage.getItem(PROG_KEY));
-      if (v && typeof v === 'object') return { done: v.done || {}, star: v.star || {}, assess: v.assess || {} };
+      if (!v || typeof v !== 'object' || Array.isArray(v)) return empty();
+      const out = empty();
+      ['done', 'star', 'assess', 'starAuto'].forEach((k) => {
+        if (v[k] && typeof v[k] === 'object' && !Array.isArray(v[k])) out[k] = v[k];
+      });
+      if (Array.isArray(v.assessHistory)) {
+        out.assessHistory = v.assessHistory
+          .filter((x) => x && typeof x === 'object' && x.no && x.date && x.result)
+          .slice(-800);
+      }
+      return out;
     } catch (e) { /* 처음이거나 저장이 막힌 브라우저 */ }
-    return { done: {}, star: {}, assess: {} };
+    return empty();
   })();
 
   function saveProg() {
@@ -170,7 +184,20 @@
     $$(`.card[data-no="${no}"]`).forEach((c) => c.classList.toggle('is-done', d));
     renderProg('progScores', pieces);
     renderProg('progPractice', PRACTICE);
+    if (document.body.dataset.view === 'scores') renderChips();
+    updatePracticeChipCounts();
     if (state.marksPiece === no) syncModalMarks(no);
+  }
+
+  // ★ 다시 보기 토글 때 실전·모의고사 탭의 복습 필터 숫자도 바로 맞춘다
+  function updatePracticeChipCounts() {
+    const box = $('#pReviewChips .mp-chip i');
+    if (!box) return;
+    const base = PRACTICE.filter((p) =>
+      (state.pKind === 'all' || p.kind === state.pKind)
+      && (state.pType === 'all' || p.cats.indexOf(state.pType) >= 0)
+      && (state.pStars === 'all' || p.band === state.pStars));
+    box.textContent = String(base.filter((p) => isStar(p.no)).length);
   }
 
   function syncModalMarks(no) {
@@ -207,6 +234,7 @@
   // ignore: 그 그룹의 선택은 빼고 세기 (칩마다 '고르면 몇 곡인지' 보여 주려고)
   function passes(p, ignore) {
     if (state.level !== '전체' && p.level !== state.level) return false;
+    if (state.reviewOnly && !isStar(p.no)) return false;
     if (ignore !== 'key' && !matchFilter(p, 'key', state.filters.key)) return false;
     if (ignore !== 'meter' && !matchFilter(p, 'meter', state.filters.meter)) return false;
     return true;
@@ -236,17 +264,29 @@
     const labels = [state.level];
     if (state.filters.key !== '전체') labels.push(state.filters.key);
     if (state.filters.meter !== '전체') labels.push(state.filters.meter);
+    if (state.reviewOnly) labels.push('★ 다시 볼 곡');
     $('#filterCount').innerHTML =
       `${labels.join(' · ')} · <b>${state.list.length}</b>곡`
       + `<span class="f-of"> / 전체 ${pieces.length}곡</span>`;
     const total = levelPieces(state.level).length;
     $('#levelCount').textContent = state.list.length === total
       ? `${total}곡` : `${state.list.length} / ${total}곡`;
+    const rev = $('#fReview');
+    if (rev) {
+      const n = pieces.filter(p => (state.level === '전체' || p.level === state.level)
+        && matchFilter(p, 'key', state.filters.key)
+        && matchFilter(p, 'meter', state.filters.meter) && isStar(p.no)).length;
+      rev.classList.toggle('is-active', state.reviewOnly);
+      rev.setAttribute('aria-pressed', state.reviewOnly ? 'true' : 'false');
+      const num = rev.querySelector('i');
+      if (num) num.textContent = String(n);
+    }
   }
 
   function resetFilters() {
     state.filters.key = '전체';
     state.filters.meter = '전체';
+    state.reviewOnly = false;
     render();
   }
 
@@ -286,7 +326,7 @@
     $('#heroStats').innerHTML = [
       `<span class="stat">초견연습 <b>${pieces.length}</b>곡</span>`,
       `<span class="stat">실전·모의고사 <b>${PRACTICE.length}</b>곡 · E♭ <b>${PR_META.eb}</b></span>`,
-      `<span class="stat"><b>${barText}</b>마디 · <b>${sysText}</b>단</span>`,
+      `<span class="stat">초견연습 <b>${barText}</b>마디 · <b>${sysText}</b>단</span>`,
       `<span class="stat">음역 <b>B♭3~F6</b></span>`,
       `<span class="stat">조표 <b>${keyText}</b></span>`
     ].join('');
@@ -301,10 +341,13 @@
     const grid = $('#grid');
     if (!state.list.length) {
       grid.innerHTML = `<div class="empty">
-        <b>조건에 맞는 곡이 없습니다</b>
-        <p>${state.level}에는 지금 고른 ${[state.filters.key, state.filters.meter].filter(v => v !== '전체').join(' · ') || '조건'} 곡이 없습니다. 다른 조표·박자를 고르거나 난이도를 ‘전체’로 바꿔 보세요.</p>
+        <b>${state.reviewOnly ? '★ 다시 보기로 표시한 곡이 없습니다' : '조건에 맞는 곡이 없습니다'}</b>
+        <p>${state.reviewOnly
+          ? '곡 카드나 악보 화면 위의 ★ 다시 보기를 누르면 여기에 모입니다.'
+          : `${state.level}에는 지금 고른 ${[state.filters.key, state.filters.meter].filter(v => v !== '전체').join(' · ') || '조건'} 곡이 없습니다. 다른 조표·박자를 고르거나 난이도를 ‘전체’로 바꿔 보세요.`}</p>
         <div class="empty-acts">
-          <button class="btn" type="button" id="emptyAll">전체에서 찾기</button>
+          ${state.reviewOnly ? '<button class="btn" type="button" id="emptyReview">전체 곡 보기</button>' : ''}
+          <button class="btn${state.reviewOnly ? ' ghost' : ''}" type="button" id="emptyAll">전체에서 찾기</button>
           <button class="btn ghost" type="button" id="emptyReset">필터 초기화</button>
         </div>
       </div>`;
@@ -314,6 +357,7 @@
         render(); syncExamNote();
       });
       const rs = $('#emptyReset'); if (rs) rs.addEventListener('click', resetFilters);
+      const rv = $('#emptyReview'); if (rv) rv.addEventListener('click', () => { state.reviewOnly = false; render(); });
       renderChips();
       return;
     }
@@ -452,10 +496,11 @@
     const chips = $('#mChips');
     if (chips) chips.innerHTML = chipsFor(p);
     syncModalMarks(p.no);
+    const isMock = isPractice && p.kind === 'mock';
     const nextBtn = $('#pMockNext');
-    if (nextBtn) nextBtn.hidden = !isPractice;
+    if (nextBtn) nextBtn.hidden = !isMock;
     const exNext = $('#exNext');
-    if (exNext) exNext.hidden = !isPractice;
+    if (exNext) exNext.hidden = !isMock;
     $('#mPdf').href = p.pdf;
     $('#mPrint').href = p.pdf;
     const posText = `${state.index + 1} / ${list.length}`;
@@ -473,21 +518,40 @@
       stage.scrollLeft = 0;
     };
     img.onload = onLoaded;
+    img.onerror = () => {
+      const ld = $('#mLoading');
+      if (ld) {
+        ld.textContent = '악보를 불러오지 못했습니다 · PDF 열기를 써 주세요';
+        ld.classList.remove('is-hidden');
+      }
+    };
     img.src = p.image;
     if (img.complete && img.naturalWidth) onLoaded();
+    const wasOpen = modal.classList.contains('is-open');
     modal.classList.add('is-open');
     modal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    if (!wasOpen && history.pushState) {
+      // 뒤로가기 한 번이면 악보 화면을 닫고 보던 탭으로 돌아온다
+      history.pushState({ view: currentViewName(), modal: true }, '', '#' + currentViewName());
+    }
     if (window.LoungePlayer) window.LoungePlayer.open(p);
   }
 
-  function closeModal() {
+  function closeModal(fromHistory) {
+    const wasOpen = modal.classList.contains('is-open');
     if (window.LoungePlayer) window.LoungePlayer.close();
     if (state.fs) exitFs(false);
     modal.classList.remove('is-open');
     modal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
     img.removeAttribute('src');
+    const ld = $('#mLoading');
+    if (ld) ld.textContent = '악보를 불러오는 중…';
+    if (wasOpen && !fromHistory && history.state && history.state.modal && history.back) {
+      suppressPop = true;            // 아래 back()이 부르는 popstate에서 화면을 다시 그리지 않는다
+      history.back();
+    }
   }
 
   function stageWidth() {
@@ -588,8 +652,24 @@
     if (fsActive()) exitFs(); else enterFs();
   });
   if (fsExitBtn) fsExitBtn.addEventListener('click', () => exitFs());
-  const fsPrev = $('#fsPrev'); if (fsPrev) fsPrev.addEventListener('click', () => openModal(state.index - 1));
-  const fsNext = $('#fsNext'); if (fsNext) fsNext.addEventListener('click', () => openModal(state.index + 1));
+
+  // 시험 중에 이전/다음·화살표로 시험이 조용히 취소되지 않도록 막는다.
+  function examBusy() {
+    return !!(window.LoungePlayer && window.LoungePlayer.examActive && window.LoungePlayer.examActive());
+  }
+  function confirmLeaveExam() {
+    if (!examBusy()) return true;
+    if (!window.confirm('실전 테스트 중입니다. 중단하고 곡을 옮길까요?')) return false;
+    try { window.LoungePlayer.endExam(); } catch (e) { /* 이미 끝난 시험 */ }
+    return true;
+  }
+  function navBy(d) {
+    if (!confirmLeaveExam()) return;
+    openModal(state.index + d);
+  }
+
+  const fsPrev = $('#fsPrev'); if (fsPrev) fsPrev.addEventListener('click', () => navBy(-1));
+  const fsNext = $('#fsNext'); if (fsNext) fsNext.addEventListener('click', () => navBy(1));
 
   // 전체 화면에서는 아래 도구 줄이 숨어 재생 버튼이 없으므로,
   // 떠 있는 재생 버튼이 아래 '연주' 버튼을 대신 누르고 모양도 따라간다.
@@ -624,10 +704,10 @@
   document.addEventListener('fullscreenchange', onFsChange);
   document.addEventListener('webkitfullscreenchange', onFsChange);
 
-  $('#prevBtn').addEventListener('click', () => openModal(state.index - 1));
-  $('#nextBtn').addEventListener('click', () => openModal(state.index + 1));
-  $('#prevBtnF').addEventListener('click', () => openModal(state.index - 1));
-  $('#nextBtnF').addEventListener('click', () => openModal(state.index + 1));
+  $('#prevBtn').addEventListener('click', () => navBy(-1));
+  $('#nextBtn').addEventListener('click', () => navBy(1));
+  $('#prevBtnF').addEventListener('click', () => navBy(-1));
+  $('#nextBtnF').addEventListener('click', () => navBy(1));
 
   stage.addEventListener('wheel', (e) => {
     if (!(e.ctrlKey || e.metaKey)) return;
@@ -695,8 +775,7 @@
     const dy = t.clientY - swipe.y;
     if (Math.abs(dx) >= SWIPE_MIN && Math.abs(dx) > Math.abs(dy) * SWIPE_RATIO) {
       swipe.done = true;
-      if (dx < 0) openModal(state.index + 1);   // 왼쪽으로 → 다음 곡
-      else openModal(state.index - 1);          // 오른쪽으로 → 이전 곡
+      navBy(dx < 0 ? 1 : -1);   // 왼쪽으로 → 다음 곡, 오른쪽으로 → 이전 곡
     }
   }, { passive: true });
 
@@ -709,6 +788,19 @@
 
   window.addEventListener('keydown', (e) => {
     if (!modal.classList.contains('is-open')) return;
+    if (examBusy()) {
+      // 시험 중에는 곡 이동·전체 화면 단축키를 받지 않는다. 중단은 확인을 거친다.
+      if (e.key === 'Escape') {
+        if (window.confirm('실전 테스트 중입니다. 중단할까요?')) {
+          try { window.LoungePlayer.endExam(); } catch (err) {}
+          closeModal();
+        }
+      }
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'f', 'F', '+', '=', '-'].includes(e.key)) {
+        e.preventDefault();
+      }
+      return;
+    }
     if (e.key === 'Escape') {
       if (state.fs) {
         if (Date.now() - state.fsExitAt < 350) return;   // 네이티브 전체화면 종료와 겹침
@@ -736,8 +828,10 @@
                   pieces: $('#viewPieces'), docs: $('#viewDocs') };
   const levelTabs = $('#tabs');
 
-  function showView(name) {
+  function showView(name, opts) {
+    opts = opts || {};
     if (!views[name]) name = 'scores';
+    const prevView = currentViewName();
     Object.entries(views).forEach(([k, el]) => {
       if (!el) return;
       el.classList.toggle('is-hidden', k !== name);
@@ -751,9 +845,30 @@
     document.body.dataset.view = name;
     if (name === 'scores') render();
     if (name === 'practice') renderPractice();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (history.replaceState) {
-      history.replaceState(null, '', name === 'scores' ? '#scores' : '#' + name);
+    window.scrollTo({ top: 0, behavior: opts.fromHistory ? 'auto' : 'smooth' });
+    const hash = name === 'scores' ? '#scores' : '#' + name;
+    if (history.pushState) {
+      // 탭을 옮길 때마다 기록을 남겨 폰 뒤로가기로 이전 탭에 돌아오게 한다
+      if (opts.fromHistory) history.replaceState({ view: name }, '', hash);
+      else if (prevView !== name) history.pushState({ view: name }, '', hash);
+    }
+  }
+
+  function currentViewName() {
+    return document.body.dataset.view || 'scores';
+  }
+
+  // 옛 링크 #mock·#real 은 실전·모의고사 탭을 열고 그 구분만 걸어 준다
+  function applyLegacyKind(h) {
+    if (h == null) h = location.hash.replace('#', '');
+    if (h === 'mock' || h === 'real') {
+      const kind = h === 'mock' ? 'mock' : 'real';
+      if (state.pKind !== kind) {
+        state.pKind = kind;
+        renderPractice();
+      }
+      // 새로고침해도 그 구분으로 열리게 주소의 #mock·#real 을 남겨 둔다
+      if (history.replaceState) history.replaceState({ view: 'practice', legacy: kind }, '', '#' + h);
     }
   }
 
@@ -765,7 +880,21 @@
     const h = location.hash.replace('#', '');
     return LEGACY_HASH[h] || (VIEWS.indexOf(h) >= 0 ? h : 'scores');
   }
-  window.addEventListener('hashchange', () => showView(viewFromHash()));
+  window.addEventListener('hashchange', () => {
+    const raw = location.hash.replace('#', '');
+    const v = viewFromHash();
+    if (v !== currentViewName()) showView(v, { fromHistory: true });
+    if (v === 'practice') applyLegacyKind(raw);
+  });
+  let suppressPop = false;
+  window.addEventListener('popstate', () => {
+    if (suppressPop) { suppressPop = false; return; }
+    if (modal.classList.contains('is-open')) { closeModal(true); return; }
+    const raw = location.hash.replace('#', '');
+    const v = viewFromHash();
+    showView(v, { fromHistory: true });
+    if (v === 'practice') applyLegacyKind(raw);
+  });
 
   /* ---------------- 조표·박자 필터 ---------------- */
   const filtersEl = document.querySelector('#filters');
@@ -845,6 +974,11 @@
   syncExamNote();
 
   /* ---------------- 실전·모의고사 250곡 (실전 연습 100 + 모의고사 150) ---------------- */
+  const P_KINDS = [
+    { v: 'all', label: '전체' },
+    { v: 'real', label: '실전 연습 P001~P100' },
+    { v: 'mock', label: '모의고사 150곡' }
+  ];
   const P_TYPES = [
     { v: 'all', label: '전체' },
     { v: 'eb', label: '♭×3(E♭) 집중' },
@@ -862,7 +996,8 @@
 
   function pFiltered() {
     return PRACTICE.filter((p) =>
-      (state.pType === 'all' || p.cats.indexOf(state.pType) >= 0)
+      (state.pKind === 'all' || p.kind === state.pKind)
+      && (state.pType === 'all' || p.cats.indexOf(state.pType) >= 0)
       && (state.pStars === 'all' || p.band === state.pStars)
       && (!state.pReview || isStar(p.no)));
   }
@@ -887,10 +1022,12 @@
     const n = state.practice.length;
     const prep = pPrep();
     const where = prep === 0 ? '바로 시작' : `${prep}초 미리보기`;
-    const how = pMode() === 'metro' ? '예비박 + 메트로놈' : '실전 테스트(무음)';
+    const modeV = pMode();
+    const how = modeV === 'metro' ? '예비박 + 메트로놈' : modeV === 'pitch' ? '시작음만 듣기' : '실전 테스트(무음)';
+    const k = P_KINDS.find((x) => x.v === state.pKind) || P_KINDS[0];
     const t = P_TYPES.find((x) => x.v === state.pType) || P_TYPES[0];
     const b = P_BANDS.find((x) => x.v === state.pStars) || P_BANDS[0];
-    const cond = [t.label, b.v === 'all' ? '' : b.label, state.pReview ? '★ 다시 볼 곡' : '']
+    const cond = [k.v === 'all' ? '' : k.label, t.label, b.v === 'all' ? '' : b.label, state.pReview ? '★ 다시 볼 곡' : '']
       .filter(Boolean).join(' · ');
     note.textContent = `${cond} · ${n}곡 중 랜덤 · ${where} 뒤 ${how} · 같은 곡이 연달아 나오지 않습니다`;
   }
@@ -898,9 +1035,24 @@
   function renderPractice() {
     if (!PRACTICE.length) return;
 
-    // 유형 칩 — 별점·복습 조건 안에서 몇 곡인지
+    // 구분 칩 — 실전 연습 100 / 모의고사 150
+    const kindBox = $('#pKindChips');
+    if (kindBox) {
+      kindBox.innerHTML = P_KINDS.map((k) => {
+        const base = PRACTICE.filter((p) =>
+          (state.pType === 'all' || p.cats.indexOf(state.pType) >= 0)
+          && (state.pStars === 'all' || p.band === state.pStars)
+          && (!state.pReview || isStar(p.no)));
+        const c = k.v === 'all' ? base.length : base.filter((p) => p.kind === k.v).length;
+        const on = state.pKind === k.v;
+        return `<button type="button" class="mp-chip${on ? ' is-active' : ''}${c ? '' : ' is-empty'}" data-kind="${k.v}" aria-pressed="${on}">${k.label} <i>${c}</i></button>`;
+      }).join('');
+    }
+
+    // 유형 칩 — 별점·복습·구분 조건 안에서 몇 곡인지
     const typeBase = PRACTICE.filter((p) =>
-      (state.pStars === 'all' || p.band === state.pStars) && (!state.pReview || isStar(p.no)));
+      (state.pKind === 'all' || p.kind === state.pKind)
+      && (state.pStars === 'all' || p.band === state.pStars) && (!state.pReview || isStar(p.no)));
     const typeBox = $('#pTypeChips');
     if (typeBox) {
       typeBox.innerHTML = P_TYPES.map((t) => {
@@ -910,9 +1062,10 @@
       }).join('');
     }
 
-    // 별점 칩 — 유형·복습 조건 안에서
+    // 별점 칩 — 유형·복습·구분 조건 안에서
     const starBase = PRACTICE.filter((p) =>
-      (state.pType === 'all' || p.cats.indexOf(state.pType) >= 0) && (!state.pReview || isStar(p.no)));
+      (state.pKind === 'all' || p.kind === state.pKind)
+      && (state.pType === 'all' || p.cats.indexOf(state.pType) >= 0) && (!state.pReview || isStar(p.no)));
     const starBox = $('#pStarChips');
     if (starBox) {
       starBox.innerHTML = P_BANDS.map((b) => {
@@ -926,12 +1079,13 @@
     const reviewBox = $('#pReviewChips');
     if (reviewBox) {
       const c = starBase.filter((p) => isStar(p.no)).length;
-      reviewBox.innerHTML = `<button type="button" class="mp-chip star-chip${state.pReview ? ' is-active' : ''}" data-review="1" aria-pressed="${state.pReview}">★ 다시 볼 곡<i>${c}</i></button>`;
+      reviewBox.innerHTML = `<button type="button" class="mp-chip star-chip${state.pReview ? ' is-active' : ''}" data-review="1" aria-pressed="${state.pReview}">★ 다시 볼 곡 <i>${c}</i></button>`;
     }
 
     state.practice = pFiltered();
     const grid = $('#practiceGrid');
     if (!grid) return;
+    renderWeakPanel();
     if (!state.practice.length) {
       grid.innerHTML = `<div class="empty"><b>${state.pReview ? '★ 다시 보기로 표시한 곡이 없습니다' : '이 조건에 맞는 곡이 없습니다'}</b>`
         + `<p>${state.pReview
@@ -1007,6 +1161,13 @@
     state.pType = chip.dataset.type;
     renderPractice();
   });
+  const pKindBox = $('#pKindChips');
+  if (pKindBox) pKindBox.addEventListener('click', (e) => {
+    const chip = e.target.closest('.mp-chip');
+    if (!chip) return;
+    state.pKind = chip.dataset.kind;
+    renderPractice();
+  });
   const pStarBox = $('#pStarChips');
   if (pStarBox) pStarBox.addEventListener('click', (e) => {
     const chip = e.target.closest('.mp-chip');
@@ -1048,18 +1209,68 @@
   }
 
   const ASSESS_LABEL = { perfect: '완벽해요', rhythm: '리듬 흔들림', pitch: '음정·역취 아쉬움' };
+  const CAT_LABEL = { rhythm: '리듬·연음', byeon: '변박·역취', comp: '종합' };
+
+  function materialTags(p) {
+    const tags = [];
+    if (p.stageName) tags.push(p.stageName);
+    else if (p.kind) tags.push(p.kind === 'real' ? '실전 연습' : '모의고사');
+    (p.cats || []).forEach((c) => { if (CAT_LABEL[c]) tags.push(CAT_LABEL[c]); });
+    return Array.from(new Set(tags));
+  }
+
+  // 자가진단 이력에서 약점을 요약한다 (실전·모의고사 탭 위)
+  function renderWeakPanel() {
+    const el = $('#weakPanel');
+    if (!el) return;
+    const H = PROG.assessHistory || [];
+    if (!H.length) {
+      el.innerHTML = '<span class="wk-title">약점 요약</span>'
+        + '<span class="wk-empty">시험이 끝난 뒤 자가진단을 고르면 이력이 쌓이고, 유형·조성별 약점이 여기에 나옵니다.</span>';
+      return;
+    }
+    const cnt = { perfect: 0, rhythm: 0, pitch: 0 };
+    const tag = {};
+    const key = {};
+    H.forEach((x) => {
+      if (cnt[x.result] != null) cnt[x.result]++;
+      if (x.result === 'perfect') return;
+      (x.tags || []).forEach((t) => { tag[t] = (tag[t] || 0) + 1; });
+      if (x.key) key[x.key] = (key[x.key] || 0) + 1;
+    });
+    const top = (obj) => Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .map(([k, v]) => `${k} ${v}`).join(' · ');
+    const weak = top(tag) || '—';
+    const weakKey = top(key) || '—';
+    el.innerHTML = '<span class="wk-title">약점 요약</span>'
+      + `<span class="wk-nums">자가진단 <b>${H.length}</b>회 · 리듬 흔들림 <b>${cnt.rhythm}</b> · 음정·역취 <b>${cnt.pitch}</b> · 완벽 <b>${cnt.perfect}</b></span>`
+      + `<span class="wk-detail">자주 흔들린 유형 — <b>${weak}</b> · 조성 — <b>${weakKey}</b></span>`;  
+  }
 
   function assess(v) {
     const list = currentList();
     const p = list[state.index];
     if (!p || !ASSESS_LABEL[v]) return;
-    PROG.assess[p.no] = { v: v, date: todayStr() };
+    const date = todayStr();
+    PROG.assess[p.no] = { v: v, date: date };
     let starred = false;
+    let unstarred = false;
     const autoEl = $('#exAutoStar');
     if (v !== 'perfect' && (!autoEl || autoEl.checked)) {
-      PROG.star[p.no] = todayStr();
+      PROG.star[p.no] = date;
+      PROG.starAuto[p.no] = date;
       starred = true;
+    } else if (v === 'perfect' && PROG.starAuto[p.no]) {
+      // 바로 앞 시험에서 자동으로 담았던 ★는 완벽해요로 풀어 준다 (직접 켠 ★는 그대로)
+      delete PROG.star[p.no];
+      delete PROG.starAuto[p.no];
+      unstarred = true;
     }
+    PROG.assessHistory.push({
+      no: p.no, code: p.code || String(p.no), date: date, result: v,
+      key: p.key || '', tags: materialTags(p)
+    });
+    if (PROG.assessHistory.length > 800) PROG.assessHistory = PROG.assessHistory.slice(-800);
     saveProg();
     refreshMarks(p.no);
     $$('#exAssess .exa-btn').forEach((b) => {
@@ -1068,7 +1279,14 @@
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     const q = $('#exAssess .exa-q');
-    if (q) q.textContent = `${ASSESS_LABEL[v]}으로 기록했습니다` + (starred ? ' · ★ 다시 보기에 담음' : '');
+    const msg = v === 'perfect'
+      ? (unstarred ? ' · ★ 다시 보기에서 뺐습니다' : '')
+      : (starred ? ' · ★ 다시 보기에 담음' : '');
+    const particle = v === 'perfect' ? '로' : '으로';
+    if (q) q.textContent = `${ASSESS_LABEL[v]}${particle} 기록했습니다${msg}`;
+    const xr = $('#xrAssess');
+    if (xr) xr.textContent = `${ASSESS_LABEL[v]} · ${date}`;
+    if (state.src === 'practice') renderWeakPanel();
     if (state.pReview) renderPractice();
   }
 
@@ -1078,12 +1296,14 @@
     if (el) el.addEventListener('click', resetAssess);
   });
 
-  // 연주가 끝나면(다 쳤어요·제한 시간 종료) 그 곡을 ✓ 완료로 적어 둔다.
+  // 연주가 끝나면(다 쳤어요) 그 곡을 ✓ 완료로 적어 둔다.
+  // 제한 시간 종료는 끝까지 연주하지 못한 것이므로 완료로 세지 않는다.
   window.LoungePlayerHooks = {
     examEnd: function (reason, piece) {
       if (!piece) return;
-      if (reason === 'finish' || reason === 'timeout') setMark('done', piece.no, true);
+      if (reason === 'finish') setMark('done', piece.no, true);
       if (reason === 'abort') return;
+      if (state.src === 'practice') renderWeakPanel();
       if (state.pReview) renderPractice();
     }
   };
@@ -1097,11 +1317,115 @@
     const no = btn.dataset.no ? Number(btn.dataset.no) : state.marksPiece;
     if (!no) return;
     const on = toggleMark(kind, no);
-    if (kind === 'star' && state.pReview) renderPractice();
-    if (kind === 'star' && on) {
-      const q = $('#exAssess .exa-q');
-      if (q) q.textContent = '★ 다시 보기에 담았습니다';
+    if (kind === 'star') {
+      // 직접 켜고 끈 ★는 자가진단 자동 담기와 구분한다
+      delete PROG.starAuto[no];
+      saveProg();
+      if (state.pReview) renderPractice();
+      if (state.reviewOnly && !on) render();
+      if (on) {
+        const q = $('#exAssess .exa-q');
+        if (q) q.textContent = '★ 다시 보기에 담았습니다';
+      }
     }
+  });
+
+  /* ---------------- 학습 기록 백업 (JSON) ---------------- */
+  function laterDate(a, b) {
+    if (!a) return b; if (!b) return a;
+    return a > b ? a : b;
+  }
+
+  function mergeProg(src) {
+    ['done', 'star', 'starAuto'].forEach((k) => {
+      const o = src[k];
+      if (!o || typeof o !== 'object') return;
+      Object.keys(o).forEach((no) => { PROG[k][no] = laterDate(PROG[k][no], o[no]); });
+    });
+    if (src.assess && typeof src.assess === 'object') {
+      Object.keys(src.assess).forEach((no) => {
+        const a = PROG.assess[no], b = src.assess[no];
+        if (!a || (b && b.date > a.date)) PROG.assess[no] = b;
+      });
+    }
+    if (Array.isArray(src.assessHistory)) {
+      const seen = new Set(PROG.assessHistory.map((x) => `${x.no}|${x.date}|${x.result}`));
+      src.assessHistory.forEach((x) => {
+        if (!x || !x.no || !x.date || !x.result) return;
+        const k = `${x.no}|${x.date}|${x.result}`;
+        if (!seen.has(k)) { seen.add(k); PROG.assessHistory.push(x); }
+      });
+      PROG.assessHistory.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      if (PROG.assessHistory.length > 800) PROG.assessHistory = PROG.assessHistory.slice(-800);
+    }
+  }
+
+  function flashBtn(btn, text) {
+    if (!btn) return;
+    const old = btn.dataset.old || btn.textContent;
+    btn.dataset.old = old;
+    btn.textContent = text;
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.textContent = old; }, 2600);
+  }
+
+  const expBtn = $('#progExport');
+  if (expBtn) expBtn.addEventListener('click', () => {
+    const payload = { app: 'daegeum-lounge', version: 2, exported: new Date().toISOString(), prog: PROG };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '대금라운지-학습기록-' + todayStr() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    flashBtn(expBtn, '내보냈습니다');
+  });
+
+  const impBtn = $('#progImportBtn');
+  const impFile = $('#progImport');
+  if (impBtn && impFile) {
+    impBtn.addEventListener('click', () => impFile.click());
+    impFile.addEventListener('change', () => {
+      const f = impFile.files && impFile.files[0];
+      if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        try {
+          const data = JSON.parse(String(rd.result));
+          const src = data && data.prog && typeof data.prog === 'object' ? data.prog : data;
+          if (!src || typeof src !== 'object' || (!src.done && !src.star && !src.assess && !src.assessHistory)) {
+            throw new Error('shape');
+          }
+          mergeProg(src);
+          saveProg();
+          render();
+          renderPractice();
+          flashBtn(impBtn, '가져왔습니다 · 완료 ' + Object.keys(PROG.done).length + '곡');
+        } catch (err) {
+          flashBtn(impBtn, '형식이 맞지 않습니다');
+        }
+        impFile.value = '';
+      };
+      rd.readAsText(f);
+    });
+  }
+
+  /* 초견연습 탭 ★ 다시 보기 필터 · 하단 도구 '더 보기' */
+  const fReview = $('#fReview');
+  if (fReview) fReview.addEventListener('click', () => {
+    state.reviewOnly = !state.reviewOnly;
+    render();
+  });
+  const pMore = $('#pMore');
+  if (pMore) pMore.addEventListener('click', () => {
+    const bar = document.querySelector('.modal-bar');
+    const open = bar.classList.toggle('bar-open');
+    pMore.setAttribute('aria-expanded', open ? 'true' : 'false');
+    pMore.textContent = open ? '접기 ▴' : '더 보기 ▾';
+    if (window.LoungePlayer && window.LoungePlayer.syncGeometry) setTimeout(() => window.LoungePlayer.syncGeometry(), 120);
   });
 
   /* 다른 화면·도구에서 쓰는 최소 인터페이스 */
@@ -1112,7 +1436,10 @@
     nextRandom: (excludeNo) => (state.src === 'practice'
       ? startPracticeRandom(excludeNo) : startExamRandom(excludeNo)),
     examPool: () => examPool().map((p) => p.no),
-    mockPool: () => pFiltered().map((p) => p.no)
+    mockPool: () => pFiltered().map((p) => p.no),
+    // 악보 모달에서 '실전 테스트'를 누를 때 실전·모의고사 탭의 준비 시간·시작 방식을 따른다
+    examPrefs: () => (state.src === 'practice' ? { prep: pPrep(), mode: pMode() } : null),
+    setPracticeKind: (kind) => { state.pKind = kind; renderPractice(); }
   };
 
   renderStats();
@@ -1135,5 +1462,7 @@
   }
   // 첫 화면이 #mock·#real·#pieces·#docs 로 열렸으면 초기화가 끝난 뒤 그 화면을 보여 준다
   const h0 = viewFromHash();
-  if (h0 !== 'scores') showView(h0);
+  const rawHash = location.hash.replace('#', '');
+  if (h0 !== 'scores') showView(h0, { fromHistory: true });
+  if (h0 === 'practice') applyLegacyKind(rawHash);
 })();

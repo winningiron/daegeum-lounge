@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """실전·모의고사 통합 목록(data/practice.js)을 만든다.
 
-기존 모의고사 300곡(mock.json) + 실전 연습 100곡(real.json)을
+기존 모의고사 300곡(tools/source/mock.json) + 실전 연습 100곡(tools/source/real.json)을
 정예 250곡으로 솎아내고, 필터·예습 칩에 필요한 값을 미리 계산해 둔다.
 
   - 실전 연습 P001~P100 : 모두 E♭, 단계별 10곡 체제 그대로 유지 (100곡)
@@ -11,6 +11,8 @@
         (조성마다 별점 1~5 구간을 고루 덮도록 고른다)
 
 실행: python3 tools/build_practice.py
+그 뒤 python3 tools/recalc_practice.py 로 별점·메타를 타임라인 실측값으로 다시 계산한다.
+(이 스크립트는 곡 고르기·기본 메타만 만들고, 별점은 recalc_practice.py 가 최종값을 쓴다.)
 """
 import json
 import os
@@ -151,8 +153,8 @@ def enrich(p, kind):
 
 
 def main():
-    mocks = json.load(open(os.path.join(ROOT, 'mock.json'), encoding='utf-8'))
-    reals = json.load(open(os.path.join(ROOT, 'real.json'), encoding='utf-8'))
+    mocks = json.load(open(os.path.join(ROOT, 'tools', 'source', 'mock.json'), encoding='utf-8'))
+    reals = json.load(open(os.path.join(ROOT, 'tools', 'source', 'real.json'), encoding='utf-8'))
     mocks = [{**p, 'code': p['m']} for p in mocks]
     reals = [{**p, 'code': p['p']} for p in reals]
 

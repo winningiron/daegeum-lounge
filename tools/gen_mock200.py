@@ -765,7 +765,7 @@ def render_one(cfg, xml):
 
 
 def load_rows():
-    path = os.path.join(REPO, 'mock.json')
+    path = os.path.join(REPO, 'tools', 'source', 'mock.json')
     if os.path.exists(path):
         return {r['no']: r for r in json.load(open(path, encoding='utf-8'))}
     return {}
@@ -773,7 +773,7 @@ def load_rows():
 
 def save_rows(rows):
     rows = sorted(rows, key=lambda r: r['no'])
-    with open(os.path.join(REPO, 'mock.json'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(REPO, 'tools', 'source', 'mock.json'), 'w', encoding='utf-8') as f:
         json.dump(rows, f, ensure_ascii=False, indent=1)
     with open(os.path.join(REPO, 'data', 'mock.js'), 'w', encoding='utf-8') as f:
         f.write('/* 자동 생성: tools/gen_mock200.py */\nwindow.MOCKS = ')

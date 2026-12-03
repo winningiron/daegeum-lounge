@@ -341,9 +341,9 @@ details[open] summary::before{transform:rotate(90deg)}
 /* ---------- modal ---------- */
 .modal{
   position:fixed;inset:0;z-index:100;background:#141310;display:none;
-  grid-template-rows:auto auto 1fr auto;grid-template-columns:minmax(0,1fr)
+  flex-direction:column
 }
-.modal.is-open{display:grid}
+.modal.is-open{display:flex}
 .modal-top,.stage,.modal-bar{min-width:0}
 .modal-top{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -366,7 +366,7 @@ details[open] summary::before{transform:rotate(90deg)}
 .m-close:hover{background:#2c2924}
 .stage{
   position:relative;overflow:auto;background:#141310;display:flex;align-items:flex-start;justify-content:center;
-  -webkit-overflow-scrolling:touch
+  -webkit-overflow-scrolling:touch;flex:1 1 auto;min-height:0
 }
 /* 전체 화면: 화면 안에 한 장이 통째로 들어오도록 (비율 유지, 잘림·늘어남 없음) */
 .modal:fullscreen .stage{align-items:center}
@@ -380,8 +380,9 @@ details[open] summary::before{transform:rotate(90deg)}
    악보 한 장만 화면 가득 채운다. Fullscreen API 가 막힌 인앱 브라우저에서도
    같은 화면이 되도록 전부 CSS 로 처리한다.
    ============================================================ */
-.modal.is-fs{grid-template-rows:minmax(0,1fr)}
+.modal.is-fs{display:flex;flex-direction:column}
 .modal.is-fs .m-strip{display:none}
+.modal.is-fs .m-hard{display:none}
 .modal.is-fs .modal-top{display:none}
 .modal.is-fs .stage{
   display:block;overflow:auto;padding:0 0 env(safe-area-inset-bottom);
@@ -916,3 +917,124 @@ details.mock-legend summary{
   font-size:14.5px;font-weight:800;color:var(--ink);letter-spacing:-.01em
 }
 .mock-legend .ml-body{padding:2px 18px 16px}
+
+/* ============================================================
+   2026-12-03 v3 — 교차 검수 반영 (모바일 도구줄·칩·리포트·약점)
+   ============================================================ */
+/* 하단 도구: 기본 줄 + 더 보기 줄 */
+.player-bar{flex:1 1 100%;display:flex;flex-direction:column;gap:6px;min-width:0}
+.pb-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0}
+.pb-more{flex:1 1 100%}
+.pc-btn.more{display:none;background:#211f1a;border-style:dashed;color:#cfc8ba}
+.modal-bar.bar-open .pc-btn.more{color:#fff;border-color:#6a6355}
+@media(min-width:721px){.pb-more{flex:0 1 auto}}
+
+/* 모바일: 2줄 컴팩트 (연주·A–B·마디·호흡·더 보기 / 배속) + 접힌 보조 도구 */
+@media(max-width:720px){
+  .player-bar{gap:5px}
+  .pb-row{gap:5px;flex-wrap:wrap}
+  .pb-main .pc-btn{height:30px;padding:0 8px;font-size:11px}
+  .pb-main .pc-btn.play{min-width:64px}
+  #pMore{display:inline-flex;margin-left:auto}
+  .pc-seg.small{flex:1 1 100%;order:6}
+  .pc-seg.small button{flex:1 1 0;padding:0 1px;font-size:10.5px}
+  .pb-more{display:none}
+  .modal-bar.bar-open .pb-more{display:flex}
+  .modal-bar .zoom,.modal-bar .acts{display:none}
+  .modal-bar.bar-open .zoom,.modal-bar.bar-open .acts{display:flex}
+  .modal-bar.bar-open{align-items:center}
+  .modal-bar{padding:7px 8px calc(8px + env(safe-area-inset-bottom))}
+  .modal-bar .pbar{order:9}
+}
+
+/* 예습 칩: 390px에서도 '포인트'가 잘리지 않게 2줄까지 늘어나고 최소 12px */
+@media(max-width:640px){
+  .m-strip{flex-wrap:wrap;align-items:flex-start}
+  .m-chips{flex:1 1 100%;flex-wrap:wrap;overflow:visible;gap:4px}
+  .m-chip{max-width:100%;font-size:12px;padding:4px 9px;white-space:normal;line-height:1.35}
+  .m-chip b{font-size:10.5px}
+  .m-chip span{white-space:normal;overflow:visible;text-overflow:clip}
+  .m-marks{flex:0 0 auto;margin-left:auto}
+}
+
+/* 난구간 칩 줄 */
+.m-hard{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  padding:5px 12px;background:#181510;border-bottom:1px solid #2c2924
+}
+.m-hard[hidden]{display:none!important}
+.hc-label{font-size:10.5px;font-weight:800;letter-spacing:.08em;color:#a39a89}
+.hc-chip{
+  display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;
+  border-radius:999px;border:1px solid #6b4a3a;background:#33241d;color:#ffd9c8;
+  font-size:11.5px;font-weight:750;cursor:pointer;white-space:nowrap
+}
+.hc-chip i{font-style:normal;font-size:10px;color:#e0a98a}
+.hc-chip:hover{background:#463026;border-color:#a3614c}
+@media(max-width:640px){.hc-chip{height:24px;font-size:11px;padding:0 8px}.m-hard{padding:4px 8px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none}.m-hard::-webkit-scrollbar{display:none}}
+
+/* 호흡 자리 표시 */
+.breath-layer{position:absolute;left:0;top:0;pointer-events:none;z-index:4}
+.breath-layer[hidden]{display:none}
+.bmark{
+  position:absolute;left:0;top:0;color:#2f5d62;font-size:17px;line-height:1;
+  text-shadow:0 1px 0 rgba(255,255,255,.8);opacity:.92
+}
+.modal.is-fs .bmark{font-size:19px}
+
+/* 전체 화면에서 마지막 단이 떠 있는 도구줄에 가리지 않게 아래 여백 */
+.modal.is-fs .stage{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+.modal.is-fs.is-zfit .stage{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+
+/* 시험 리포트 */
+.ex-report{flex:1 1 100%;display:none;margin:2px auto 0;max-width:640px}
+.ex-report[hidden]{display:none!important}
+.exam-panel[data-phase="done"] .ex-report{display:block}
+.xr-head{font-size:11px;font-weight:800;letter-spacing:.1em;color:#a39a89;margin-bottom:4px;text-align:center}
+.xr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:5px 10px}
+.xr-grid>div{display:flex;gap:6px;align-items:baseline;font-size:11.5px;color:#cfc8ba;min-width:0}
+.xr-grid span{flex:0 0 66px;color:#8c8375;font-weight:700}
+.xr-grid b{color:#f6f1e6;font-weight:750;overflow-wrap:anywhere}
+.xr-grid i{font-style:normal;color:#8c8375;font-size:10.5px}
+@media(max-width:640px){.xr-grid{grid-template-columns:1fr}.xr-grid span{flex-basis:58px}}
+
+/* 자가진단 숨김 (중단한 시험) */
+.ex-assess[hidden]{display:none!important}
+
+/* 약점 요약 · 기록 백업 */
+.weak-panel{
+  display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;
+  margin:10px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;
+  background:#fffdf8;font-size:12.5px;color:var(--ink-2)
+}
+.weak-panel:empty{display:none}
+.wk-title{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--ink-3);text-transform:uppercase}
+.wk-nums{font-variant-numeric:tabular-nums}
+.wk-nums b{color:var(--ink);font-weight:800}
+.wk-detail{color:var(--ink-3)}
+.wk-detail b{color:var(--accent);font-weight:750}
+.wk-empty{color:var(--ink-3)}
+.backup-row{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0;
+  font-size:12px;color:var(--ink-3)
+}
+.bk-title{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--ink-3);text-transform:uppercase}
+.bk-btn{
+  height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);
+  background:#fff;color:var(--ink-2);font-size:12px;font-weight:700;cursor:pointer
+}
+.bk-btn:hover{border-color:var(--ink-3);color:var(--ink)}
+.bk-note{flex:1 1 220px;font-size:11.5px;color:var(--ink-3)}
+
+/* 초견연습 ★ 다시 보기 필터 */
+.f-acts{display:inline-flex;gap:6px;align-items:center;flex:0 0 auto}
+.f-review{
+  height:27px;padding:0 11px;border-radius:999px;cursor:pointer;
+  border:1px solid #6a5a33;background:#2a2418;color:#e8cf9a;font-size:11.5px;font-weight:750
+}
+.f-review i{font-style:normal;margin-left:3px;font-size:10.5px;color:#c9b075}
+.f-review.is-active{background:linear-gradient(180deg,#e2bd6d,#c79b3d);border-color:#e6c274;color:#1c1811}
+.f-review.is-active i{color:#5b4718}
+
+/* 자료실 표 첫 열 줄바꿈 방지 */
+.doc-table td:first-child,.doc-table th:first-child{white-space:nowrap}

@@ -132,7 +132,7 @@ def main(only=None, meta_only=False):
             print(f"#{cfg['no']:3d} {cfg['level']} {meta['key']:2s} {'/'.join(meta['meters']):18s} "
                   f"{'x'.join(map(str, counts))} {note_name(st['lo'])}~{note_name(st['hi'])} "
                   f"png {os.path.getsize(png)//1024}KB pdf {os.path.getsize(pdf)//1024}KB")
-    json_path = os.path.join(REPO, 'pieces.json')
+    json_path = os.path.join(REPO, 'tools', 'source', 'pieces.json')
     old = []
     if os.path.exists(json_path):
         try:
