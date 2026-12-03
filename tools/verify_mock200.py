@@ -23,7 +23,7 @@ import gen_mock200 as gm
 import gen_real100 as gr
 import check_grouping, check_slur_dir, check_ornaments, check_graces
 
-ALL = gm.MOCK_PIECES + gr.REAL_PIECES
+ALL = gm.MOCK_PIECES + gr.real_pieces()
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 OUT = os.path.join(REPO, 'work', 'mock_verify')
