@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>숨·생·시 · 이고운</title>
+<meta name="description" content="이고운 작곡 '대금과 국악관현악을 위한 숨·생·시' 독주대금 연습 페이지 — 마디 클릭 이동, 구간 반복, 속도 조절, 메트로놈.">
+<link rel="stylesheet" href="assets/style.css?v=2">
+</head>
+<body>
+
+<header class="top">
+  <div class="tit">
+    <h1>숨·생·시</h1>
+    <p>이고운 작곡 · 독주대금 · 전 317마디 · ♩=84(기본)</p>
+  </div>
+  <div class="now">
+    <span class="bar-n"><b id="curBar">1</b><i>/ 317</i></span>
+    <span class="meter" id="curMeter">5/4</span>
+  </div>
+  <button class="fs-btn" id="btnFs" type="button" aria-label="악보 전체화면으로 보기" aria-expanded="false">⛶ 전체화면</button>
+</header>
+
+<main id="score" aria-label="악보">
+  <figure class="page" data-page="1">
+    <img src="scores/p1.png" alt="숨·생·시 1페이지" draggable="false">
+    <div class="bars"></div>
+  </figure>
+  <figure class="page" data-page="2">
+    <img src="scores/p2.png" alt="숨·생·시 2페이지" draggable="false">
+    <div class="bars"></div>
+  </figure>
+  <figure class="page" data-page="3">
+    <img src="scores/p3.png" alt="숨·생·시 3페이지" draggable="false">
+    <div class="bars"></div>
+  </figure>
+  <figure class="page" data-page="4">
+    <img src="scores/p4.png" alt="숨·생·시 4페이지" draggable="false">
+    <div class="bars"></div>
+  </figure>
+  <figure class="page" data-page="5">
+    <img src="scores/p5.png" alt="숨·생·시 5페이지" draggable="false">
+    <div class="bars"></div>
+  </figure>
+  <figure class="page" data-page="6">
+    <img src="scores/p6.png" alt="숨·생·시 6페이지" draggable="false">
+    <div class="bars"></div>
+  </figure>
+  <figure class="page" data-page="7">
+    <img src="scores/p7.png" alt="숨·생·시 7페이지" draggable="false">
+    <div class="bars"></div>
+  </figure>
+  <figure class="page" data-page="8">
+    <img src="scores/p8.png" alt="숨·생·시 8페이지" draggable="false">
+    <div class="bars"></div>
+  </figure>
+  <figure class="page" data-page="9">
+    <img src="scores/p9.png" alt="숨·생·시 9페이지" draggable="false">
+    <div class="bars"></div>
+  </figure>
+  <figure class="page" data-page="10">
+    <img src="scores/p10.png" alt="숨·생·시 10페이지" draggable="false">
+    <div class="bars"></div>
+  </figure>
+  <figure class="page" data-page="11">
+    <img src="scores/p11.png" alt="숨·생·시 11페이지" draggable="false">
+    <div class="bars"></div>
+  </figure>
+  <figure class="page" data-page="12">
+    <img src="scores/p12.png" alt="숨·생·시 12페이지" draggable="false">
+    <div class="bars"></div>
+  </figure>
+  <p class="copyright">© 이고운 · 경기시나위오케스트라 2026.11.19.</p>
+</main>
+
+<div class="dock" id="dock">
+  <div class="grip" id="grip" aria-hidden="true"></div>
+
+  <div class="row transport">
+    <button id="btnPlay" class="main" aria-label="재생">재생</button>
+    <button id="btnPause" aria-label="일시정지" disabled>일시정지</button>
+    <button id="btnStop" aria-label="처음부터">처음부터</button>
+    <div class="hint" id="hint">마디를 누르면 그 마디부터 재생</div>
+  </div>
+
+  <div class="row speed">
+    <label class="lab">속도</label>
+    <input type="range" id="tempo" min="50" max="150" step="5" value="100" aria-label="속도">
+    <output id="tempoOut" class="val">1.00× · ♩=84</output>
+  </div>
+
+  <div class="row metro">
+    <button id="btnMetro" class="chip on" aria-pressed="true">메트로놈</button>
+    <input type="range" id="metroVol" min="0" max="100" value="55" aria-label="메트로놈 볼륨">
+    <output id="metroOut" class="val sm">55</output>
+  </div>
+
+  <div class="row loop">
+    <button id="btnLoop" class="chip" aria-pressed="false">구간 반복</button>
+    <label class="loopf">시작 <input type="number" id="loopA" min="1" max="317" value="1" inputmode="numeric"></label>
+    <label class="loopf">끝 <input type="number" id="loopB" min="1" max="317" value="317" inputmode="numeric"></label>
+    <button id="btnLoopHere" class="chip ghost" title="지금 마디를 시작으로">A←현재</button>
+  </div>
+
+  <div class="row refs">
+    <span class="lab">기준음</span>
+    <button class="chip ghost" data-midi="58">B♭3 저취</button>
+    <button class="chip ghost" data-midi="70">B♭4 평취</button>
+    <button class="chip ghost" data-midi="82">B♭5 역취</button>
+  </div>
+</div>
+
+<button class="fs-exit" id="fsExit" type="button" aria-label="전체화면 나가기">✕ 전체화면 나가기</button>
+
+<script src="assets/player.js"></script>
+<script src="assets/app.js?v=2"></script>
+</body>
+</html>

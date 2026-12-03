@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>대금이 오피스</title>
+<meta name="description" content="승철 님의 개인 AI 비서실 현황판 — 연습실·악보 라운지·악단·생활 행정을 한 화면에.">
+<meta name="theme-color" content="#F8F2E7">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="대금이 오피스">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand-badge" aria-hidden="true">ㄷ</div>
+    <h1>대금이 오피스</h1>
+    <div class="live"><span class="dot"></span><span id="live-label">LIVE · 12.01</span></div>
+  </header>
+
+  <!-- 홈 -->
+  <main class="view" id="view-home">
+    <section class="hero">
+      <img src="assets/hero.jpg" alt="대금이 캐릭터가 따뜻한 작업실 책상에서 모니터를 보며 일하고 있는 모습" width="1280" height="720">
+      <div class="bubble">
+        <div class="who"><span class="chip">ㄷ</span><span>대금이</span></div>
+        <p id="headline">오늘 챙길 일을 불러오는 중이에요…</p>
+      </div>
+    </section>
+
+    <section class="metrics" aria-label="요약">
+      <div class="metric m-1"><b id="m-channels">–</b><span>가동 영역</span></div>
+      <div class="metric m-2"><b id="m-schedules">–</b><span>예약 스케줄</span></div>
+      <div class="metric m-3"><b id="m-active">–</b><span>진행·대기</span></div>
+      <div class="metric m-4"><b id="m-agents">–</b><span>연동 AI</span></div>
+    </section>
+
+    <div class="sec-title"><span>영역별 현황</span><span class="sub" id="channels-sub"></span></div>
+    <section class="channels" id="channels"></section>
+
+    <div class="sec-title"><span>다른 AI 작업</span><span class="sub">status.json 통합</span></div>
+    <section class="agents-card" id="home-agents"></section>
+
+    <div class="note-card">
+      <b>공개용 현황판</b>이라 연락처·주소·금액 같은 개인정보는 담지 않습니다. 작업 이름과 상태만 올립니다.
+    </div>
+    <p class="foot">마지막 갱신 <b id="stamp">–</b> · GitHub Pages</p>
+  </main>
+
+  <!-- 예약·일정 -->
+  <main class="view" id="view-schedule" hidden>
+    <div class="sec-title"><span>이번 주</span><span class="sub">날짜를 누르면 그날만 보여요</span></div>
+    <section class="week" id="week"></section>
+    <div class="day-filter" id="day-filter" hidden>
+      <span id="day-filter-label"></span>
+      <button type="button" id="day-filter-clear">전체 보기</button>
+    </div>
+    <div id="schedule-list"></div>
+    <p class="foot">시각은 한국 시간 기준입니다.</p>
+  </main>
+
+  <!-- AI 연동 -->
+  <main class="view" id="view-agents" hidden>
+    <section class="agents-card" id="agent-summary"></section>
+
+    <div class="sec-title"><span>연동된 AI</span><span class="sub">상태를 올리면 홈에도 표시</span></div>
+    <div id="agent-cards"></div>
+
+    <div class="sec-title"><span>연동 규격</span><span class="sub">복사해서 AI에게</span></div>
+    <div class="code-card"><pre id="spec-code"></pre></div>
+    <div class="btn-row">
+      <button class="btn primary" type="button" id="copy-spec">규격 복사</button>
+      <button class="btn ghost" type="button" id="copy-guide">지시문 복사</button>
+    </div>
+
+    <div class="sec-title"><span>AI에게 줄 지시문</span><span class="sub">그대로 붙여넣기</span></div>
+    <div class="guide-text" id="guide-text"></div>
+
+    <div class="sec-title"><span>올라온 상태 붙여넣기</span><span class="sub">JSON</span></div>
+    <section class="paste-card">
+      <textarea id="paste-box" spellcheck="false" placeholder='{ "agents": [ { "id": "muse", "name": "뮤즈", "emoji": "🎨", "role": "악보 사보·수정", "status": "진행", "task": "검수 중인 작업 이름", "updated_at": "2026-12-01T10:30:00+09:00" } ] }'></textarea>
+      <div class="btn-row">
+        <button class="btn primary" type="button" id="apply-paste">적용</button>
+        <button class="btn ghost" type="button" id="reset-paste">초기화</button>
+      </div>
+      <p class="hint">붙여넣은 상태는 이 기기에만 저장되고, 홈 화면에도 바로 함께 표시됩니다. 저장소의 status.json을 고치면 모든 기기에 반영돼요.</p>
+    </section>
+    <p class="foot">status.json 하나로 여러 AI의 작업을 한 화면에 모읍니다.</p>
+  </main>
+
+  <nav class="tabbar" role="tablist" aria-label="화면 이동">
+    <button class="tab" type="button" role="tab" data-tab="home" aria-selected="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3.5l9 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.8 20v-5.6h4.4V20"/></svg>
+      <span>홈</span>
+    </button>
+    <button class="tab" type="button" role="tab" data-tab="schedule" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="4.8" width="17.6" height="16" rx="3.4"/><path d="M8 3v3.4M16 3v3.4M3.4 10.2h17.2"/><path d="M8.4 14h2M13.6 14h2M8.4 17.4h2"/></svg>
+      <span>예약·일정</span>
+    </button>
+    <button class="tab" type="button" role="tab" data-tab="agents" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="7.6" width="17.6" height="12.4" rx="3.6"/><path d="M12 7.4V4.2"/><circle cx="12" cy="3.4" r="1.2"/><path d="M8.6 12.4v1.6M15.4 12.4v1.6"/><path d="M1.8 12v3.4M22.2 12v3.4"/></svg>
+      <span>AI 연동</span>
+    </button>
+  </nav>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="handle" aria-hidden="true"></div>
+    <div class="head">
+      <div class="em" id="modal-em">🎋</div>
+      <div>
+        <h2 id="modal-title">제목</h2>
+        <div class="badge-line"><span class="chip" id="modal-badge">상태</span></div>
+      </div>
+      <button class="close" type="button" id="modal-close" aria-label="닫기">✕</button>
+    </div>
+    <p class="intro" id="modal-intro"></p>
+    <div class="rows" id="modal-rows"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
