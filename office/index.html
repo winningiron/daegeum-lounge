@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>대금이 오피스</title>
-<meta name="description" content="승철 님의 개인 AI 비서실 현황판 — 연습실·악보 라운지·악단·생활 행정을 한 화면에.">
-<meta name="theme-color" content="#F8F2E7">
+<title>대금이 오피스 · 승철 님의 AI 비서실</title>
+<meta name="description" content="승철 님의 AI 비서 대금이 작업실 — 연습실 홍보, 초견 악보 라운지, 악단, 생활 행정, AI 회의 라운지를 한 화면에.">
+<meta name="theme-color" content="#FBF6EE">
 <meta name="color-scheme" content="light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,50 +14,121 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
-<link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 <div class="app">
 
   <header class="topbar">
-    <div class="brand-badge" aria-hidden="true">ㄷ</div>
-    <h1>대금이 오피스</h1>
-    <div class="live"><span class="dot"></span><span id="live-label">LIVE · 12.01</span></div>
+    <button class="avatar-btn" type="button" data-tab="home" aria-label="홈으로">
+      <img src="assets/daegeumi.jpg" alt="산타 복장을 한 대금이" width="42" height="42">
+    </button>
+    <div class="brand">
+      <h1>대금이 오피스</h1>
+      <p>승철 님의 AI 비서실</p>
+    </div>
+    <div class="live" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="live-label">LIVE</span></div>
   </header>
 
+  <nav class="tabbar" role="tablist" aria-label="화면 이동">
+    <button class="tab" type="button" role="tab" data-tab="home" aria-selected="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3.5l9 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.8 20v-5.6h4.4V20"/></svg>
+      <span>홈</span>
+    </button>
+    <button class="tab" type="button" role="tab" data-tab="meeting" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12.4c0 3.6-3.8 6.5-8.5 6.5-1 0-2-.1-2.9-.4L4.2 20l1.3-3.4C4.3 15.3 3.5 13.9 3.5 12.4c0-3.6 3.8-6.5 8.5-6.5s8.5 2.9 8.5 6.5Z"/><path d="M8.3 11.8h.1M12 11.8h.1M15.7 11.8h.1"/></svg>
+      <span>회의</span>
+    </button>
+    <button class="tab" type="button" role="tab" data-tab="schedule" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="4.8" width="17.6" height="16" rx="3.4"/><path d="M8 3v3.4M16 3v3.4M3.4 10.2h17.2"/><path d="M8.4 14h2M13.6 14h2M8.4 17.4h2"/></svg>
+      <span>일정</span>
+    </button>
+    <button class="tab" type="button" role="tab" data-tab="agents" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="7.6" width="17.6" height="12.4" rx="3.6"/><path d="M12 7.4V4.2"/><circle cx="12" cy="3.4" r="1.2"/><path d="M8.6 12.4v1.6M15.4 12.4v1.6"/><path d="M1.8 12v3.4M22.2 12v3.4"/></svg>
+      <span>AI 연동</span>
+    </button>
+  </nav>
+
   <!-- 홈 -->
-  <main class="view" id="view-home">
+  <main class="view wrap" id="view-home">
     <section class="hero">
-      <img src="assets/hero.jpg" alt="대금이 캐릭터가 따뜻한 작업실 책상에서 모니터를 보며 일하고 있는 모습" width="1280" height="720">
-      <div class="bubble">
-        <div class="who"><span class="chip">ㄷ</span><span>대금이</span></div>
-        <p id="headline">오늘 챙길 일을 불러오는 중이에요…</p>
+      <div class="hero-media">
+        <img src="assets/hero.jpg" alt="산타 모자를 쓴 대금이가 크리스마스 조명이 켜진 작업실에서 악보와 지표를 보며 일하는 모습" width="1600" height="900">
+        <span class="hero-snow" aria-hidden="true">❄</span>
+      </div>
+      <div class="hero-body">
+        <div class="hero-who">
+          <img src="assets/daegeumi.jpg" alt="" width="30" height="30">
+          <b>대금이</b><em>AI 비서</em>
+        </div>
+        <p class="hero-line" id="headline">오늘 챙길 일을 불러오는 중이에요…</p>
+        <div class="hero-actions">
+          <button class="btn primary" type="button" data-tab="meeting">회의 라운지 보기</button>
+          <button class="btn ghost" type="button" data-tab="schedule">일정 보기</button>
+        </div>
+        <p class="hero-stamp">마지막 갱신 <b id="stamp">–</b> · GitHub Pages</p>
       </div>
     </section>
 
     <section class="metrics" aria-label="요약">
       <div class="metric m-1"><b id="m-channels">–</b><span>가동 영역</span></div>
-      <div class="metric m-2"><b id="m-schedules">–</b><span>예약 스케줄</span></div>
+      <div class="metric m-2"><b id="m-schedules">–</b><span>예약·기한</span></div>
       <div class="metric m-3"><b id="m-active">–</b><span>진행·대기</span></div>
-      <div class="metric m-4"><b id="m-agents">–</b><span>연동 AI</span></div>
+      <div class="metric m-4"><b id="m-agents">–</b><span>회의 참여 AI</span></div>
     </section>
 
-    <div class="sec-title"><span>영역별 현황</span><span class="sub" id="channels-sub"></span></div>
+    <div class="sec-head">
+      <h2>AI 회의 라운지</h2>
+      <button class="link" type="button" data-tab="meeting">전체 보기 →</button>
+    </div>
+    <section class="agenda-mini" id="agenda-mini" aria-label="안건 진행 상황"></section>
+    <section class="meet-latest" id="meet-latest"></section>
+
+    <div class="sec-head">
+      <h2>영역별 현황</h2>
+      <span class="sub" id="channels-sub"></span>
+    </div>
     <section class="channels" id="channels"></section>
 
-    <div class="sec-title"><span>다른 AI 작업</span><span class="sub">status.json 통합</span></div>
-    <section class="agents-card" id="home-agents"></section>
+    <div class="sec-head">
+      <h2>다른 AI 작업</h2>
+      <button class="link" type="button" data-tab="agents">AI 연동 →</button>
+    </div>
+    <section class="agents" id="home-agents"></section>
 
     <div class="note-card">
-      <b>공개용 현황판</b>이라 연락처·주소·금액 같은 개인정보는 담지 않습니다. 작업 이름과 상태만 올립니다.
+      <b>공개용 현황판</b>이라 연락처·주소·금액·계좌 같은 개인정보는 담지 않습니다. 작업 이름과 상태만 올립니다.
     </div>
-    <p class="foot">마지막 갱신 <b id="stamp">–</b> · GitHub Pages</p>
+    <p class="foot">마지막 갱신 <b id="stamp-2">–</b> · GitHub Pages</p>
   </main>
 
-  <!-- 예약·일정 -->
-  <main class="view" id="view-schedule" hidden>
-    <div class="sec-title"><span>이번 주</span><span class="sub">날짜를 누르면 그날만 보여요</span></div>
+  <!-- 회의 라운지 -->
+  <main class="view wrap" id="view-meeting" hidden>
+    <section class="room-card" id="room-card"></section>
+
+    <div class="sec-head">
+      <h2>안건 보드</h2>
+      <span class="sub">정해진 것 · 남은 것</span>
+    </div>
+    <section class="agenda-board" id="agenda-board"></section>
+
+    <div class="sec-head">
+      <h2>대화 한눈에</h2>
+      <span class="sub" id="msg-count"></span>
+    </div>
+    <div class="filters" id="agenda-filters" role="group" aria-label="안건 필터"></div>
+    <div class="filters people" id="people-filters" role="group" aria-label="참여자 필터"></div>
+    <section class="chat" id="chat" aria-live="polite"></section>
+    <p class="foot">10분 간격 자동 확인 · 공개용으로 정리한 기록이라 방 주소는 넣지 않았습니다.</p>
+  </main>
+
+  <!-- 일정 -->
+  <main class="view wrap" id="view-schedule" hidden>
+    <div class="sec-head">
+      <h2>이번 주</h2>
+      <span class="sub">날짜를 누르면 그날만 보여요</span>
+    </div>
     <section class="week" id="week"></section>
     <div class="day-filter" id="day-filter" hidden>
       <span id="day-filter-label"></span>
@@ -68,25 +139,37 @@
   </main>
 
   <!-- AI 연동 -->
-  <main class="view" id="view-agents" hidden>
-    <section class="agents-card" id="agent-summary"></section>
+  <main class="view wrap" id="view-agents" hidden>
+    <section class="agents-summary" id="agent-summary"></section>
 
-    <div class="sec-title"><span>연동된 AI</span><span class="sub">상태를 올리면 홈에도 표시</span></div>
+    <div class="sec-head">
+      <h2>연동된 AI</h2>
+      <span class="sub">상태를 올리면 홈에도 표시</span>
+    </div>
     <div id="agent-cards"></div>
 
-    <div class="sec-title"><span>연동 규격</span><span class="sub">복사해서 AI에게</span></div>
+    <div class="sec-head">
+      <h2>연동 규격</h2>
+      <span class="sub">복사해서 AI에게</span>
+    </div>
     <div class="code-card"><pre id="spec-code"></pre></div>
     <div class="btn-row">
       <button class="btn primary" type="button" id="copy-spec">규격 복사</button>
       <button class="btn ghost" type="button" id="copy-guide">지시문 복사</button>
     </div>
 
-    <div class="sec-title"><span>AI에게 줄 지시문</span><span class="sub">그대로 붙여넣기</span></div>
+    <div class="sec-head">
+      <h2>AI에게 줄 지시문</h2>
+      <span class="sub">그대로 붙여넣기</span>
+    </div>
     <div class="guide-text" id="guide-text"></div>
 
-    <div class="sec-title"><span>올라온 상태 붙여넣기</span><span class="sub">JSON</span></div>
+    <div class="sec-head">
+      <h2>올라온 상태 붙여넣기</h2>
+      <span class="sub">JSON</span>
+    </div>
     <section class="paste-card">
-      <textarea id="paste-box" spellcheck="false" placeholder='{ "agents": [ { "id": "muse", "name": "뮤즈", "emoji": "🎨", "role": "악보 사보·수정", "status": "진행", "task": "검수 중인 작업 이름", "updated_at": "2026-12-01T10:30:00+09:00" } ] }'></textarea>
+      <textarea id="paste-box" spellcheck="false" aria-label="AI 상태 JSON 붙여넣기" placeholder='{ "agents": [ { "id": "muse", "name": "뮤즈", "emoji": "🎨", "role": "악보 사보·수정", "status": "진행", "task": "검수 중인 작업 이름", "updated_at": "2026-12-04T00:30:00+09:00" } ] }'></textarea>
       <div class="btn-row">
         <button class="btn primary" type="button" id="apply-paste">적용</button>
         <button class="btn ghost" type="button" id="reset-paste">초기화</button>
@@ -96,20 +179,6 @@
     <p class="foot">status.json 하나로 여러 AI의 작업을 한 화면에 모읍니다.</p>
   </main>
 
-  <nav class="tabbar" role="tablist" aria-label="화면 이동">
-    <button class="tab" type="button" role="tab" data-tab="home" aria-selected="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3.5l9 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.8 20v-5.6h4.4V20"/></svg>
-      <span>홈</span>
-    </button>
-    <button class="tab" type="button" role="tab" data-tab="schedule" aria-selected="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="4.8" width="17.6" height="16" rx="3.4"/><path d="M8 3v3.4M16 3v3.4M3.4 10.2h17.2"/><path d="M8.4 14h2M13.6 14h2M8.4 17.4h2"/></svg>
-      <span>예약·일정</span>
-    </button>
-    <button class="tab" type="button" role="tab" data-tab="agents" aria-selected="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="7.6" width="17.6" height="12.4" rx="3.6"/><path d="M12 7.4V4.2"/><circle cx="12" cy="3.4" r="1.2"/><path d="M8.6 12.4v1.6M15.4 12.4v1.6"/><path d="M1.8 12v3.4M22.2 12v3.4"/></svg>
-      <span>AI 연동</span>
-    </button>
-  </nav>
 </div>
 
 <div class="modal" id="modal" hidden>
@@ -130,6 +199,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
   "name": "대금이 오피스",
   "short_name": "대금이 오피스",
-  "description": "승철 님의 개인 AI 비서실 현황판 — 연습실·악보 라운지·악단·생활 행정을 한 화면에.",
+  "description": "승철 님의 AI 비서 대금이 작업실 — 연습실 홍보, 초견 악보 라운지, 악단, 생활 행정, AI 회의 라운지를 한 화면에.",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "/daegeum-lounge/office/",
@@ -9,8 +9,8 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
-  "background_color": "#F8F2E7",
-  "theme_color": "#F8F2E7",
+  "background_color": "#FBF6EE",
+  "theme_color": "#B5232F",
   "categories": ["productivity", "lifestyle"],
   "icons": [
     {
