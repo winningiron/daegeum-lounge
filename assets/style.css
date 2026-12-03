@@ -1038,3 +1038,7 @@ details.mock-legend summary{
 
 /* 자료실 표 첫 열 줄바꿈 방지 */
 .doc-table td:first-child,.doc-table th:first-child{white-space:nowrap}
+@media(max-width:640px){
+  .ml-list b{display:block;min-width:0;margin-bottom:1px}
+  .ml-list li{margin-bottom:2px}
+}
