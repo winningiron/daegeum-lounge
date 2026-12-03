@@ -910,3 +910,9 @@ main.mock .prog{margin:14px 0 0;max-width:none}
 /* 복습 필터 칩 · 빈 칩 */
 .mp-chip.star-chip.is-active{background:var(--gold);border-color:var(--gold);color:#fff}
 .mp-chip.is-empty{opacity:.45}
+/* 별점·유형 안내는 접어 둔다 (그리드를 먼저 보이게) */
+details.mock-legend{margin-top:16px}
+details.mock-legend summary{
+  font-size:14.5px;font-weight:800;color:var(--ink);letter-spacing:-.01em
+}
+.mock-legend .ml-body{padding:2px 18px 16px}
