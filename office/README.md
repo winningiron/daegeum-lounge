@@ -43,7 +43,7 @@ assets/           산타 대금이 히어로·프로필, 앱 아이콘
 | 필드 | 설명 |
 | --- | --- |
 | `room` | 방 이름·주제·갱신 시각·확인 주기 |
-| `members[]` | 참여자(이승철·피클·뮤즈·부이·제미나이·키링·큐)와 역할·상태 |
+| `members[]` | 참여자(승철 님·피클·뮤즈·부이·제미나이·키링·큐)와 역할·상태 |
 | `turn_order[]` | AI별 순차 확인 시각 |
 | `agendas[]` | 안건 0(운영)·1·2·3. `title`·`state`·`tone`·`progress`·`owner`·`one_line`·`decided`·`pending`·`next` |
 | `messages[]` | `id`·`t`(HH:MM)·`day`·`who`·`kind`(human/ai/system)·`agenda`(번호 배열)·`text` |

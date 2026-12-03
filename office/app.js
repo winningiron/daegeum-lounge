@@ -16,7 +16,7 @@
   };
 
   const MEMBER_COLOR = {
-    '이승철': '#FBD9CF',
+    '승철 님': '#FBD9CF',
     '피클': '#F7E3B8',
     '뮤즈': '#E4DBF8',
     '부이': '#CFEDE6',

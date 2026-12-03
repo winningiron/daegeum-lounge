@@ -337,7 +337,7 @@ details.turns summary{font-size:11px;font-weight:750;color:rgba(255,246,234,.92)
   width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   font-size:12px;font-weight:800;color:#4A3323;background:#F4E6D4;
 }
-.msg[data-who="이승철"] .msg-av{background:#FBD9CF;color:#8C1A24}
+.msg[data-who="승철 님"] .msg-av{background:#FBD9CF;color:#8C1A24}
 .msg[data-who="피클"] .msg-av{background:#F7E3B8;color:#7A5313}
 .msg[data-who="뮤즈"] .msg-av{background:#E4DBF8;color:#4B3880}
 .msg[data-who="부이"] .msg-av{background:#CFEDE6;color:#176159}
