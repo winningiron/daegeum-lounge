@@ -7,15 +7,15 @@ data/practice.js 를 고친다. (곡 PNG/PDF 는 건드리지 않는다)
   - 실전 100곡(P001~P100)의 별점은 **단계 사다리**를 그대로 쓴다. 10곡씩 단계 안에서
     P 번호가 올라가면 별점도 오르고, 단계 마지막 곡이 그 단계의 상한이다.
     (tools/gen_real100.py 가 지수 순으로 줄을 세우고 real.json 에 별점을 써 둔다)
-  - 모의고사 150곡의 별점은 실전 곡의 (지수 → 별점) 계단을 보간해 붙인다.
-    그래서 같은 지수면 같은 별점이 나오고, 모의고사만 따로 놀지 않는다.
+  - 모의고사 150곡의 별점은 **150곡 안에서의 지수 순위**로 1.0~5.0 을 고르게 나눈 뒤
+    같은 바닥을 덮는다. 지수에는 변박 횟수가 크게 들어가므로, 변박이 많은 곡이
+    낮은 별점을 받지 않는다.
   - 바닥: 변박 3회 이상 2.0 · 5회 이상 2.5 · 7회 이상 3.0, 불균등 박자 2.5,
     역취 25% 이상 4.0. ★1.0~1.5(입문)는 변박 1~2회 이하 곡만 남는다.
   - 실전 곡은 stage 순서 → P 번호 순, 모의고사는 번호 순으로 목록을 다시 세운다.
 
 실행: python3 tools/recalc_practice.py [--check]
 """
-import bisect
 import json
 import os
 import sys
@@ -79,30 +79,6 @@ def build_texts(it, f):
         bits.append('장식음 %d음' % f['grace'])
     ev = ' · '.join(bits)
     return focus, ev, ' · '.join(bits[:3])
-
-
-def curve(xs, ys):
-    """(지수, 별점) 계단 → 보간 함수. 양 끝은 끝 구간 기울기로 살짝 늘린다."""
-    def slope(i, j):
-        if xs[j] == xs[i]:
-            return 0.0
-        return (ys[j] - ys[i]) / (xs[j] - xs[i])
-
-    first = next((slope(i, i + 1) for i in range(len(xs) - 1) if xs[i + 1] > xs[i]), 0.0)
-    last = next((slope(i, i + 1) for i in reversed(range(len(xs) - 1)) if xs[i + 1] > xs[i]), 0.0)
-
-    def fn(x):
-        if x <= xs[0]:
-            return ys[0] + (x - xs[0]) * first
-        if x >= xs[-1]:
-            return ys[-1] + (x - xs[-1]) * last
-        i = bisect.bisect_right(xs, x) - 1
-        i = max(0, min(i, len(xs) - 2))
-        if xs[i + 1] == xs[i]:
-            return max(ys[i], ys[i + 1])
-        t = (x - xs[i]) / (xs[i + 1] - xs[i])
-        return ys[i] + t * (ys[i + 1] - ys[i])
-    return fn
 
 
 def main():
@@ -202,7 +178,7 @@ def main():
               '· 최소', min((it['byeon'] for it in intro), default=None))
         return
     out = ('/* 자동 생성: tools/recalc_practice.py — 실전 연습 100 + 모의고사 150 (정예 250곡).\n'
-           '   별점 = 단계 사다리(실전) + 실측 지수 보간(모의고사). 지수는 변박·불균등 박자·잇단·\n'
+           '   별점 = 단계 사다리(실전 100곡) + 지수 순위(모의고사 150곡). 지수는 변박·불균등 박자·잇단·\n'
            '   역취·도약·당김·장식음·템포·조표·최단음의 고정 눈금 가중합(rate_lib.abs_index).\n'
            '   바닥: 변박 3회↑ 2.0 · 5회↑ 2.5 · 7회↑ 3.0 · 불균등 박자 2.5 · 역취 25%↑ 4.0. */\n'
            'window.PRACTICE = ' + json.dumps(P, ensure_ascii=False, separators=(',', ':')) + ';\n')
