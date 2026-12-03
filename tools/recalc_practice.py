@@ -148,11 +148,12 @@ def main():
         }
         it['idx'] = index[it['code']]
 
-    # 목록 순서 — 실전은 단계 순·P 번호 순, 모의고사는 번호 순
+    # 목록 순서 — 실전은 단계 순·P 번호 순, 모의고사는 **별점이 낮은 곡부터**
+    # (M 번호는 곡 이름표로만 남기고, 목록은 난이도 순으로 읽히게 한다)
     items.sort(key=lambda it: (0, STAGE_ORDER.index(it['stage'])
                                if it['stage'] in STAGE_ORDER else 9,
                                int(it['code'][1:]))
-               if it['kind'] == 'real' else (1, int(it['code'][1:])))
+               if it['kind'] == 'real' else (1, it['stars'], int(it['code'][1:])))
     P['items'] = items
 
     cnt = collections.Counter(it['stars'] for it in items)
