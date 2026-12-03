@@ -307,7 +307,7 @@ details.turns summary{font-size:11px;font-weight:750;color:rgba(255,246,234,.92)
 .ag-bar.none i{background:linear-gradient(90deg,#7FBF9B,#2E7A54)}
 .ag-cols{display:grid;grid-template-columns:1fr;gap:10px;margin-top:11px}
 .ag-col h4{font-size:10.5px;font-weight:800;letter-spacing:.02em;color:var(--ink-3);margin-bottom:4px}
-.ag-col li{position:relative;padding-left:11px;font-size:12.1px;line-height:1.55;color:var(--ink-2);margin-top:3px}
+.ag-col li{position:relative;padding-left:11px;font-size:12.1px;line-height:1.55;color:var(--ink-2);margin-top:3px;word-break:keep-all}
 .ag-col li::before{content:"";position:absolute;left:2px;top:8px;width:4px;height:4px;border-radius:50%;background:#CFB79E}
 .ag-col.done li::before{background:#7FBF9B}
 .ag-col.todo li::before{background:#E29A8E}
@@ -432,11 +432,11 @@ details.turns summary{font-size:11px;font-weight:750;color:rgba(255,246,234,.92)
 .badge-line{margin-top:4px}
 .chip{font-size:10.5px;font-weight:750;color:var(--red-deep);background:var(--red-soft);border-radius:999px;padding:3px 8px}
 .sheet .close{margin-left:auto;font-size:16px;color:var(--ink-3);padding:4px 6px;border-radius:10px}
-.sheet .intro{font-size:12.5px;line-height:1.65;color:var(--ink-2);margin:12px 0 10px}
+.sheet .intro{font-size:12.5px;line-height:1.65;color:var(--ink-2);margin:12px 0 10px;word-break:keep-all}
 .rows{display:grid;gap:7px}
-.row{display:grid;grid-template-columns:84px 1fr;gap:8px;background:#fff;border:1px solid var(--line-2);border-radius:11px;padding:8px 10px}
-.row .lbl{font-size:11px;font-weight:750;color:var(--ink-3)}
-.row .val{font-size:12.2px;line-height:1.55;color:var(--ink)}
+.row{display:grid;grid-template-columns:88px 1fr;gap:8px;background:#fff;border:1px solid var(--line-2);border-radius:11px;padding:8px 10px;align-items:start}
+.row .lbl{font-size:11px;font-weight:750;color:var(--ink-3);word-break:break-all;line-height:1.5}
+.row .val{font-size:12.2px;line-height:1.55;color:var(--ink);word-break:keep-all}
 .row .st{display:inline-block;font-size:10px;font-weight:750;color:var(--blue);background:var(--blue-soft);border-radius:999px;padding:1px 6px;margin-left:5px;vertical-align:1px}
 
 /* ---------- 토스트 ---------- */
