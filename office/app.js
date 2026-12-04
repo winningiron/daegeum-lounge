@@ -185,7 +185,7 @@
     S.status = status;
     S.feed = feed;
     S.agents = mergeAgents((status && status.external_agents) || [], loadLocalAgents());
-    const fromHash = captureHashLinks();
+    const fromHash = captureSavedLinks();
     renderAll();
     const h = location.hash.replace('#', '');
     setTab(TABS.includes(h) ? h : 'home', false);
@@ -193,18 +193,31 @@
   }
 
   /* ---------- 전용 링크 저장·해시 처리 ---------- */
-  function captureHashLinks() {
+  function captureSavedLinks() {
     const raw = location.hash.replace(/^#/, '');
-    if (!raw || raw.indexOf('=') === -1) return false;
-    let params;
-    try { params = new URLSearchParams(raw); } catch (e) { return false; }
+    let hashParams = null;
+    if (raw.indexOf('=') !== -1) {
+      try { hashParams = new URLSearchParams(raw); } catch (e) { hashParams = null; }
+    }
+    let searchParams = null;
+    try { searchParams = new URLSearchParams(location.search); } catch (e) { searchParams = null; }
+
     let saved = 0;
     PRIVATE_LINKS.forEach(l => {
-      const v = (params.get(l.key) || '').trim();
+      let v = hashParams ? (hashParams.get(l.key) || '').trim() : '';
+      if (!isHttpUrl(v) && searchParams) v = (searchParams.get(l.key) || '').trim();
       if (isHttpUrl(v)) { writePrivateLink(l.key, v); saved++; }
     });
     if (!saved) return false;
-    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+
+    try {
+      const u = new URL(location.href);
+      PRIVATE_LINKS.forEach(l => u.searchParams.delete(l.key));
+      u.hash = '';
+      history.replaceState(null, '', u.pathname + (u.search || ''));
+    } catch (e) {
+      try { history.replaceState(null, '', location.pathname); } catch (e2) {}
+    }
     return true;
   }
 
@@ -836,7 +849,7 @@
   });
 
   window.addEventListener('hashchange', () => {
-    if (captureHashLinks()) {
+    if (captureSavedLinks()) {
       renderDock();
       renderLinks();
       toast('전용 링크를 이 기기에 저장했어요');
