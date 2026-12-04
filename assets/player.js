@@ -258,12 +258,25 @@ window.LoungePlayer = (function () {
   }
 
   /* ---------------- 호흡 자리 · 난구간 ---------------- */
-  const isTupletRatio = (r) => {
-    for (const n of [5, 6, 7, 9]) {
-      const k = r * n;
-      if (Math.abs(k - Math.round(k)) < 0.05 && Math.round(k) >= 1 && Math.round(k) <= n - 1 && r < 0.97) {
-        if (Math.abs(r * 8 - Math.round(r * 8)) < 0.04) continue;
-        return true;
+  // 보통 시가의 길이 — 쿼터음표 기준(32분 1/8 ~ 온음표 4)의 2분할·점음표·겹점음표.
+  // 연음 판정 전에 이 값들을 먼저 걸러 낸다. 16분(0.25)·4분(1)·점8분(0.75)은
+  // 1/6·2/3 같은 연음 비율과 겹쳐 보여서, 거르지 않으면 보통 음이 연음으로 잡힌다.
+  const PLAIN_DURS = [1 / 8, 3 / 16, 7 / 32, 1 / 4, 3 / 8, 7 / 16, 1 / 2, 3 / 4, 7 / 8,
+    1, 3 / 2, 7 / 4, 2, 3, 7 / 2, 4, 6, 8];
+  const isPlainDur = (d) => PLAIN_DURS.some((p) => Math.abs(d - p) < 0.005);
+
+  // 한 음 길이가 잇단음표(3·5·6·7·9연음) 한 음인가 —
+  // 반 박(0.5)·한 박(1)·점4분 한 박(1.5)·두 박(2)·세 박(3)을 3·5·6·7·9로 나눈 길이.
+  // 보통 시가를 먼저 걸러 내므로 일반 2분할·4분할·점음표는 연음으로 세지 않는다.
+  const TUPLET_N = [5, 6, 7, 9];
+  const TUPLET_SPAN = [0.5, 1, 1.5, 2, 3];
+  const isTupletDur = (d) => {
+    if (!(d > 0) || isPlainDur(d)) return false;
+    for (const n of TUPLET_N) {
+      for (const span of TUPLET_SPAN) {
+        const k = (d * n) / span;
+        if (Math.abs(k - Math.round(k)) < 0.08
+            && Math.round(k) >= 1 && Math.round(k) <= n - 1) return true;
       }
     }
     return false;
@@ -312,7 +325,7 @@ window.LoungePlayer = (function () {
       const b = bars[Math.min(Math.max(bi, 0), bars.length - 1)];
       const d = n[1] * b.q / 60000;
       const ql = b.d * b.q / 60;
-      if (isTupletRatio(d / 1.0) || isTupletRatio(d / 1.5)) tup[bi] = (tup[bi] || 0) + 1;
+      if (isTupletDur(d)) tup[bi] = (tup[bi] || 0) + 1;
       if (Math.abs(ql - 2.5) < 0.05 || Math.abs(ql - 3.5) < 0.05) irr[bi] = 1;
       if (n[2] >= 84) hi[bi] = (hi[bi] || 0) + 1;
     }
@@ -327,7 +340,7 @@ window.LoungePlayer = (function () {
       if (prev && n <= prev.b + 1) prev.b = n;
       else ranges.push({ a: n, b: n });
     });
-    const LABEL = { tup: '5·6·7·9연음', irr: '5/8·7/8 변박', hi: '역취' };
+    const LABEL = { tup: '3·5·6·7·9연음', irr: '5/8·7/8 변박', hi: '역취' };
     ranges.forEach((r) => {
       let score = 0;
       const kinds = new Set();
@@ -563,6 +576,7 @@ window.LoungePlayer = (function () {
     S.noteIdx = 0;
     D.play.classList.add('is-playing');
     D.play.querySelector('b').textContent = '정지';
+    D.play.setAttribute('aria-label', '연주 정지');
     D.play.querySelector('#pPlayIcon').textContent = '■';
     if (!S.timerId) S.timerId = setInterval(pump, 40);
     pump();
@@ -605,6 +619,7 @@ window.LoungePlayer = (function () {
     S.noteIdx = 0;
     D.play.classList.remove('is-playing');
     D.play.querySelector('b').textContent = '연주';
+    D.play.setAttribute('aria-label', '연주 시작');
     D.play.querySelector('#pPlayIcon').textContent = '▶';
     if (atEnd) { S.sel = 0; S.cursorOn = false; drawCursor(0); updateProgress(0); S.pos = 0; }
     else {
