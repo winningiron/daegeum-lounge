@@ -95,7 +95,7 @@
   "no": 1003,
   "m": "M003",
   "mock": true,
-  "stars": 1.0,
+  "stars": 0.0,
   "title": "변박과 5잇단모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -121,8 +121,8 @@
    7,
    7
   ],
-  "focus": "C4~C6 · 변박 4회 · 역취 4%",
-  "evaluation": "변박 4회 · 3연음 5마디 · 역취 4% · 당김·붙임 7%",
+  "focus": "C4~C6 · 변박 4회 · 역취 3%",
+  "evaluation": "변박 4회 · 3연음 5마디 · 당김·붙임 10% · 모르덴트·트릴 16곳",
   "tags": [
    "2/4/4/4/3/4/4/4/3/4",
    "복합 출제"
@@ -132,10 +132,10 @@
    60,
    84
   ],
-  "raw": 2.429,
-  "image": "scores/1003.png?v=4",
-  "pdf": "scores/1003.pdf?v=4",
-  "thumb": "scores/thumb/1003.jpg?v=4"
+  "raw": 2.548,
+  "image": "scores/1003.png?v=5",
+  "pdf": "scores/1003.pdf?v=5",
+  "thumb": "scores/thumb/1003.jpg?v=5"
  },
  {
   "no": 1004,
@@ -189,7 +189,7 @@
   "no": 1005,
   "m": "M005",
   "mock": true,
-  "stars": 1.0,
+  "stars": 0.0,
   "title": "9/8와 7/8",
   "level": "모의고사",
   "key": "E♭",
@@ -215,29 +215,27 @@
    7,
    6
   ],
-  "focus": "D4~C6 · 변박 3회",
-  "evaluation": "변박 3회 · 3연음 5마디 · 당김·붙임 14% · 모르덴트·트릴 12곳",
+  "focus": "C4~C6 · 변박 3회",
+  "evaluation": "변박 3회 · 3연음 5마디 · 모르덴트·트릴 11곳 · 5도↑ 도약 20%",
   "tags": [
    "6/8/4/4/2/4/4/4",
    "복합 출제"
   ],
   "mod": false,
   "rng": [
-   62,
+   60,
    84
   ],
-  "raw": 2.467,
-  "image": "scores/1005.png?v=2",
-  "pdf": "scores/1005.pdf?v=2",
-  "thumb": "scores/thumb/1005.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
+  "raw": 2.37,
+  "image": "scores/1005.png?v=5",
+  "pdf": "scores/1005.pdf?v=5",
+  "thumb": "scores/thumb/1005.jpg?v=5"
  },
  {
   "no": 1006,
   "m": "M006",
   "mock": true,
-  "stars": 1.0,
+  "stars": 0.0,
   "title": "쉼표의 결",
   "level": "모의고사",
   "key": "B♭",
@@ -261,29 +259,27 @@
    7,
    6
   ],
-  "focus": "C4~B♭5 · 변박 3회",
-  "evaluation": "변박 3회 · 3연음 7마디 · 당김·붙임 7% · 모르덴트·트릴 9곳",
+  "focus": "D♭4~C6 · 변박 3회",
+  "evaluation": "변박 3회 · 3연음 7마디 · 당김·붙임 7% · 모르덴트·트릴 11곳",
   "tags": [
    "3/4/4/4/2/4/4/4",
    "복합 출제"
   ],
   "mod": false,
   "rng": [
-   60,
-   82
+   61,
+   84
   ],
-  "raw": 2.261,
-  "image": "scores/1006.png?v=2",
-  "pdf": "scores/1006.pdf?v=2",
-  "thumb": "scores/thumb/1006.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
+  "raw": 2.264,
+  "image": "scores/1006.png?v=5",
+  "pdf": "scores/1006.pdf?v=5",
+  "thumb": "scores/thumb/1006.jpg?v=5"
  },
  {
   "no": 1007,
   "m": "M007",
   "mock": true,
-  "stars": 1.0,
+  "stars": 0.0,
   "title": "변박의 흐름",
   "level": "모의고사",
   "key": "A♭",
@@ -311,21 +307,21 @@
    7,
    6
   ],
-  "focus": "C4~C6 · 변박 5회",
-  "evaluation": "변박 5회 · 3연음 4마디 · 당김·붙임 7% · 모르덴트·트릴 13곳",
+  "focus": "D♭4~C6 · 변박 5회",
+  "evaluation": "변박 5회 · 3연음 4마디 · 모르덴트·트릴 14곳 · 5도↑ 도약 22%",
   "tags": [
    "4/4/2/4/3/4/4/4/2/4/4/4",
    "복합 출제"
   ],
   "mod": false,
   "rng": [
-   60,
+   61,
    84
   ],
-  "raw": 2.481,
-  "image": "scores/1007.png?v=4",
-  "pdf": "scores/1007.pdf?v=4",
-  "thumb": "scores/thumb/1007.jpg?v=4"
+  "raw": 2.4,
+  "image": "scores/1007.png?v=5",
+  "pdf": "scores/1007.pdf?v=5",
+  "thumb": "scores/thumb/1007.jpg?v=5"
  },
  {
   "no": 1008,
@@ -380,7 +376,7 @@
   "no": 1009,
   "m": "M009",
   "mock": true,
-  "stars": 1.0,
+  "stars": 0.0,
   "title": "조바꿈과 역취",
   "level": "모의고사",
   "key": "E♭",
@@ -405,7 +401,7 @@
    6
   ],
   "focus": "C4~C6 · 변박 3회",
-  "evaluation": "변박 3회 · 3연음 9마디 · 당김·붙임 12% · 모르덴트·트릴 15곳",
+  "evaluation": "변박 3회 · 3연음 9마디 · 당김·붙임 8% · 모르덴트·트릴 10곳",
   "tags": [
    "4/4/3/4/2/4/4/4",
    "복합 출제"
@@ -415,16 +411,16 @@
    60,
    84
   ],
-  "raw": 2.502,
-  "image": "scores/1009.png?v=4",
-  "pdf": "scores/1009.pdf?v=4",
-  "thumb": "scores/thumb/1009.jpg?v=4"
+  "raw": 2.447,
+  "image": "scores/1009.png?v=5",
+  "pdf": "scores/1009.pdf?v=5",
+  "thumb": "scores/thumb/1009.jpg?v=5"
  },
  {
   "no": 1010,
   "m": "M010",
   "mock": true,
-  "stars": 1.0,
+  "stars": 0.0,
   "title": "조바꿈의 결",
   "level": "모의고사",
   "key": "A♭",
@@ -452,7 +448,7 @@
    8
   ],
   "focus": "C4~C6 · 변박 5회",
-  "evaluation": "변박 5회 · 3연음 5마디 · 당김·붙임 9% · 모르덴트·트릴 9곳",
+  "evaluation": "변박 5회 · 3연음 5마디 · 당김·붙임 9% · 모르덴트·트릴 8곳",
   "tags": [
    "3/4/2/4/6/8/3/4/6/8/3/4",
    "복합 출제"
@@ -462,12 +458,10 @@
    60,
    84
   ],
-  "raw": 2.54,
-  "image": "scores/1010.png?v=2",
-  "pdf": "scores/1010.pdf?v=2",
-  "thumb": "scores/thumb/1010.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
+  "raw": 2.797,
+  "image": "scores/1010.png?v=5",
+  "pdf": "scores/1010.pdf?v=5",
+  "thumb": "scores/thumb/1010.jpg?v=5"
  },
  {
   "no": 1011,
@@ -665,7 +659,7 @@
   "no": 1015,
   "m": "M015",
   "mock": true,
-  "stars": 1.5,
+  "stars": 0.0,
   "title": "변박",
   "level": "모의고사",
   "key": "E♭",
@@ -694,8 +688,8 @@
    6,
    8
   ],
-  "focus": "C4~B5 · 변박 5회",
-  "evaluation": "변박 5회 · 3연음 10마디 · 당김·붙임 9% · 모르덴트·트릴 15곳",
+  "focus": "C4~C6 · 변박 5회",
+  "evaluation": "변박 5회 · 3연음 10마디 · 당김·붙임 7% · 모르덴트·트릴 15곳",
   "tags": [
    "4/4/3/4/4/4/3/4/4/4/3/4",
    "복합 출제"
@@ -703,12 +697,12 @@
   "mod": false,
   "rng": [
    60,
-   83
+   84
   ],
-  "raw": 2.758,
-  "image": "scores/1015.png?v=4",
-  "pdf": "scores/1015.pdf?v=4",
-  "thumb": "scores/thumb/1015.jpg?v=4"
+  "raw": 2.649,
+  "image": "scores/1015.png?v=5",
+  "pdf": "scores/1015.pdf?v=5",
+  "thumb": "scores/thumb/1015.jpg?v=5"
  },
  {
   "no": 1016,
@@ -1003,7 +997,7 @@
   "no": 1022,
   "m": "M022",
   "mock": true,
-  "stars": 1.5,
+  "stars": 0.0,
   "title": "엇박의 흐름",
   "level": "모의고사",
   "key": "A♭",
@@ -1028,8 +1022,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 4회 · 역취 10%",
-  "evaluation": "변박 4회 · 5·6·7잇단 3마디 · 역취 10% · 당김·붙임 7%",
+  "focus": "B♭3~E♭6 · 변박 4회 · 역취 16%",
+  "evaluation": "변박 4회 · 5·6·7잇단 3마디 · 역취 16% · 모르덴트·트릴 11곳",
   "tags": [
    "4/4/3/4/6/8/4/4/3/4",
    "복합 출제",
@@ -1040,10 +1034,10 @@
    58,
    87
   ],
-  "raw": 2.845,
-  "image": "scores/1022.png?v=4",
-  "pdf": "scores/1022.pdf?v=4",
-  "thumb": "scores/thumb/1022.jpg?v=4"
+  "raw": 2.891,
+  "image": "scores/1022.png?v=5",
+  "pdf": "scores/1022.pdf?v=5",
+  "thumb": "scores/thumb/1022.jpg?v=5"
  },
  {
   "no": 1023,
@@ -1097,7 +1091,7 @@
   "no": 1024,
   "m": "M024",
   "mock": true,
-  "stars": 2.0,
+  "stars": 0.0,
   "title": "조바꿈",
   "level": "모의고사",
   "key": "F",
@@ -1125,8 +1119,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E6 · 변박 5회 · 역취 7%",
-  "evaluation": "변박 5회 · 5·6·7잇단 5마디 · 역취 7% · 당김·붙임 8%",
+  "focus": "C4~E6 · 변박 5회 · 역취 11%",
+  "evaluation": "변박 5회 · 5·6·7잇단 5마디 · 역취 11% · 당김·붙임 6%",
   "tags": [
    "2/4/3/4/2/4/3/4/2/4/4/4",
    "복합 출제",
@@ -1134,19 +1128,19 @@
   ],
   "mod": false,
   "rng": [
-   58,
+   60,
    88
   ],
-  "raw": 3.153,
-  "image": "scores/1024.png?v=4",
-  "pdf": "scores/1024.pdf?v=4",
-  "thumb": "scores/thumb/1024.jpg?v=4"
+  "raw": 3.151,
+  "image": "scores/1024.png?v=5",
+  "pdf": "scores/1024.pdf?v=5",
+  "thumb": "scores/thumb/1024.jpg?v=5"
  },
  {
   "no": 1025,
   "m": "M025",
   "mock": true,
-  "stars": 2.0,
+  "stars": 0.0,
   "title": "저취와 역취의 시험",
   "level": "모의고사",
   "key": "A♭",
@@ -1174,8 +1168,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 13%",
-  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 13% · 당김·붙임 7%",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 10%",
+  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 10% · 당김·붙임 10%",
   "tags": [
    "4/4/6/8/4/4/6/8/9/8/3/4",
    "복합 출제",
@@ -1187,10 +1181,10 @@
    58,
    87
   ],
-  "raw": 3.131,
-  "image": "scores/1025.png?v=4",
-  "pdf": "scores/1025.pdf?v=4",
-  "thumb": "scores/thumb/1025.jpg?v=4"
+  "raw": 3.323,
+  "image": "scores/1025.png?v=5",
+  "pdf": "scores/1025.pdf?v=5",
+  "thumb": "scores/thumb/1025.jpg?v=5"
  },
  {
   "no": 1026,
@@ -1350,7 +1344,7 @@
   "no": 1029,
   "m": "M029",
   "mock": true,
-  "stars": 2.0,
+  "stars": 0.0,
   "title": "변박모의고사",
   "level": "모의고사",
   "key": "B♭",
@@ -1377,8 +1371,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 9%",
-  "evaluation": "변박 5회 · 5·6·7잇단 5마디 · 역취 9% · 당김·붙임 10%",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 11%",
+  "evaluation": "변박 5회 · 5·6·7잇단 5마디 · 역취 11% · 당김·붙임 6%",
   "tags": [
    "3/4/12/8/9/8/6/8/9/8/3/4",
    "복합 출제",
@@ -1390,12 +1384,10 @@
    58,
    87
   ],
-  "raw": 3.195,
-  "image": "scores/1029.png?v=2",
-  "pdf": "scores/1029.pdf?v=2",
-  "thumb": "scores/thumb/1029.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.189,
+  "image": "scores/1029.png?v=5",
+  "pdf": "scores/1029.pdf?v=5",
+  "thumb": "scores/thumb/1029.jpg?v=5"
  },
  {
   "no": 1030,
@@ -2052,7 +2044,7 @@
   "no": 1043,
   "m": "M043",
   "mock": true,
-  "stars": 1.5,
+  "stars": 0.0,
   "title": "붓점모의고사",
   "level": "모의고사",
   "key": "B♭",
@@ -2080,8 +2072,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 6회 · 역취 8%",
-  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 8% · 당김·붙임 7%",
+  "focus": "C4~E♭6 · 변박 6회 · 역취 12%",
+  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 12% · 모르덴트·트릴 19곳",
   "tags": [
    "6/8/9/8/4/4/3/4/4/4/9/8/4/4",
    "복합 출제",
@@ -2090,15 +2082,13 @@
   ],
   "mod": false,
   "rng": [
-   58,
+   60,
    87
   ],
-  "raw": 3.06,
-  "image": "scores/1043.png?v=2",
-  "pdf": "scores/1043.pdf?v=2",
-  "thumb": "scores/thumb/1043.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 3.071,
+  "image": "scores/1043.png?v=5",
+  "pdf": "scores/1043.pdf?v=5",
+  "thumb": "scores/thumb/1043.jpg?v=5"
  },
  {
   "no": 1044,
@@ -2252,7 +2242,7 @@
   "no": 1047,
   "m": "M047",
   "mock": true,
-  "stars": 2.0,
+  "stars": 0.0,
   "title": "조바꿈",
   "level": "모의고사",
   "key": "D♭",
@@ -2283,7 +2273,7 @@
    6
   ],
   "focus": "B♭3~E♭6 · 변박 6회 · 역취 11%",
-  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 11% · 모르덴트·트릴 8곳",
+  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 11% · 모르덴트·트릴 9곳",
   "tags": [
    "6/8/9/8/4/4/2/4/4/4/2/4/4/4",
    "복합 출제",
@@ -2295,10 +2285,10 @@
    58,
    87
   ],
-  "raw": 3.181,
-  "image": "scores/1047.png?v=4",
-  "pdf": "scores/1047.pdf?v=4",
-  "thumb": "scores/thumb/1047.jpg?v=4"
+  "raw": 3.177,
+  "image": "scores/1047.png?v=5",
+  "pdf": "scores/1047.pdf?v=5",
+  "thumb": "scores/thumb/1047.jpg?v=5"
  },
  {
   "no": 1048,
@@ -3252,7 +3242,7 @@
   "no": 1067,
   "m": "M067",
   "mock": true,
-  "stars": 2.5,
+  "stars": 0.0,
   "title": "저취와 역취의 흐름",
   "level": "모의고사",
   "key": "D♭",
@@ -3278,8 +3268,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 4회 · 조바꿈 1회 · 역취 11%",
-  "evaluation": "변박 4회 · 조바꿈 1회 · 5·6·7잇단 6마디 · 역취 11%",
+  "focus": "B♭3~E♭6 · 변박 4회 · 조바꿈 1회 · 역취 10%",
+  "evaluation": "변박 4회 · 조바꿈 1회 · 5·6·7잇단 6마디 · 역취 10%",
   "tags": [
    "4/4/6/8/4/4/6/8/3/4",
    "복합 출제",
@@ -3291,10 +3281,10 @@
    58,
    87
   ],
-  "raw": 3.316,
-  "image": "scores/1067.png?v=4",
-  "pdf": "scores/1067.pdf?v=4",
-  "thumb": "scores/thumb/1067.jpg?v=4"
+  "raw": 3.262,
+  "image": "scores/1067.png?v=5",
+  "pdf": "scores/1067.pdf?v=5",
+  "thumb": "scores/thumb/1067.jpg?v=5"
  },
  {
   "no": 1068,
@@ -3809,7 +3799,7 @@
   "no": 1078,
   "m": "M078",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "저취",
   "level": "모의고사",
   "key": "B♭",
@@ -3838,8 +3828,8 @@
    8,
    8
   ],
-  "focus": "C4~E6 · 변박 6회 · 조바꿈 1회 · 역취 8%",
-  "evaluation": "변박 6회 · 조바꿈 1회 · 5·6·7잇단 5마디 · 역취 8%",
+  "focus": "C4~F6 · 변박 6회 · 조바꿈 1회 · 역취 15%",
+  "evaluation": "변박 6회 · 조바꿈 1회 · 5·6·7잇단 5마디 · 역취 15%",
   "tags": [
    "6/8/5/8/2/4/6/8/2/4/7/8/4/4",
    "복합 출제",
@@ -3850,12 +3840,12 @@
   "mod": true,
   "rng": [
    60,
-   88
+   89
   ],
-  "raw": 3.47,
-  "image": "scores/1078.png?v=4",
-  "pdf": "scores/1078.pdf?v=4",
-  "thumb": "scores/thumb/1078.jpg?v=4"
+  "raw": 3.557,
+  "image": "scores/1078.png?v=5",
+  "pdf": "scores/1078.pdf?v=5",
+  "thumb": "scores/thumb/1078.jpg?v=5"
  },
  {
   "no": 1079,
@@ -3916,7 +3906,7 @@
   "no": 1080,
   "m": "M080",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "저취와 역취",
   "level": "모의고사",
   "key": "E♭",
@@ -3945,8 +3935,8 @@
    8,
    8
   ],
-  "focus": "C4~E♭6 · 변박 6회 · 조바꿈 1회 · 역취 13%",
-  "evaluation": "변박 6회 · 조바꿈 1회 · 5·6·7잇단 3마디 · 역취 13%",
+  "focus": "B♭3~F6 · 변박 6회 · 조바꿈 1회 · 역취 16%",
+  "evaluation": "변박 6회 · 조바꿈 1회 · 5·6·7잇단 3마디 · 역취 16%",
   "tags": [
    "2/4/4/4/5/8/4/4/2/4/9/8/3/4",
    "복합 출제",
@@ -3956,21 +3946,19 @@
   ],
   "mod": true,
   "rng": [
-   60,
-   87
+   58,
+   89
   ],
-  "raw": 3.633,
-  "image": "scores/1080.png?v=2",
-  "pdf": "scores/1080.pdf?v=2",
-  "thumb": "scores/thumb/1080.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.65,
+  "image": "scores/1080.png?v=5",
+  "pdf": "scores/1080.pdf?v=5",
+  "thumb": "scores/thumb/1080.jpg?v=5"
  },
  {
   "no": 1081,
   "m": "M081",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "엇박",
   "level": "모의고사",
   "key": "E♭",
@@ -4002,8 +3990,8 @@
    8,
    8
   ],
-  "focus": "B♭3~F6 · 변박 8회 · 조바꿈 1회 · 역취 12%",
-  "evaluation": "변박 8회 · 조바꿈 1회 · 5·6·7잇단 5마디 · 역취 12%",
+  "focus": "B3~F6 · 변박 8회 · 조바꿈 1회 · 역취 21%",
+  "evaluation": "변박 8회 · 조바꿈 1회 · 5·6·7잇단 5마디 · 역취 21%",
   "tags": [
    "9/8/2/4/5/8/4/4/3/4/2/4/4/4/9/8/3/4",
    "복합 출제",
@@ -4013,21 +4001,19 @@
   ],
   "mod": true,
   "rng": [
-   58,
+   59,
    89
   ],
-  "raw": 3.872,
-  "image": "scores/1081.png?v=2",
-  "pdf": "scores/1081.pdf?v=2",
-  "thumb": "scores/thumb/1081.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.831,
+  "image": "scores/1081.png?v=5",
+  "pdf": "scores/1081.pdf?v=5",
+  "thumb": "scores/thumb/1081.jpg?v=5"
  },
  {
   "no": 1082,
   "m": "M082",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "9/8와 7/8모의고사",
   "level": "모의고사",
   "key": "F",
@@ -4054,8 +4040,8 @@
    8,
    6
   ],
-  "focus": "B♭3~E♭6 · 변박 4회 · 조바꿈 1회 · 역취 11%",
-  "evaluation": "변박 4회 · 조바꿈 1회 · 5·6·7잇단 4마디 · 역취 11%",
+  "focus": "B♭3~F6 · 변박 4회 · 조바꿈 1회 · 역취 12%",
+  "evaluation": "변박 4회 · 조바꿈 1회 · 5·6·7잇단 4마디 · 역취 12%",
   "tags": [
    "5/8/6/8/3/4/6/8/4/4",
    "복합 출제",
@@ -4066,12 +4052,12 @@
   "mod": true,
   "rng": [
    58,
-   87
+   89
   ],
-  "raw": 3.36,
-  "image": "scores/1082.png?v=4",
-  "pdf": "scores/1082.pdf?v=4",
-  "thumb": "scores/thumb/1082.jpg?v=4"
+  "raw": 3.425,
+  "image": "scores/1082.png?v=5",
+  "pdf": "scores/1082.pdf?v=5",
+  "thumb": "scores/thumb/1082.jpg?v=5"
  },
  {
   "no": 1083,
@@ -4134,7 +4120,7 @@
   "no": 1084,
   "m": "M084",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "붓점의 결",
   "level": "모의고사",
   "key": "E♭",
@@ -4161,8 +4147,8 @@
    8,
    8
   ],
-  "focus": "C4~F6 · 변박 4회 · 조바꿈 1회 · 역취 19%",
-  "evaluation": "변박 4회 · 조바꿈 1회 · 5·6·7잇단 3마디 · 역취 19%",
+  "focus": "D4~F6 · 변박 4회 · 조바꿈 1회 · 역취 21%",
+  "evaluation": "변박 4회 · 조바꿈 1회 · 5·6·7잇단 3마디 · 역취 21%",
   "tags": [
    "6/8/3/4/2/4/9/8/3/4",
    "복합 출제",
@@ -4172,13 +4158,13 @@
   ],
   "mod": true,
   "rng": [
-   60,
+   62,
    89
   ],
-  "raw": 3.634,
-  "image": "scores/1084.png?v=4",
-  "pdf": "scores/1084.pdf?v=4",
-  "thumb": "scores/thumb/1084.jpg?v=4"
+  "raw": 3.606,
+  "image": "scores/1084.png?v=5",
+  "pdf": "scores/1084.pdf?v=5",
+  "thumb": "scores/thumb/1084.jpg?v=5"
  },
  {
   "no": 1085,
@@ -4235,7 +4221,7 @@
   "no": 1086,
   "m": "M086",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "변박의 결",
   "level": "모의고사",
   "key": "A♭",
@@ -4267,8 +4253,8 @@
    8,
    6
   ],
-  "focus": "B♭3~E6 · 변박 7회 · 조바꿈 1회 · 역취 12%",
-  "evaluation": "변박 7회 · 조바꿈 1회 · 5·6·7잇단 4마디 · 역취 12%",
+  "focus": "B♭3~E6 · 변박 7회 · 조바꿈 1회 · 역취 14%",
+  "evaluation": "변박 7회 · 조바꿈 1회 · 5·6·7잇단 4마디 · 역취 14%",
   "tags": [
    "2/4/3/4/7/8/6/8/3/4/4/4/6/8/4/4",
    "복합 출제",
@@ -4281,16 +4267,16 @@
    58,
    88
   ],
-  "raw": 3.514,
-  "image": "scores/1086.png?v=4",
-  "pdf": "scores/1086.pdf?v=4",
-  "thumb": "scores/thumb/1086.jpg?v=4"
+  "raw": 3.543,
+  "image": "scores/1086.png?v=5",
+  "pdf": "scores/1086.pdf?v=5",
+  "thumb": "scores/thumb/1086.jpg?v=5"
  },
  {
   "no": 1087,
   "m": "M087",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "엇박의 시험",
   "level": "모의고사",
   "key": "A♭",
@@ -4320,8 +4306,8 @@
    7,
    7
   ],
-  "focus": "C4~F6 · 변박 6회 · 역취 18%",
-  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 18% · 당김·붙임 6%",
+  "focus": "C4~F6 · 변박 6회 · 역취 13%",
+  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 13% · 모르덴트·트릴 10곳",
   "tags": [
    "7/8/2/4/4/4/6/8/3/4/6/8/3/4",
    "복합 출제",
@@ -4333,16 +4319,16 @@
    60,
    89
   ],
-  "raw": 3.308,
-  "image": "scores/1087.png?v=4",
-  "pdf": "scores/1087.pdf?v=4",
-  "thumb": "scores/thumb/1087.jpg?v=4"
+  "raw": 3.208,
+  "image": "scores/1087.png?v=5",
+  "pdf": "scores/1087.pdf?v=5",
+  "thumb": "scores/thumb/1087.jpg?v=5"
  },
  {
   "no": 1088,
   "m": "M088",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "조바꿈모의고사",
   "level": "모의고사",
   "key": "A♭",
@@ -4371,8 +4357,8 @@
    8,
    6
   ],
-  "focus": "B♭3~F6 · 변박 5회 · 조바꿈 1회 · 역취 22%",
-  "evaluation": "변박 5회 · 조바꿈 1회 · 5·6·7잇단 2마디 · 역취 22%",
+  "focus": "B♭3~E♭6 · 변박 5회 · 조바꿈 1회 · 역취 18%",
+  "evaluation": "변박 5회 · 조바꿈 1회 · 5·6·7잇단 2마디 · 역취 18%",
   "tags": [
    "4/4/2/4/4/4/5/8/6/8/4/4",
    "복합 출제",
@@ -4383,12 +4369,12 @@
   "mod": true,
   "rng": [
    58,
-   89
+   87
   ],
-  "raw": 3.503,
-  "image": "scores/1088.png?v=4",
-  "pdf": "scores/1088.pdf?v=4",
-  "thumb": "scores/thumb/1088.jpg?v=4"
+  "raw": 3.477,
+  "image": "scores/1088.png?v=5",
+  "pdf": "scores/1088.pdf?v=5",
+  "thumb": "scores/thumb/1088.jpg?v=5"
  },
  {
   "no": 1089,
@@ -4445,7 +4431,7 @@
   "no": 1090,
   "m": "M090",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "9/8와 7/8의 시험",
   "level": "모의고사",
   "key": "E♭",
@@ -4472,8 +4458,8 @@
    8,
    8
   ],
-  "focus": "C4~F6 · 변박 4회 · 역취 18%",
-  "evaluation": "변박 4회 · 5·6·7잇단 3마디 · 역취 18% · 당김·붙임 9%",
+  "focus": "B♭3~F6 · 변박 4회 · 역취 17%",
+  "evaluation": "변박 4회 · 5·6·7잇단 3마디 · 역취 17% · 당김·붙임 7%",
   "tags": [
    "9/8/3/4/5/8/2/4/3/4",
    "복합 출제",
@@ -4482,13 +4468,13 @@
   ],
   "mod": false,
   "rng": [
-   60,
+   58,
    89
   ],
-  "raw": 3.525,
-  "image": "scores/1090.png?v=4",
-  "pdf": "scores/1090.pdf?v=4",
-  "thumb": "scores/thumb/1090.jpg?v=4"
+  "raw": 3.481,
+  "image": "scores/1090.png?v=5",
+  "pdf": "scores/1090.pdf?v=5",
+  "thumb": "scores/thumb/1090.jpg?v=5"
  },
  {
   "no": 1091,
@@ -5495,7 +5481,7 @@
   "no": 1110,
   "m": "M110",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "3잇단의 흐름",
   "level": "모의고사",
   "key": "B♭",
@@ -5528,8 +5514,8 @@
    7,
    8
   ],
-  "focus": "C4~E6 · 변박 7회 · 역취 9%",
-  "evaluation": "변박 7회 · 5·6·7잇단 3마디 · 역취 9% · 당김·붙임 7%",
+  "focus": "B♭3~F6 · 변박 7회 · 역취 18%",
+  "evaluation": "변박 7회 · 5·6·7잇단 3마디 · 역취 18% · 모르덴트·트릴 13곳",
   "tags": [
    "4/4/6/8/3/4/6/8/4/4/5/8/7/8/3/4",
    "복합 출제",
@@ -5538,15 +5524,13 @@
   ],
   "mod": false,
   "rng": [
-   60,
-   88
+   58,
+   89
   ],
-  "raw": 3.432,
-  "image": "scores/1110.png?v=2",
-  "pdf": "scores/1110.pdf?v=2",
-  "thumb": "scores/thumb/1110.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.434,
+  "image": "scores/1110.png?v=5",
+  "pdf": "scores/1110.pdf?v=5",
+  "thumb": "scores/thumb/1110.jpg?v=5"
  },
  {
   "no": 1111,
@@ -5652,7 +5636,7 @@
   "no": 1113,
   "m": "M113",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "3잇단",
   "level": "모의고사",
   "key": "D♭",
@@ -5680,8 +5664,8 @@
    8,
    6
   ],
-  "focus": "B♭3~F6 · 변박 5회 · 조바꿈 1회 · 역취 13%",
-  "evaluation": "변박 5회 · 조바꿈 1회 · 5·6·7잇단 2마디 · 역취 13%",
+  "focus": "B♭3~F6 · 변박 5회 · 조바꿈 1회 · 역취 14%",
+  "evaluation": "변박 5회 · 조바꿈 1회 · 5·6·7잇단 2마디 · 역취 14%",
   "tags": [
    "7/8/12/8/9/8/7/8/3/4/4/4",
    "복합 출제",
@@ -5694,10 +5678,10 @@
    58,
    89
   ],
-  "raw": 3.625,
-  "image": "scores/1113.png?v=4",
-  "pdf": "scores/1113.pdf?v=4",
-  "thumb": "scores/thumb/1113.jpg?v=4"
+  "raw": 3.635,
+  "image": "scores/1113.png?v=5",
+  "pdf": "scores/1113.pdf?v=5",
+  "thumb": "scores/thumb/1113.jpg?v=5"
  },
  {
   "no": 1114,
@@ -6337,7 +6321,7 @@
   "no": 1126,
   "m": "M126",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "변박의 시험",
   "level": "모의고사",
   "key": "D♭",
@@ -6368,8 +6352,8 @@
    8,
    8
   ],
-  "focus": "B♭3~F6 · 변박 7회 · 조바꿈 1회 · 역취 14%",
-  "evaluation": "변박 7회 · 조바꿈 1회 · 5·6·7잇단 3마디 · 역취 14%",
+  "focus": "B♭3~F6 · 변박 7회 · 조바꿈 1회 · 역취 19%",
+  "evaluation": "변박 7회 · 조바꿈 1회 · 5·6·7잇단 3마디 · 역취 19%",
   "tags": [
    "5/8/3/4/12/8/5/8/4/4/3/4/6/8/4/4",
    "복합 출제",
@@ -6382,12 +6366,10 @@
    58,
    89
   ],
-  "raw": 3.649,
-  "image": "scores/1126.png?v=2",
-  "pdf": "scores/1126.pdf?v=2",
-  "thumb": "scores/thumb/1126.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.826,
+  "image": "scores/1126.png?v=5",
+  "pdf": "scores/1126.pdf?v=5",
+  "thumb": "scores/thumb/1126.jpg?v=5"
  },
  {
   "no": 1127,
@@ -7127,7 +7109,7 @@
   "no": 1141,
   "m": "M141",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "도약모의고사",
   "level": "모의고사",
   "key": "C",
@@ -7156,8 +7138,8 @@
    8,
    8
   ],
-  "focus": "B3~F6 · 변박 5회 · 조바꿈 2회 · 역취 16%",
-  "evaluation": "변박 5회 · 조바꿈 2회 · 5·6·7잇단 5마디 · 역취 16%",
+  "focus": "B♭3~F6 · 변박 5회 · 조바꿈 2회 · 역취 17%",
+  "evaluation": "변박 5회 · 조바꿈 2회 · 5·6·7잇단 5마디 · 역취 17%",
   "tags": [
    "5/8/2/4/7/8/9/8/5/8/4/4",
    "복합 출제",
@@ -7167,13 +7149,13 @@
   ],
   "mod": true,
   "rng": [
-   59,
+   58,
    89
   ],
-  "raw": 4.419,
-  "image": "scores/1141.png?v=4",
-  "pdf": "scores/1141.pdf?v=4",
-  "thumb": "scores/thumb/1141.jpg?v=4"
+  "raw": 4.422,
+  "image": "scores/1141.png?v=5",
+  "pdf": "scores/1141.pdf?v=5",
+  "thumb": "scores/thumb/1141.jpg?v=5"
  },
  {
   "no": 1142,
@@ -7231,7 +7213,7 @@
   "no": 1143,
   "m": "M143",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "엇박과 붓점모의고사",
   "level": "모의고사",
   "key": "A♭",
@@ -7258,8 +7240,8 @@
    8,
    8
   ],
-  "focus": "B3~F6 · 변박 4회 · 조바꿈 1회 · 역취 23%",
-  "evaluation": "변박 4회 · 조바꿈 1회 · 5·6·7잇단 3마디 · 역취 23%",
+  "focus": "B♭3~F6 · 변박 4회 · 조바꿈 1회 · 역취 17%",
+  "evaluation": "변박 4회 · 조바꿈 1회 · 5·6·7잇단 3마디 · 역취 17%",
   "tags": [
    "7/8/3/4/9/8/5/8/3/4",
    "복합 출제",
@@ -7269,21 +7251,19 @@
   ],
   "mod": true,
   "rng": [
-   59,
+   58,
    89
   ],
-  "raw": 4.054,
-  "image": "scores/1143.png?v=2",
-  "pdf": "scores/1143.pdf?v=2",
-  "thumb": "scores/thumb/1143.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 4.049,
+  "image": "scores/1143.png?v=5",
+  "pdf": "scores/1143.pdf?v=5",
+  "thumb": "scores/thumb/1143.jpg?v=5"
  },
  {
   "no": 1144,
   "m": "M144",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "변박과 5잇단의 흐름",
   "level": "모의고사",
   "key": "E♭",
@@ -7315,8 +7295,8 @@
    8,
    8
   ],
-  "focus": "B♭3~F6 · 변박 7회 · 조바꿈 2회 · 역취 22%",
-  "evaluation": "변박 7회 · 조바꿈 2회 · 5·6·7잇단 3마디 · 역취 22%",
+  "focus": "B♭3~F6 · 변박 7회 · 조바꿈 2회 · 역취 16%",
+  "evaluation": "변박 7회 · 조바꿈 2회 · 5·6·7잇단 3마디 · 역취 16%",
   "tags": [
    "9/8/2/4/5/8/3/4/7/8/3/4/7/8/3/4",
    "복합 출제",
@@ -7329,16 +7309,16 @@
    58,
    89
   ],
-  "raw": 4.148,
-  "image": "scores/1144.png?v=4",
-  "pdf": "scores/1144.pdf?v=4",
-  "thumb": "scores/thumb/1144.jpg?v=4"
+  "raw": 4.404,
+  "image": "scores/1144.png?v=5",
+  "pdf": "scores/1144.pdf?v=5",
+  "thumb": "scores/thumb/1144.jpg?v=5"
  },
  {
   "no": 1145,
   "m": "M145",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "쉼표의 시험",
   "level": "모의고사",
   "key": "D♭",
@@ -7369,8 +7349,8 @@
    8,
    6
   ],
-  "focus": "B♭3~F6 · 변박 6회 · 조바꿈 2회 · 역취 12%",
-  "evaluation": "변박 6회 · 조바꿈 2회 · 5·6·7잇단 6마디 · 역취 12%",
+  "focus": "B♭3~F6 · 변박 6회 · 조바꿈 2회 · 역취 16%",
+  "evaluation": "변박 6회 · 조바꿈 2회 · 5·6·7잇단 6마디 · 역취 16%",
   "tags": [
    "6/8/5/8/3/4/6/8/4/4/5/8/4/4",
    "복합 출제",
@@ -7383,16 +7363,16 @@
    58,
    89
   ],
-  "raw": 4.101,
-  "image": "scores/1145.png?v=4",
-  "pdf": "scores/1145.pdf?v=4",
-  "thumb": "scores/thumb/1145.jpg?v=4"
+  "raw": 4.096,
+  "image": "scores/1145.png?v=5",
+  "pdf": "scores/1145.pdf?v=5",
+  "thumb": "scores/thumb/1145.jpg?v=5"
  },
  {
   "no": 1146,
   "m": "M146",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "저취의 시험",
   "level": "모의고사",
   "key": "E♭",
@@ -7419,8 +7399,8 @@
    7,
    7
   ],
-  "focus": "B♭3~F6 · 변박 4회 · 조바꿈 2회 · 역취 25%",
-  "evaluation": "변박 4회 · 조바꿈 2회 · 5·6·7잇단 4마디 · 역취 25%",
+  "focus": "B♭3~F6 · 변박 4회 · 조바꿈 2회 · 역취 21%",
+  "evaluation": "변박 4회 · 조바꿈 2회 · 5·6·7잇단 4마디 · 역취 21%",
   "tags": [
    "4/4/6/8/5/8/4/4/3/4",
    "복합 출제",
@@ -7433,12 +7413,10 @@
    58,
    89
   ],
-  "raw": 3.698,
-  "image": "scores/1146.png?v=2",
-  "pdf": "scores/1146.pdf?v=2",
-  "thumb": "scores/thumb/1146.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.803,
+  "image": "scores/1146.png?v=5",
+  "pdf": "scores/1146.pdf?v=5",
+  "thumb": "scores/thumb/1146.jpg?v=5"
  },
  {
   "no": 1147,
@@ -7659,7 +7637,7 @@
   "no": 1151,
   "m": "M151",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "역취",
   "level": "모의고사",
   "key": "B♭",
@@ -7703,10 +7681,10 @@
    58,
    89
   ],
-  "raw": 3.822,
-  "image": "scores/1151.png?v=4",
-  "pdf": "scores/1151.pdf?v=4",
-  "thumb": "scores/thumb/1151.jpg?v=4"
+  "raw": 3.774,
+  "image": "scores/1151.png?v=5",
+  "pdf": "scores/1151.pdf?v=5",
+  "thumb": "scores/thumb/1151.jpg?v=5"
  },
  {
   "no": 1152,
@@ -7813,7 +7791,7 @@
   "no": 1154,
   "m": "M154",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "도약",
   "level": "모의고사",
   "key": "E♭",
@@ -7843,8 +7821,8 @@
    8,
    8
   ],
-  "focus": "C4~F6 · 변박 6회 · 역취 19%",
-  "evaluation": "변박 6회 · 5·6·7잇단 1마디 · 역취 19% · 당김·붙임 8%",
+  "focus": "B♭3~F6 · 변박 6회 · 역취 19%",
+  "evaluation": "변박 6회 · 5·6·7잇단 1마디 · 역취 19% · 모르덴트·트릴 16곳",
   "tags": [
    "5/8/2/4/9/8/6/8/7/8/5/8/4/4",
    "복합 출제",
@@ -7853,21 +7831,19 @@
   ],
   "mod": false,
   "rng": [
-   60,
+   58,
    89
   ],
-  "raw": 3.492,
-  "image": "scores/1154.png?v=2",
-  "pdf": "scores/1154.pdf?v=2",
-  "thumb": "scores/thumb/1154.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.436,
+  "image": "scores/1154.png?v=5",
+  "pdf": "scores/1154.pdf?v=5",
+  "thumb": "scores/thumb/1154.jpg?v=5"
  },
  {
   "no": 1155,
   "m": "M155",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -7896,8 +7872,8 @@
    6,
    8
   ],
-  "focus": "D♭4~F6 · 변박 6회 · 조바꿈 1회 · 역취 22%",
-  "evaluation": "변박 6회 · 조바꿈 1회 · 5·6·7잇단 3마디 · 역취 22%",
+  "focus": "B♭3~F6 · 변박 6회 · 조바꿈 1회 · 역취 18%",
+  "evaluation": "변박 6회 · 조바꿈 1회 · 5·6·7잇단 3마디 · 역취 18%",
   "tags": [
    "3/4/5/8/6/8/5/8/9/8/4/4/3/4",
    "복합 출제",
@@ -7907,15 +7883,13 @@
   ],
   "mod": true,
   "rng": [
-   61,
+   58,
    89
   ],
-  "raw": 3.991,
-  "image": "scores/1155.png?v=2",
-  "pdf": "scores/1155.pdf?v=2",
-  "thumb": "scores/thumb/1155.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 4.132,
+  "image": "scores/1155.png?v=5",
+  "pdf": "scores/1155.pdf?v=5",
+  "thumb": "scores/thumb/1155.jpg?v=5"
  },
  {
   "no": 1156,
@@ -7978,7 +7952,7 @@
   "no": 1157,
   "m": "M157",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "역취의 흐름",
   "level": "모의고사",
   "key": "A♭",
@@ -8009,8 +7983,8 @@
    7,
    7
   ],
-  "focus": "C4~F6 · 변박 6회 · 조바꿈 1회 · 역취 21%",
-  "evaluation": "변박 6회 · 조바꿈 1회 · 5·6·7잇단 2마디 · 역취 21%",
+  "focus": "B♭3~F6 · 변박 6회 · 조바꿈 1회 · 역취 19%",
+  "evaluation": "변박 6회 · 조바꿈 1회 · 5·6·7잇단 2마디 · 역취 19%",
   "tags": [
    "3/4/5/8/3/4/7/8/9/8/5/8/3/4",
    "복합 출제",
@@ -8020,13 +7994,13 @@
   ],
   "mod": true,
   "rng": [
-   60,
+   58,
    89
   ],
-  "raw": 4.038,
-  "image": "scores/1157.png?v=4",
-  "pdf": "scores/1157.pdf?v=4",
-  "thumb": "scores/thumb/1157.jpg?v=4"
+  "raw": 3.968,
+  "image": "scores/1157.png?v=5",
+  "pdf": "scores/1157.pdf?v=5",
+  "thumb": "scores/thumb/1157.jpg?v=5"
  },
  {
   "no": 1158,
@@ -8142,7 +8116,7 @@
   "no": 1160,
   "m": "M160",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "쉼표",
   "level": "모의고사",
   "key": "A♭",
@@ -8171,8 +8145,8 @@
    8,
    8
   ],
-  "focus": "B♭3~F6 · 변박 5회 · 역취 16%",
-  "evaluation": "변박 5회 · 5·6·7잇단 9마디 · 역취 16% · 당김·붙임 7%",
+  "focus": "B♭3~F6 · 변박 5회 · 역취 13%",
+  "evaluation": "변박 5회 · 5·6·7잇단 9마디 · 역취 13% · 모르덴트·트릴 15곳",
   "tags": [
    "3/4/6/8/4/4/5/8/6/8/3/4",
    "복합 출제",
@@ -8184,12 +8158,10 @@
    58,
    89
   ],
-  "raw": 3.608,
-  "image": "scores/1160.png?v=2",
-  "pdf": "scores/1160.pdf?v=2",
-  "thumb": "scores/thumb/1160.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.619,
+  "image": "scores/1160.png?v=5",
+  "pdf": "scores/1160.pdf?v=5",
+  "thumb": "scores/thumb/1160.jpg?v=5"
  },
  {
   "no": 1161,
@@ -8355,7 +8327,7 @@
   "no": 1164,
   "m": "M164",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "5잇단",
   "level": "모의고사",
   "key": "D",
@@ -8386,8 +8358,8 @@
    8,
    8
   ],
-  "focus": "B♭3~F6 · 변박 7회 · 조바꿈 2회 · 역취 16%",
-  "evaluation": "변박 7회 · 조바꿈 2회 · 5·6·7잇단 6마디 · 역취 16%",
+  "focus": "B♭3~E♭6 · 변박 7회 · 조바꿈 2회 · 역취 19%",
+  "evaluation": "변박 7회 · 조바꿈 2회 · 5·6·7잇단 6마디 · 역취 19%",
   "tags": [
    "7/8/6/8/4/4/2/4/4/4/9/8/2/4/3/4",
    "복합 출제",
@@ -8398,12 +8370,12 @@
   "mod": true,
   "rng": [
    58,
-   89
+   87
   ],
-  "raw": 4.402,
-  "image": "scores/1164.png?v=4",
-  "pdf": "scores/1164.pdf?v=4",
-  "thumb": "scores/thumb/1164.jpg?v=4"
+  "raw": 4.35,
+  "image": "scores/1164.png?v=5",
+  "pdf": "scores/1164.pdf?v=5",
+  "thumb": "scores/thumb/1164.jpg?v=5"
  },
  {
   "no": 1165,
@@ -8628,7 +8600,7 @@
   "no": 1169,
   "m": "M169",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "조바꿈과 역취",
   "level": "모의고사",
   "key": "G",
@@ -8659,8 +8631,8 @@
    7,
    6
   ],
-  "focus": "C4~E6 · 변박 6회 · 조바꿈 2회 · 역취 19%",
-  "evaluation": "변박 6회 · 조바꿈 2회 · 5·6·7잇단 3마디 · 역취 19%",
+  "focus": "B3~F6 · 변박 6회 · 조바꿈 2회 · 역취 23%",
+  "evaluation": "변박 6회 · 조바꿈 2회 · 5·6·7잇단 3마디 · 역취 23%",
   "tags": [
    "6/8/7/8/9/8/3/4/5/8/3/4/4/4",
    "복합 출제",
@@ -8670,13 +8642,13 @@
   ],
   "mod": true,
   "rng": [
-   60,
-   88
+   59,
+   89
   ],
-  "raw": 4.235,
-  "image": "scores/1169.png?v=4",
-  "pdf": "scores/1169.pdf?v=4",
-  "thumb": "scores/thumb/1169.jpg?v=4"
+  "raw": 4.311,
+  "image": "scores/1169.png?v=5",
+  "pdf": "scores/1169.pdf?v=5",
+  "thumb": "scores/thumb/1169.jpg?v=5"
  },
  {
   "no": 1170,
@@ -9003,7 +8975,7 @@
   "no": 1176,
   "m": "M176",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "변박과 5잇단의 결",
   "level": "모의고사",
   "key": "B♭",
@@ -9034,8 +9006,8 @@
    8,
    8
   ],
-  "focus": "B♭3~F6 · 변박 6회 · 조바꿈 1회 · 역취 19%",
-  "evaluation": "변박 6회 · 조바꿈 1회 · 5·6·7잇단 4마디 · 역취 19%",
+  "focus": "B♭3~E♭6 · 변박 6회 · 조바꿈 1회 · 역취 18%",
+  "evaluation": "변박 6회 · 조바꿈 1회 · 5·6·7잇단 4마디 · 역취 18%",
   "tags": [
    "6/8/5/8/3/4/9/8/3/4/7/8/4/4",
    "복합 출제",
@@ -9046,12 +9018,12 @@
   "mod": true,
   "rng": [
    58,
-   89
+   87
   ],
-  "raw": 4.058,
-  "image": "scores/1176.png?v=4",
-  "pdf": "scores/1176.pdf?v=4",
-  "thumb": "scores/thumb/1176.jpg?v=4"
+  "raw": 4.019,
+  "image": "scores/1176.png?v=5",
+  "pdf": "scores/1176.pdf?v=5",
+  "thumb": "scores/thumb/1176.jpg?v=5"
  },
  {
   "no": 1177,
@@ -9326,7 +9298,7 @@
   "no": 1182,
   "m": "M182",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "5잇단의 결",
   "level": "모의고사",
   "key": "F",
@@ -9357,8 +9329,8 @@
    8,
    8
   ],
-  "focus": "B♭3~F6 · 변박 8회 · 조바꿈 1회 · 역취 16%",
-  "evaluation": "변박 8회 · 조바꿈 1회 · 5·6·7잇단 2마디 · 역취 16%",
+  "focus": "B♭3~F6 · 변박 8회 · 조바꿈 1회 · 역취 19%",
+  "evaluation": "변박 8회 · 조바꿈 1회 · 5·6·7잇단 2마디 · 역취 19%",
   "tags": [
    "5/8/4/4/3/4/5/8/4/4/7/8/4/4/5/8/4/4",
    "복합 출제",
@@ -9371,12 +9343,10 @@
    58,
    89
   ],
-  "raw": 4.02,
-  "image": "scores/1182.png?v=2",
-  "pdf": "scores/1182.pdf?v=2",
-  "thumb": "scores/thumb/1182.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 3.824,
+  "image": "scores/1182.png?v=5",
+  "pdf": "scores/1182.pdf?v=5",
+  "thumb": "scores/thumb/1182.jpg?v=5"
  },
  {
   "no": 1183,
@@ -9595,7 +9565,7 @@
   "no": 1187,
   "m": "M187",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "5잇단",
   "level": "모의고사",
   "key": "D♭",
@@ -9627,8 +9597,8 @@
    8,
    8
   ],
-  "focus": "B3~F6 · 변박 7회 · 조바꿈 2회 · 역취 19%",
-  "evaluation": "변박 7회 · 조바꿈 2회 · 5·6·7잇단 5마디 · 역취 19%",
+  "focus": "B♭3~F6 · 변박 7회 · 조바꿈 2회 · 역취 21%",
+  "evaluation": "변박 7회 · 조바꿈 2회 · 5·6·7잇단 5마디 · 역취 21%",
   "tags": [
    "6/8/4/4/6/8/4/4/7/8/4/4/7/8/3/4",
    "복합 출제",
@@ -9638,19 +9608,19 @@
   ],
   "mod": true,
   "rng": [
-   59,
+   58,
    89
   ],
-  "raw": 4.152,
-  "image": "scores/1187.png?v=4",
-  "pdf": "scores/1187.pdf?v=4",
-  "thumb": "scores/thumb/1187.jpg?v=4"
+  "raw": 4.188,
+  "image": "scores/1187.png?v=5",
+  "pdf": "scores/1187.pdf?v=5",
+  "thumb": "scores/thumb/1187.jpg?v=5"
  },
  {
   "no": 1188,
   "m": "M188",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "실전 모의고사의 시험",
   "level": "모의고사",
   "key": "B♭",
@@ -9679,8 +9649,8 @@
    8,
    8
   ],
-  "focus": "B♭3~F6 · 변박 6회 · 역취 12%",
-  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 12% · 당김·붙임 16%",
+  "focus": "B♭3~F6 · 변박 6회 · 역취 14%",
+  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 14% · 당김·붙임 8%",
   "tags": [
    "5/8/2/4/7/8/9/8/4/4/7/8/4/4",
    "복합 출제",
@@ -9692,18 +9662,16 @@
    58,
    89
   ],
-  "raw": 3.972,
-  "image": "scores/1188.png?v=2",
-  "pdf": "scores/1188.pdf?v=2",
-  "thumb": "scores/thumb/1188.jpg?v=2",
-  "starText": "★★★★★",
-  "diff": "최상급"
+  "raw": 3.732,
+  "image": "scores/1188.png?v=5",
+  "pdf": "scores/1188.pdf?v=5",
+  "thumb": "scores/thumb/1188.jpg?v=5"
  },
  {
   "no": 1189,
   "m": "M189",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "도약의 시험",
   "level": "모의고사",
   "key": "A♭",
@@ -9729,8 +9697,8 @@
    8,
    6
   ],
-  "focus": "B♭3~F6 · 변박 4회 · 조바꿈 2회 · 역취 21%",
-  "evaluation": "변박 4회 · 조바꿈 2회 · 5·6·7잇단 4마디 · 역취 21%",
+  "focus": "B♭3~F6 · 변박 4회 · 조바꿈 2회 · 역취 19%",
+  "evaluation": "변박 4회 · 조바꿈 2회 · 5·6·7잇단 4마디 · 역취 19%",
   "tags": [
    "6/8/4/4/7/8/9/8/4/4",
    "복합 출제",
@@ -9743,16 +9711,16 @@
    58,
    89
   ],
-  "raw": 3.84,
-  "image": "scores/1189.png?v=4",
-  "pdf": "scores/1189.pdf?v=4",
-  "thumb": "scores/thumb/1189.jpg?v=4"
+  "raw": 3.848,
+  "image": "scores/1189.png?v=5",
+  "pdf": "scores/1189.pdf?v=5",
+  "thumb": "scores/thumb/1189.jpg?v=5"
  },
  {
   "no": 1190,
   "m": "M190",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "실전 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -9779,8 +9747,8 @@
    8,
    6
   ],
-  "focus": "B♭3~E♭6 · 변박 4회 · 조바꿈 1회 · 역취 13%",
-  "evaluation": "변박 4회 · 조바꿈 1회 · 5·6·7잇단 2마디 · 역취 13%",
+  "focus": "B3~F6 · 변박 4회 · 조바꿈 1회 · 역취 19%",
+  "evaluation": "변박 4회 · 조바꿈 1회 · 5·6·7잇단 2마디 · 역취 19%",
   "tags": [
    "9/8/7/8/5/8/7/8/4/4",
    "복합 출제",
@@ -9790,21 +9758,19 @@
   ],
   "mod": true,
   "rng": [
-   58,
-   87
+   59,
+   89
   ],
-  "raw": 3.491,
-  "image": "scores/1190.png?v=2",
-  "pdf": "scores/1190.pdf?v=2",
-  "thumb": "scores/thumb/1190.jpg?v=2",
-  "starText": "★★★★★",
-  "diff": "최상급"
+  "raw": 3.575,
+  "image": "scores/1190.png?v=5",
+  "pdf": "scores/1190.pdf?v=5",
+  "thumb": "scores/thumb/1190.jpg?v=5"
  },
  {
   "no": 1191,
   "m": "M191",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "5잇단",
   "level": "모의고사",
   "key": "E♭",
@@ -9831,8 +9797,8 @@
    8,
    8
   ],
-  "focus": "B♭3~F6 · 변박 4회 · 역취 12%",
-  "evaluation": "변박 4회 · 5·6·7잇단 2마디 · 역취 12% · 모르덴트·트릴 21곳",
+  "focus": "B♭3~F6 · 변박 4회 · 역취 21%",
+  "evaluation": "변박 4회 · 5·6·7잇단 2마디 · 역취 21% · 모르덴트·트릴 13곳",
   "tags": [
    "9/8/6/8/4/4/2/4/3/4",
    "복합 출제",
@@ -9844,16 +9810,16 @@
    58,
    89
   ],
-  "raw": 3.277,
-  "image": "scores/1191.png?v=4",
-  "pdf": "scores/1191.pdf?v=4",
-  "thumb": "scores/thumb/1191.jpg?v=4"
+  "raw": 3.289,
+  "image": "scores/1191.png?v=5",
+  "pdf": "scores/1191.pdf?v=5",
+  "thumb": "scores/thumb/1191.jpg?v=5"
  },
  {
   "no": 1192,
   "m": "M192",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "도약의 흐름",
   "level": "모의고사",
   "key": "A♭",
@@ -9882,8 +9848,8 @@
    8,
    8
   ],
-  "focus": "B♭3~F6 · 변박 5회 · 조바꿈 2회 · 역취 12%",
-  "evaluation": "변박 5회 · 조바꿈 2회 · 5·6·7잇단 4마디 · 역취 12%",
+  "focus": "B♭3~E♭6 · 변박 5회 · 조바꿈 2회 · 역취 13%",
+  "evaluation": "변박 5회 · 조바꿈 2회 · 5·6·7잇단 4마디 · 역취 13%",
   "tags": [
    "9/8/2/4/6/8/5/8/9/8/4/4",
    "복합 출제",
@@ -9894,20 +9860,18 @@
   "mod": true,
   "rng": [
    58,
-   89
+   87
   ],
-  "raw": 4.199,
-  "image": "scores/1192.png?v=2",
-  "pdf": "scores/1192.pdf?v=2",
-  "thumb": "scores/thumb/1192.jpg?v=2",
-  "starText": "★★★★★",
-  "diff": "최상급"
+  "raw": 4.121,
+  "image": "scores/1192.png?v=5",
+  "pdf": "scores/1192.pdf?v=5",
+  "thumb": "scores/thumb/1192.jpg?v=5"
  },
  {
   "no": 1193,
   "m": "M193",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "실전 모의고사",
   "level": "모의고사",
   "key": "A♭",
@@ -9936,8 +9900,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E6 · 변박 6회 · 역취 15%",
-  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 15% · 당김·붙임 8%",
+  "focus": "B♭3~F6 · 변박 6회 · 역취 20%",
+  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 20% · 모르덴트·트릴 11곳",
   "tags": [
    "2/4/3/4/7/8/4/4/6/8/7/8/4/4",
    "복합 출제",
@@ -9947,18 +9911,18 @@
   "mod": false,
   "rng": [
    58,
-   88
+   89
   ],
-  "raw": 3.716,
-  "image": "scores/1193.png?v=4",
-  "pdf": "scores/1193.pdf?v=4",
-  "thumb": "scores/thumb/1193.jpg?v=4"
+  "raw": 3.578,
+  "image": "scores/1193.png?v=5",
+  "pdf": "scores/1193.pdf?v=5",
+  "thumb": "scores/thumb/1193.jpg?v=5"
  },
  {
   "no": 1194,
   "m": "M194",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "실전 모의고사의 결",
   "level": "모의고사",
   "key": "C",
@@ -9987,8 +9951,8 @@
    8,
    6
   ],
-  "focus": "B3~F6 · 변박 5회 · 역취 20%",
-  "evaluation": "변박 5회 · 5·6·7잇단 2마디 · 역취 20% · 당김·붙임 12%",
+  "focus": "C4~F6 · 변박 5회 · 역취 14%",
+  "evaluation": "변박 5회 · 5·6·7잇단 2마디 · 역취 14% · 당김·붙임 7%",
   "tags": [
    "4/4/7/8/5/8/4/4/2/4/4/4",
    "복합 출제",
@@ -9997,13 +9961,13 @@
   ],
   "mod": false,
   "rng": [
-   59,
+   60,
    89
   ],
-  "raw": 4.071,
-  "image": "scores/1194.png?v=4",
-  "pdf": "scores/1194.pdf?v=4",
-  "thumb": "scores/thumb/1194.jpg?v=4"
+  "raw": 3.864,
+  "image": "scores/1194.png?v=5",
+  "pdf": "scores/1194.pdf?v=5",
+  "thumb": "scores/thumb/1194.jpg?v=5"
  },
  {
   "no": 1195,
@@ -10175,7 +10139,7 @@
   "no": 1198,
   "m": "M198",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "붓점의 흐름",
   "level": "모의고사",
   "key": "E♭",
@@ -10206,8 +10170,8 @@
    7,
    7
   ],
-  "focus": "B♭3~F6 · 변박 7회 · 조바꿈 1회 · 역취 12%",
-  "evaluation": "변박 7회 · 조바꿈 1회 · 5·6·7잇단 2마디 · 역취 12%",
+  "focus": "B♭3~E♭6 · 변박 7회 · 조바꿈 1회 · 역취 16%",
+  "evaluation": "변박 7회 · 조바꿈 1회 · 5·6·7잇단 2마디 · 역취 16%",
   "tags": [
    "6/8/5/8/2/4/5/8/7/8/4/4/7/8/4/4",
    "복합 출제",
@@ -10218,18 +10182,18 @@
   "mod": true,
   "rng": [
    58,
-   89
+   87
   ],
-  "raw": 3.864,
-  "image": "scores/1198.png?v=4",
-  "pdf": "scores/1198.pdf?v=4",
-  "thumb": "scores/thumb/1198.jpg?v=4"
+  "raw": 3.741,
+  "image": "scores/1198.png?v=5",
+  "pdf": "scores/1198.pdf?v=5",
+  "thumb": "scores/thumb/1198.jpg?v=5"
  },
  {
   "no": 1199,
   "m": "M199",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "엇박과 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -10257,8 +10221,8 @@
    8,
    8
   ],
-  "focus": "C4~F6 · 변박 5회 · 조바꿈 2회 · 역취 15%",
-  "evaluation": "변박 5회 · 조바꿈 2회 · 5·6·7잇단 5마디 · 역취 15%",
+  "focus": "B♭3~F6 · 변박 5회 · 조바꿈 2회 · 역취 21%",
+  "evaluation": "변박 5회 · 조바꿈 2회 · 5·6·7잇단 5마디 · 역취 21%",
   "tags": [
    "9/8/6/8/9/8/4/4/9/8/4/4",
    "복합 출제",
@@ -10268,13 +10232,13 @@
   ],
   "mod": true,
   "rng": [
-   60,
+   58,
    89
   ],
-  "raw": 3.865,
-  "image": "scores/1199.png?v=4",
-  "pdf": "scores/1199.pdf?v=4",
-  "thumb": "scores/thumb/1199.jpg?v=4"
+  "raw": 3.979,
+  "image": "scores/1199.png?v=5",
+  "pdf": "scores/1199.pdf?v=5",
+  "thumb": "scores/thumb/1199.jpg?v=5"
  },
  {
   "no": 1200,
@@ -10333,7 +10297,7 @@
   "no": 1201,
   "m": "M201",
   "mock": true,
-  "stars": 1.0,
+  "stars": 0.0,
   "title": "플랫 셋 기초",
   "level": "모의고사",
   "key": "E♭",
@@ -10343,310 +10307,6 @@
   ],
   "tempos": [
    66
-  ],
-  "bars": 42,
-  "lines": [
-   6,
-   6,
-   6,
-   6,
-   6,
-   6,
-   6
-  ],
-  "focus": "C4~A♭5",
-  "evaluation": "당김·붙임 7%",
-  "tags": [
-   "4/4",
-   "복합 출제"
-  ],
-  "mod": false,
-  "rng": [
-   60,
-   80
-  ],
-  "raw": 1.343,
-  "image": "scores/1201.png?v=4",
-  "pdf": "scores/1201.pdf?v=4",
-  "thumb": "scores/thumb/1201.jpg?v=4",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
- },
- {
-  "no": 1202,
-  "m": "M202",
-  "mock": true,
-  "stars": 1.0,
-  "title": "E♭ 기초의 흐름",
-  "level": "모의고사",
-  "key": "E♭",
-  "fifths": -3,
-  "meters": [
-   "4/4"
-  ],
-  "tempos": [
-   58
-  ],
-  "bars": 42,
-  "lines": [
-   6,
-   6,
-   6,
-   6,
-   6,
-   6,
-   6
-  ],
-  "focus": "C4~A♭5",
-  "evaluation": "순차 위주의 기본 리듬",
-  "tags": [
-   "4/4",
-   "복합 출제"
-  ],
-  "mod": false,
-  "rng": [
-   60,
-   80
-  ],
-  "raw": 1.313,
-  "image": "scores/1202.png?v=4",
-  "pdf": "scores/1202.pdf?v=4",
-  "thumb": "scores/thumb/1202.jpg?v=4",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
- },
- {
-  "no": 1203,
-  "m": "M203",
-  "mock": true,
-  "stars": 1.0,
-  "title": "플랫 셋 기초",
-  "level": "모의고사",
-  "key": "E♭",
-  "fifths": -3,
-  "meters": [
-   "4/4"
-  ],
-  "tempos": [
-   62,
-   66
-  ],
-  "bars": 42,
-  "lines": [
-   6,
-   6,
-   6,
-   6,
-   6,
-   6,
-   6
-  ],
-  "focus": "C4~G5",
-  "evaluation": "순차 위주의 기본 리듬",
-  "tags": [
-   "4/4",
-   "복합 출제"
-  ],
-  "mod": false,
-  "rng": [
-   60,
-   79
-  ],
-  "raw": 1.399,
-  "image": "scores/1203.png?v=4",
-  "pdf": "scores/1203.pdf?v=4",
-  "thumb": "scores/thumb/1203.jpg?v=4",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
- },
- {
-  "no": 1204,
-  "m": "M204",
-  "mock": true,
-  "stars": 1.0,
-  "title": "E♭ 기초의 흐름",
-  "level": "모의고사",
-  "key": "E♭",
-  "fifths": -3,
-  "meters": [
-   "4/4",
-   "3/4"
-  ],
-  "tempos": [
-   60,
-   52
-  ],
-  "bars": 42,
-  "lines": [
-   6,
-   6,
-   6,
-   6,
-   6,
-   6,
-   6
-  ],
-  "focus": "D4~A♭5 · 변박 1회",
-  "evaluation": "변박 1회 · 당김·붙임 10%",
-  "tags": [
-   "4/4/3/4",
-   "복합 출제"
-  ],
-  "mod": false,
-  "rng": [
-   62,
-   80
-  ],
-  "raw": 1.521,
-  "image": "scores/1204.png?v=3",
-  "pdf": "scores/1204.pdf?v=3",
-  "thumb": "scores/thumb/1204.jpg?v=3",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
- },
- {
-  "no": 1205,
-  "m": "M205",
-  "mock": true,
-  "stars": 1.0,
-  "title": "플랫 셋 기초",
-  "level": "모의고사",
-  "key": "E♭",
-  "fifths": -3,
-  "meters": [
-   "3/4"
-  ],
-  "tempos": [
-   60
-  ],
-  "bars": 56,
-  "lines": [
-   8,
-   8,
-   8,
-   8,
-   8,
-   8,
-   8
-  ],
-  "focus": "C4~G5",
-  "evaluation": "당김·붙임 18%",
-  "tags": [
-   "3/4",
-   "복합 출제"
-  ],
-  "mod": false,
-  "rng": [
-   60,
-   79
-  ],
-  "raw": 1.745,
-  "image": "scores/1205.png?v=3",
-  "pdf": "scores/1205.pdf?v=3",
-  "thumb": "scores/thumb/1205.jpg?v=3",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
- },
- {
-  "no": 1206,
-  "m": "M206",
-  "mock": true,
-  "stars": 1.0,
-  "title": "E♭ 기초의 흐름",
-  "level": "모의고사",
-  "key": "E♭",
-  "fifths": -3,
-  "meters": [
-   "4/4"
-  ],
-  "tempos": [
-   68
-  ],
-  "bars": 42,
-  "lines": [
-   6,
-   6,
-   6,
-   6,
-   6,
-   6,
-   6
-  ],
-  "focus": "C4~A♭5",
-  "evaluation": "당김·붙임 7%",
-  "tags": [
-   "4/4",
-   "복합 출제"
-  ],
-  "mod": false,
-  "rng": [
-   60,
-   80
-  ],
-  "raw": 1.444,
-  "image": "scores/1206.png?v=3",
-  "pdf": "scores/1206.pdf?v=3",
-  "thumb": "scores/thumb/1206.jpg?v=3",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
- },
- {
-  "no": 1207,
-  "m": "M207",
-  "mock": true,
-  "stars": 1.0,
-  "title": "3f 입문 모의고사",
-  "level": "모의고사",
-  "key": "E♭",
-  "fifths": -3,
-  "meters": [
-   "4/4"
-  ],
-  "tempos": [
-   60
-  ],
-  "bars": 42,
-  "lines": [
-   6,
-   6,
-   6,
-   6,
-   6,
-   6,
-   6
-  ],
-  "focus": "C4~A♭5",
-  "evaluation": "당김·붙임 7%",
-  "tags": [
-   "4/4",
-   "복합 출제"
-  ],
-  "mod": false,
-  "rng": [
-   60,
-   80
-  ],
-  "raw": 1.404,
-  "image": "scores/1207.png?v=3",
-  "pdf": "scores/1207.pdf?v=3",
-  "thumb": "scores/thumb/1207.jpg?v=3",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
- },
- {
-  "no": 1208,
-  "m": "M208",
-  "mock": true,
-  "stars": 1.0,
-  "title": "3f 입문 모의고사",
-  "level": "모의고사",
-  "key": "E♭",
-  "fifths": -3,
-  "meters": [
-   "4/4"
-  ],
-  "tempos": [
-   62
   ],
   "bars": 42,
   "lines": [
@@ -10669,18 +10329,306 @@
    62,
    80
   ],
-  "raw": 1.37,
-  "image": "scores/1208.png?v=4",
-  "pdf": "scores/1208.pdf?v=4",
-  "thumb": "scores/thumb/1208.jpg?v=4",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
+  "raw": 1.409,
+  "image": "scores/1201.png?v=5",
+  "pdf": "scores/1201.pdf?v=5",
+  "thumb": "scores/thumb/1201.jpg?v=5"
+ },
+ {
+  "no": 1202,
+  "m": "M202",
+  "mock": true,
+  "stars": 0.0,
+  "title": "E♭ 기초의 흐름",
+  "level": "모의고사",
+  "key": "E♭",
+  "fifths": -3,
+  "meters": [
+   "4/4"
+  ],
+  "tempos": [
+   58
+  ],
+  "bars": 42,
+  "lines": [
+   6,
+   6,
+   6,
+   6,
+   6,
+   6,
+   6
+  ],
+  "focus": "C4~A♭5",
+  "evaluation": "당김·붙임 6%",
+  "tags": [
+   "4/4",
+   "복합 출제"
+  ],
+  "mod": false,
+  "rng": [
+   60,
+   80
+  ],
+  "raw": 1.282,
+  "image": "scores/1202.png?v=5",
+  "pdf": "scores/1202.pdf?v=5",
+  "thumb": "scores/thumb/1202.jpg?v=5"
+ },
+ {
+  "no": 1203,
+  "m": "M203",
+  "mock": true,
+  "stars": 0.0,
+  "title": "플랫 셋 기초",
+  "level": "모의고사",
+  "key": "E♭",
+  "fifths": -3,
+  "meters": [
+   "4/4"
+  ],
+  "tempos": [
+   62,
+   66
+  ],
+  "bars": 42,
+  "lines": [
+   6,
+   6,
+   6,
+   6,
+   6,
+   6,
+   6
+  ],
+  "focus": "C4~A♭5",
+  "evaluation": "순차 위주의 기본 리듬",
+  "tags": [
+   "4/4",
+   "복합 출제"
+  ],
+  "mod": false,
+  "rng": [
+   60,
+   80
+  ],
+  "raw": 1.357,
+  "image": "scores/1203.png?v=5",
+  "pdf": "scores/1203.pdf?v=5",
+  "thumb": "scores/thumb/1203.jpg?v=5"
+ },
+ {
+  "no": 1204,
+  "m": "M204",
+  "mock": true,
+  "stars": 0.0,
+  "title": "E♭ 기초의 흐름",
+  "level": "모의고사",
+  "key": "E♭",
+  "fifths": -3,
+  "meters": [
+   "4/4",
+   "3/4"
+  ],
+  "tempos": [
+   60,
+   52
+  ],
+  "bars": 42,
+  "lines": [
+   6,
+   6,
+   6,
+   6,
+   6,
+   6,
+   6
+  ],
+  "focus": "C4~A♭5 · 변박 1회",
+  "evaluation": "변박 1회 · 당김·붙임 7%",
+  "tags": [
+   "4/4/3/4",
+   "복합 출제"
+  ],
+  "mod": false,
+  "rng": [
+   60,
+   80
+  ],
+  "raw": 1.463,
+  "image": "scores/1204.png?v=5",
+  "pdf": "scores/1204.pdf?v=5",
+  "thumb": "scores/thumb/1204.jpg?v=5"
+ },
+ {
+  "no": 1205,
+  "m": "M205",
+  "mock": true,
+  "stars": 0.0,
+  "title": "플랫 셋 기초",
+  "level": "모의고사",
+  "key": "E♭",
+  "fifths": -3,
+  "meters": [
+   "3/4"
+  ],
+  "tempos": [
+   60
+  ],
+  "bars": 56,
+  "lines": [
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8
+  ],
+  "focus": "C4~A♭5",
+  "evaluation": "당김·붙임 9%",
+  "tags": [
+   "3/4",
+   "복합 출제"
+  ],
+  "mod": false,
+  "rng": [
+   60,
+   80
+  ],
+  "raw": 1.695,
+  "image": "scores/1205.png?v=5",
+  "pdf": "scores/1205.pdf?v=5",
+  "thumb": "scores/thumb/1205.jpg?v=5"
+ },
+ {
+  "no": 1206,
+  "m": "M206",
+  "mock": true,
+  "stars": 0.0,
+  "title": "E♭ 기초의 흐름",
+  "level": "모의고사",
+  "key": "E♭",
+  "fifths": -3,
+  "meters": [
+   "4/4"
+  ],
+  "tempos": [
+   68
+  ],
+  "bars": 42,
+  "lines": [
+   6,
+   6,
+   6,
+   6,
+   6,
+   6,
+   6
+  ],
+  "focus": "D♭4~A♭5",
+  "evaluation": "순차 위주의 기본 리듬",
+  "tags": [
+   "4/4",
+   "복합 출제"
+  ],
+  "mod": false,
+  "rng": [
+   61,
+   80
+  ],
+  "raw": 1.401,
+  "image": "scores/1206.png?v=5",
+  "pdf": "scores/1206.pdf?v=5",
+  "thumb": "scores/thumb/1206.jpg?v=5"
+ },
+ {
+  "no": 1207,
+  "m": "M207",
+  "mock": true,
+  "stars": 0.0,
+  "title": "3f 입문 모의고사",
+  "level": "모의고사",
+  "key": "E♭",
+  "fifths": -3,
+  "meters": [
+   "4/4"
+  ],
+  "tempos": [
+   60
+  ],
+  "bars": 42,
+  "lines": [
+   6,
+   6,
+   6,
+   6,
+   6,
+   6,
+   6
+  ],
+  "focus": "C4~A♭5",
+  "evaluation": "당김·붙임 8%",
+  "tags": [
+   "4/4",
+   "복합 출제"
+  ],
+  "mod": false,
+  "rng": [
+   60,
+   80
+  ],
+  "raw": 1.376,
+  "image": "scores/1207.png?v=5",
+  "pdf": "scores/1207.pdf?v=5",
+  "thumb": "scores/thumb/1207.jpg?v=5"
+ },
+ {
+  "no": 1208,
+  "m": "M208",
+  "mock": true,
+  "stars": 0.0,
+  "title": "3f 입문 모의고사",
+  "level": "모의고사",
+  "key": "E♭",
+  "fifths": -3,
+  "meters": [
+   "4/4"
+  ],
+  "tempos": [
+   62
+  ],
+  "bars": 42,
+  "lines": [
+   6,
+   6,
+   6,
+   6,
+   6,
+   6,
+   6
+  ],
+  "focus": "D4~A♭5",
+  "evaluation": "순차 위주의 기본 리듬",
+  "tags": [
+   "4/4",
+   "복합 출제"
+  ],
+  "mod": false,
+  "rng": [
+   62,
+   80
+  ],
+  "raw": 1.328,
+  "image": "scores/1208.png?v=5",
+  "pdf": "scores/1208.pdf?v=5",
+  "thumb": "scores/thumb/1208.jpg?v=5"
  },
  {
   "no": 1209,
   "m": "M209",
   "mock": true,
-  "stars": 2.0,
+  "stars": 0.0,
   "title": "플랫 셋 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -10708,8 +10656,8 @@
    6,
    6
   ],
-  "focus": "C4~E♭6 · 변박 5회 · 역취 13%",
-  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 13% · 모르덴트·트릴 14곳",
+  "focus": "C4~E♭6 · 변박 5회 · 역취 17%",
+  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 17% · 당김·붙임 9%",
   "tags": [
    "4/4/6/8/2/4/4/4/9/8/4/4",
    "복합 출제",
@@ -10721,18 +10669,16 @@
    60,
    87
   ],
-  "raw": 3.125,
-  "image": "scores/1209.png?v=4",
-  "pdf": "scores/1209.pdf?v=4",
-  "thumb": "scores/thumb/1209.jpg?v=4",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.323,
+  "image": "scores/1209.png?v=5",
+  "pdf": "scores/1209.pdf?v=5",
+  "thumb": "scores/thumb/1209.jpg?v=5"
  },
  {
   "no": 1210,
   "m": "M210",
   "mock": true,
-  "stars": 1.5,
+  "stars": 0.0,
   "title": "E♭의 흐름",
   "level": "모의고사",
   "key": "E♭",
@@ -10760,8 +10706,8 @@
    7,
    6
   ],
-  "focus": "C4~E♭6 · 변박 5회 · 역취 14%",
-  "evaluation": "변박 5회 · 5·6·7잇단 2마디 · 역취 14% · 당김·붙임 6%",
+  "focus": "D4~E♭6 · 변박 5회 · 역취 11%",
+  "evaluation": "변박 5회 · 5·6·7잇단 2마디 · 역취 11% · 당김·붙임 8%",
   "tags": [
    "6/8/4/4/9/8/3/4/6/8/4/4",
    "복합 출제",
@@ -10770,21 +10716,19 @@
   ],
   "mod": false,
   "rng": [
-   60,
+   62,
    87
   ],
-  "raw": 3.087,
-  "image": "scores/1210.png?v=4",
-  "pdf": "scores/1210.pdf?v=4",
-  "thumb": "scores/thumb/1210.jpg?v=4",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 2.998,
+  "image": "scores/1210.png?v=5",
+  "pdf": "scores/1210.pdf?v=5",
+  "thumb": "scores/thumb/1210.jpg?v=5"
  },
  {
   "no": 1211,
   "m": "M211",
   "mock": true,
-  "stars": 2.0,
+  "stars": 0.0,
   "title": "플랫 셋 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -10813,8 +10757,8 @@
    8,
    8
   ],
-  "focus": "C4~E♭6 · 변박 5회 · 역취 12%",
-  "evaluation": "변박 5회 · 5·6·7잇단 6마디 · 역취 12% · 모르덴트·트릴 13곳",
+  "focus": "C4~E♭6 · 변박 5회 · 역취 11%",
+  "evaluation": "변박 5회 · 5·6·7잇단 6마디 · 역취 11% · 당김·붙임 7%",
   "tags": [
    "4/4/3/4/4/4/2/4/9/8/3/4",
    "복합 출제",
@@ -10826,18 +10770,16 @@
    60,
    87
   ],
-  "raw": 3.167,
-  "image": "scores/1211.png?v=4",
-  "pdf": "scores/1211.pdf?v=4",
-  "thumb": "scores/thumb/1211.jpg?v=4",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.357,
+  "image": "scores/1211.png?v=5",
+  "pdf": "scores/1211.pdf?v=5",
+  "thumb": "scores/thumb/1211.jpg?v=5"
  },
  {
   "no": 1212,
   "m": "M212",
   "mock": true,
-  "stars": 1.5,
+  "stars": 0.0,
   "title": "E♭의 결",
   "level": "모의고사",
   "key": "E♭",
@@ -10862,8 +10804,8 @@
    8,
    8
   ],
-  "focus": "C4~E♭6 · 변박 4회 · 역취 17%",
-  "evaluation": "변박 4회 · 5·6·7잇단 3마디 · 역취 17% · 모르덴트·트릴 10곳",
+  "focus": "C4~E♭6 · 변박 4회 · 역취 16%",
+  "evaluation": "변박 4회 · 5·6·7잇단 3마디 · 역취 16% · 당김·붙임 7%",
   "tags": [
    "4/4/12/8/6/8/4/4/3/4",
    "복합 출제",
@@ -10874,19 +10816,16 @@
    60,
    87
   ],
-  "raw": 2.843,
-  "image": "scores/1212.png?v=3",
-  "pdf": "scores/1212.pdf?v=3",
-  "thumb": "scores/thumb/1212.jpg?v=3",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움",
-  "eb": true
+  "raw": 2.829,
+  "image": "scores/1212.png?v=5",
+  "pdf": "scores/1212.pdf?v=5",
+  "thumb": "scores/thumb/1212.jpg?v=5"
  },
  {
   "no": 1213,
   "m": "M213",
   "mock": true,
-  "stars": 2.0,
+  "stars": 0.0,
   "title": "E♭ 셈의 시험",
   "level": "모의고사",
   "key": "E♭",
@@ -10915,8 +10854,8 @@
    7,
    7
   ],
-  "focus": "C4~E♭6 · 변박 6회 · 역취 14%",
-  "evaluation": "변박 6회 · 5·6·7잇단 4마디 · 역취 14% · 당김·붙임 7%",
+  "focus": "D♭4~E♭6 · 변박 6회 · 역취 19%",
+  "evaluation": "변박 6회 · 5·6·7잇단 4마디 · 역취 19% · 당김·붙임 11%",
   "tags": [
    "2/4/4/4/3/4/2/4/4/4/2/4/3/4",
    "복합 출제",
@@ -10924,21 +10863,19 @@
   ],
   "mod": false,
   "rng": [
-   60,
+   61,
    87
   ],
-  "raw": 3.271,
-  "image": "scores/1213.png?v=4",
-  "pdf": "scores/1213.pdf?v=4",
-  "thumb": "scores/thumb/1213.jpg?v=4",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.474,
+  "image": "scores/1213.png?v=5",
+  "pdf": "scores/1213.pdf?v=5",
+  "thumb": "scores/thumb/1213.jpg?v=5"
  },
  {
   "no": 1214,
   "m": "M214",
   "mock": true,
-  "stars": 2.0,
+  "stars": 0.0,
   "title": "E♭의 흐름",
   "level": "모의고사",
   "key": "E♭",
@@ -10968,8 +10905,8 @@
    8,
    6
   ],
-  "focus": "C4~E♭6 · 변박 6회 · 역취 14%",
-  "evaluation": "변박 6회 · 5·6·7잇단 6마디 · 역취 14% · 장식음 36음",
+  "focus": "C4~E♭6 · 변박 6회 · 역취 18%",
+  "evaluation": "변박 6회 · 5·6·7잇단 6마디 · 역취 18% · 당김·붙임 8%",
   "tags": [
    "6/8/3/4/12/8/6/8/4/4/6/8/4/4",
    "복합 출제",
@@ -10980,19 +10917,16 @@
    60,
    87
   ],
-  "raw": 3.25,
-  "image": "scores/1214.png?v=3",
-  "pdf": "scores/1214.pdf?v=3",
-  "thumb": "scores/thumb/1214.jpg?v=3",
-  "starText": "★★☆☆☆",
-  "diff": "기초",
-  "eb": true
+  "raw": 3.302,
+  "image": "scores/1214.png?v=5",
+  "pdf": "scores/1214.pdf?v=5",
+  "thumb": "scores/thumb/1214.jpg?v=5"
  },
  {
   "no": 1215,
   "m": "M215",
   "mock": true,
-  "stars": 2.0,
+  "stars": 0.0,
   "title": "E♭ 엇박",
   "level": "모의고사",
   "key": "E♭",
@@ -11020,8 +10954,8 @@
    8,
    8
   ],
-  "focus": "C4~E♭6 · 변박 5회 · 역취 16%",
-  "evaluation": "변박 5회 · 5·6·7잇단 2마디 · 역취 16% · 당김·붙임 8%",
+  "focus": "C4~E♭6 · 변박 5회 · 역취 12%",
+  "evaluation": "변박 5회 · 5·6·7잇단 2마디 · 역취 12% · 당김·붙임 7%",
   "tags": [
    "9/8/2/4/6/8/3/4/9/8/4/4",
    "복합 출제",
@@ -11033,18 +10967,16 @@
    60,
    87
   ],
-  "raw": 3.372,
-  "image": "scores/1215.png?v=4",
-  "pdf": "scores/1215.pdf?v=4",
-  "thumb": "scores/thumb/1215.jpg?v=4",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.269,
+  "image": "scores/1215.png?v=5",
+  "pdf": "scores/1215.pdf?v=5",
+  "thumb": "scores/thumb/1215.jpg?v=5"
  },
  {
   "no": 1216,
   "m": "M216",
   "mock": true,
-  "stars": 2.0,
+  "stars": 0.0,
   "title": "플랫 셋 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -11073,8 +11005,8 @@
    8,
    6
   ],
-  "focus": "C4~E♭6 · 변박 5회 · 역취 11%",
-  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 11% · 모르덴트·트릴 15곳",
+  "focus": "C4~E♭6 · 변박 5회 · 역취 10%",
+  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 10% · 모르덴트·트릴 15곳",
   "tags": [
    "4/4/3/4/4/4/3/4/6/8/4/4",
    "복합 출제",
@@ -11085,18 +11017,16 @@
    60,
    87
   ],
-  "raw": 3.088,
-  "image": "scores/1216.png?v=4",
-  "pdf": "scores/1216.pdf?v=4",
-  "thumb": "scores/thumb/1216.jpg?v=4",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 2.936,
+  "image": "scores/1216.png?v=5",
+  "pdf": "scores/1216.pdf?v=5",
+  "thumb": "scores/thumb/1216.jpg?v=5"
  },
  {
   "no": 1217,
   "m": "M217",
   "mock": true,
-  "stars": 2.0,
+  "stars": 0.0,
   "title": "E♭ 실전 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -11125,8 +11055,8 @@
    8,
    6
   ],
-  "focus": "C4~E♭6 · 변박 6회 · 역취 13%",
-  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 13% · 모르덴트·트릴 12곳",
+  "focus": "D4~E♭6 · 변박 6회 · 역취 14%",
+  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 14% · 당김·붙임 6%",
   "tags": [
    "4/4/2/4/4/4/9/8/4/4/3/4/4/4",
    "복합 출제",
@@ -11135,21 +11065,19 @@
   ],
   "mod": false,
   "rng": [
-   60,
+   62,
    87
   ],
-  "raw": 3.151,
-  "image": "scores/1217.png?v=4",
-  "pdf": "scores/1217.pdf?v=4",
-  "thumb": "scores/thumb/1217.jpg?v=4",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.25,
+  "image": "scores/1217.png?v=5",
+  "pdf": "scores/1217.pdf?v=5",
+  "thumb": "scores/thumb/1217.jpg?v=5"
  },
  {
   "no": 1218,
   "m": "M218",
   "mock": true,
-  "stars": 1.5,
+  "stars": 0.0,
   "title": "E♭ 셈의 시험",
   "level": "모의고사",
   "key": "E♭",
@@ -11174,8 +11102,8 @@
    8,
    6
   ],
-  "focus": "C4~E♭6 · 변박 4회 · 역취 14%",
-  "evaluation": "변박 4회 · 5·6·7잇단 4마디 · 역취 14% · 모르덴트·트릴 13곳",
+  "focus": "C4~E♭6 · 변박 4회 · 역취 15%",
+  "evaluation": "변박 4회 · 5·6·7잇단 4마디 · 역취 15% · 모르덴트·트릴 9곳",
   "tags": [
    "4/4/2/4/9/8/3/4/4/4",
    "복합 출제",
@@ -11187,18 +11115,16 @@
    60,
    87
   ],
-  "raw": 3.038,
-  "image": "scores/1218.png?v=4",
-  "pdf": "scores/1218.pdf?v=4",
-  "thumb": "scores/thumb/1218.jpg?v=4",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 3.172,
+  "image": "scores/1218.png?v=5",
+  "pdf": "scores/1218.pdf?v=5",
+  "thumb": "scores/thumb/1218.jpg?v=5"
  },
  {
   "no": 1219,
   "m": "M219",
   "mock": true,
-  "stars": 2.0,
+  "stars": 0.0,
   "title": "3f 도약",
   "level": "모의고사",
   "key": "E♭",
@@ -11226,8 +11152,8 @@
    8,
    8
   ],
-  "focus": "C4~E♭6 · 변박 5회 · 역취 13%",
-  "evaluation": "변박 5회 · 5·6·7잇단 5마디 · 역취 13% · 당김·붙임 7%",
+  "focus": "C4~E♭6 · 변박 5회 · 역취 11%",
+  "evaluation": "변박 5회 · 5·6·7잇단 5마디 · 역취 11% · 모르덴트·트릴 10곳",
   "tags": [
    "4/4/6/8/4/4/3/4/6/8/3/4",
    "복합 출제",
@@ -11238,19 +11164,16 @@
    60,
    87
   ],
-  "raw": 3.223,
-  "image": "scores/1219.png?v=3",
-  "pdf": "scores/1219.pdf?v=3",
-  "thumb": "scores/thumb/1219.jpg?v=3",
-  "starText": "★★☆☆☆",
-  "diff": "기초",
-  "eb": true
+  "raw": 3.021,
+  "image": "scores/1219.png?v=5",
+  "pdf": "scores/1219.pdf?v=5",
+  "thumb": "scores/thumb/1219.jpg?v=5"
  },
  {
   "no": 1220,
   "m": "M220",
   "mock": true,
-  "stars": 1.5,
+  "stars": 0.0,
   "title": "E♭ 엇박",
   "level": "모의고사",
   "key": "E♭",
@@ -11279,8 +11202,8 @@
    8,
    6
   ],
-  "focus": "C4~E♭6 · 변박 6회 · 역취 11%",
-  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 11% · 모르덴트·트릴 7곳",
+  "focus": "C4~E♭6 · 변박 6회 · 역취 10%",
+  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 10% · 모르덴트·트릴 12곳",
   "tags": [
    "2/4/6/8/2/4/4/4/2/4/3/4/4/4",
    "복합 출제",
@@ -11291,18 +11214,16 @@
    60,
    87
   ],
-  "raw": 2.949,
-  "image": "scores/1220.png?v=4",
-  "pdf": "scores/1220.pdf?v=4",
-  "thumb": "scores/thumb/1220.jpg?v=4",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 2.991,
+  "image": "scores/1220.png?v=5",
+  "pdf": "scores/1220.pdf?v=5",
+  "thumb": "scores/thumb/1220.jpg?v=5"
  },
  {
   "no": 1221,
   "m": "M221",
   "mock": true,
-  "stars": 2.0,
+  "stars": 0.0,
   "title": "플랫 셋 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -11331,8 +11252,8 @@
    7,
    6
   ],
-  "focus": "C4~E♭6 · 변박 5회 · 역취 12%",
-  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 12% · 모르덴트·트릴 14곳",
+  "focus": "C4~E♭6 · 변박 5회 · 역취 15%",
+  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 15% · 모르덴트·트릴 14곳",
   "tags": [
    "9/8/2/4/6/8/4/4/6/8/4/4",
    "복합 출제",
@@ -11344,18 +11265,16 @@
    60,
    87
   ],
-  "raw": 3.153,
-  "image": "scores/1221.png?v=4",
-  "pdf": "scores/1221.pdf?v=4",
-  "thumb": "scores/thumb/1221.jpg?v=4",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.183,
+  "image": "scores/1221.png?v=5",
+  "pdf": "scores/1221.pdf?v=5",
+  "thumb": "scores/thumb/1221.jpg?v=5"
  },
  {
   "no": 1222,
   "m": "M222",
   "mock": true,
-  "stars": 1.5,
+  "stars": 0.0,
   "title": "E♭ 엇박",
   "level": "모의고사",
   "key": "E♭",
@@ -11381,7 +11300,7 @@
    8
   ],
   "focus": "C4~E♭6 · 변박 4회 · 역취 14%",
-  "evaluation": "변박 4회 · 5·6·7잇단 5마디 · 역취 14% · 모르덴트·트릴 11곳",
+  "evaluation": "변박 4회 · 5·6·7잇단 5마디 · 역취 14% · 당김·붙임 6%",
   "tags": [
    "4/4/3/4/4/4/6/8/3/4",
    "복합 출제",
@@ -11392,19 +11311,16 @@
    60,
    87
   ],
-  "raw": 2.822,
-  "image": "scores/1222.png?v=3",
-  "pdf": "scores/1222.pdf?v=3",
-  "thumb": "scores/thumb/1222.jpg?v=3",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움",
-  "eb": true
+  "raw": 2.984,
+  "image": "scores/1222.png?v=5",
+  "pdf": "scores/1222.pdf?v=5",
+  "thumb": "scores/thumb/1222.jpg?v=5"
  },
  {
   "no": 1223,
   "m": "M223",
   "mock": true,
-  "stars": 1.5,
+  "stars": 0.0,
   "title": "E♭ 셈의 시험",
   "level": "모의고사",
   "key": "E♭",
@@ -11430,8 +11346,8 @@
    8,
    8
   ],
-  "focus": "C4~E♭6 · 변박 4회 · 역취 10%",
-  "evaluation": "변박 4회 · 5·6·7잇단 2마디 · 역취 10% · 모르덴트·트릴 11곳",
+  "focus": "C4~E♭6 · 변박 4회 · 역취 11%",
+  "evaluation": "변박 4회 · 5·6·7잇단 2마디 · 역취 11% · 모르덴트·트릴 19곳",
   "tags": [
    "9/8/12/8/3/4/4/4/3/4",
    "복합 출제",
@@ -11443,18 +11359,16 @@
    60,
    87
   ],
-  "raw": 2.922,
-  "image": "scores/1223.png?v=4",
-  "pdf": "scores/1223.pdf?v=4",
-  "thumb": "scores/thumb/1223.jpg?v=4",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 3.002,
+  "image": "scores/1223.png?v=5",
+  "pdf": "scores/1223.pdf?v=5",
+  "thumb": "scores/thumb/1223.jpg?v=5"
  },
  {
   "no": 1224,
   "m": "M224",
   "mock": true,
-  "stars": 1.5,
+  "stars": 0.0,
   "title": "플랫 셋 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -11481,8 +11395,8 @@
    7,
    7
   ],
-  "focus": "C4~E♭6 · 변박 6회 · 역취 12%",
-  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 12% · 당김·붙임 8%",
+  "focus": "C4~E♭6 · 변박 6회 · 역취 17%",
+  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 17% · 당김·붙임 10%",
   "tags": [
    "2/4/3/4/4/4/6/8/4/4/6/8/3/4",
    "복합 출제",
@@ -11493,18 +11407,16 @@
    60,
    87
   ],
-  "raw": 3.037,
-  "image": "scores/1224.png?v=4",
-  "pdf": "scores/1224.pdf?v=4",
-  "thumb": "scores/thumb/1224.jpg?v=4",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 3.056,
+  "image": "scores/1224.png?v=5",
+  "pdf": "scores/1224.pdf?v=5",
+  "thumb": "scores/thumb/1224.jpg?v=5"
  },
  {
   "no": 1225,
   "m": "M225",
   "mock": true,
-  "stars": 1.5,
+  "stars": 0.0,
   "title": "3f 잇단음표",
   "level": "모의고사",
   "key": "E♭",
@@ -11529,8 +11441,8 @@
    8,
    8
   ],
-  "focus": "D4~E♭6 · 변박 4회 · 역취 11%",
-  "evaluation": "변박 4회 · 5·6·7잇단 3마디 · 역취 11% · 모르덴트·트릴 11곳",
+  "focus": "C4~E♭6 · 변박 4회 · 역취 14%",
+  "evaluation": "변박 4회 · 5·6·7잇단 3마디 · 역취 14% · 당김·붙임 8%",
   "tags": [
    "4/4/3/4/9/8/6/8/3/4",
    "복합 출제",
@@ -11539,22 +11451,19 @@
   ],
   "mod": false,
   "rng": [
-   62,
+   60,
    87
   ],
-  "raw": 2.849,
-  "image": "scores/1225.png?v=3",
-  "pdf": "scores/1225.pdf?v=3",
-  "thumb": "scores/thumb/1225.jpg?v=3",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움",
-  "eb": true
+  "raw": 3.128,
+  "image": "scores/1225.png?v=5",
+  "pdf": "scores/1225.pdf?v=5",
+  "thumb": "scores/thumb/1225.jpg?v=5"
  },
  {
   "no": 1226,
   "m": "M226",
   "mock": true,
-  "stars": 1.5,
+  "stars": 0.0,
   "title": "E♭ 엇박",
   "level": "모의고사",
   "key": "E♭",
@@ -11583,8 +11492,8 @@
    8,
    8
   ],
-  "focus": "C4~E♭6 · 변박 7회 · 역취 9%",
-  "evaluation": "변박 7회 · 5·6·7잇단 3마디 · 역취 9% · 당김·붙임 8%",
+  "focus": "C4~E♭6 · 변박 7회 · 역취 15%",
+  "evaluation": "변박 7회 · 5·6·7잇단 3마디 · 역취 15% · 당김·붙임 7%",
   "tags": [
    "3/4/6/8/3/4/2/4/6/8/4/4/2/4/3/4",
    "복합 출제",
@@ -11595,18 +11504,16 @@
    60,
    87
   ],
-  "raw": 3.049,
-  "image": "scores/1226.png?v=4",
-  "pdf": "scores/1226.pdf?v=4",
-  "thumb": "scores/thumb/1226.jpg?v=4",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 3.088,
+  "image": "scores/1226.png?v=5",
+  "pdf": "scores/1226.pdf?v=5",
+  "thumb": "scores/thumb/1226.jpg?v=5"
  },
  {
   "no": 1227,
   "m": "M227",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "E♭ 실전 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -11635,8 +11542,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 12%",
-  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 12% · 당김·붙임 9%",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 11%",
+  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 11% · 당김·붙임 6%",
   "tags": [
    "4/4/7/8/9/8/2/4/4/4/3/4",
    "복합 출제",
@@ -11648,19 +11555,16 @@
    58,
    87
   ],
-  "raw": 3.522,
-  "image": "scores/1227.png?v=3",
-  "pdf": "scores/1227.pdf?v=3",
-  "thumb": "scores/thumb/1227.jpg?v=3",
-  "starText": "★★★☆☆",
-  "diff": "중간",
-  "eb": true
+  "raw": 3.49,
+  "image": "scores/1227.png?v=5",
+  "pdf": "scores/1227.pdf?v=5",
+  "thumb": "scores/thumb/1227.jpg?v=5"
  },
  {
   "no": 1228,
   "m": "M228",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "E♭ 실전 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -11691,8 +11595,8 @@
    8,
    8
   ],
-  "focus": "C4~E♭6 · 변박 6회 · 역취 19%",
-  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 19% · 모르덴트·트릴 16곳",
+  "focus": "B♭3~E♭6 · 변박 6회 · 역취 19%",
+  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 19% · 당김·붙임 12%",
   "tags": [
    "6/8/7/8/6/8/7/8/3/4/9/8/4/4",
    "복합 출제",
@@ -11701,22 +11605,19 @@
   ],
   "mod": false,
   "rng": [
-   60,
+   58,
    87
   ],
-  "raw": 3.739,
-  "image": "scores/1228.png?v=3",
-  "pdf": "scores/1228.pdf?v=3",
-  "thumb": "scores/thumb/1228.jpg?v=3",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상",
-  "eb": true
+  "raw": 3.765,
+  "image": "scores/1228.png?v=5",
+  "pdf": "scores/1228.pdf?v=5",
+  "thumb": "scores/thumb/1228.jpg?v=5"
  },
  {
   "no": 1229,
   "m": "M229",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "플랫 셋 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -11751,8 +11652,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 8회 · 역취 16%",
-  "evaluation": "변박 8회 · 5·6·7잇단 6마디 · 역취 16% · 모르덴트·트릴 12곳",
+  "focus": "B♭3~E♭6 · 변박 8회 · 역취 20%",
+  "evaluation": "변박 8회 · 5·6·7잇단 6마디 · 역취 20% · 모르덴트·트릴 16곳",
   "tags": [
    "4/4/9/8/3/4/4/4/3/4/6/8/4/4/2/4/4/4",
    "복합 출제",
@@ -11764,18 +11665,16 @@
    58,
    87
   ],
-  "raw": 3.46,
-  "image": "scores/1229.png?v=4",
-  "pdf": "scores/1229.pdf?v=4",
-  "thumb": "scores/thumb/1229.jpg?v=4",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.464,
+  "image": "scores/1229.png?v=5",
+  "pdf": "scores/1229.pdf?v=5",
+  "thumb": "scores/thumb/1229.jpg?v=5"
  },
  {
   "no": 1230,
   "m": "M230",
   "mock": true,
-  "stars": 2.5,
+  "stars": 0.0,
   "title": "E♭ 셈의 시험",
   "level": "모의고사",
   "key": "E♭",
@@ -11804,8 +11703,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 6회 · 역취 12%",
-  "evaluation": "변박 6회 · 5·6·7잇단 5마디 · 역취 12% · 모르덴트·트릴 11곳",
+  "focus": "B♭3~E♭6 · 변박 6회 · 역취 14%",
+  "evaluation": "변박 6회 · 5·6·7잇단 5마디 · 역취 14% · 모르덴트·트릴 12곳",
   "tags": [
    "4/4/3/4/4/4/3/4/6/8/2/4/3/4",
    "복합 출제",
@@ -11816,19 +11715,16 @@
    58,
    87
   ],
-  "raw": 3.195,
-  "image": "scores/1230.png?v=3",
-  "pdf": "scores/1230.pdf?v=3",
-  "thumb": "scores/thumb/1230.jpg?v=3",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상",
-  "eb": true
+  "raw": 3.282,
+  "image": "scores/1230.png?v=5",
+  "pdf": "scores/1230.pdf?v=5",
+  "thumb": "scores/thumb/1230.jpg?v=5"
  },
  {
   "no": 1231,
   "m": "M231",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "플랫 셋 변박",
   "level": "모의고사",
   "key": "E♭",
@@ -11859,8 +11755,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 8회 · 역취 19%",
-  "evaluation": "변박 8회 · 5·6·7잇단 5마디 · 역취 19% · 당김·붙임 7%",
+  "focus": "B♭3~E♭6 · 변박 8회 · 역취 22%",
+  "evaluation": "변박 8회 · 5·6·7잇단 5마디 · 역취 22% · 당김·붙임 6%",
   "tags": [
    "9/8/4/4/5/8/6/8/3/4/9/8/6/8/9/8/4/4",
    "복합 출제",
@@ -11872,19 +11768,16 @@
    58,
    87
   ],
-  "raw": 3.643,
-  "image": "scores/1231.png?v=3",
-  "pdf": "scores/1231.pdf?v=3",
-  "thumb": "scores/thumb/1231.jpg?v=3",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상",
-  "eb": true
+  "raw": 3.711,
+  "image": "scores/1231.png?v=5",
+  "pdf": "scores/1231.pdf?v=5",
+  "thumb": "scores/thumb/1231.jpg?v=5"
  },
  {
   "no": 1232,
   "m": "M232",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "E♭ 엇박",
   "level": "모의고사",
   "key": "E♭",
@@ -11912,8 +11805,8 @@
    8,
    8
   ],
-  "focus": "B3~E♭6 · 변박 5회 · 역취 16%",
-  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 16% · 당김·붙임 8%",
+  "focus": "C4~E♭6 · 변박 5회 · 역취 18%",
+  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 18% · 당김·붙임 9%",
   "tags": [
    "7/8/4/4/9/8/3/4/2/4/4/4",
    "복합 출제",
@@ -11922,21 +11815,19 @@
   ],
   "mod": false,
   "rng": [
-   59,
+   60,
    87
   ],
-  "raw": 3.463,
-  "image": "scores/1232.png?v=4",
-  "pdf": "scores/1232.pdf?v=4",
-  "thumb": "scores/thumb/1232.jpg?v=4",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.479,
+  "image": "scores/1232.png?v=5",
+  "pdf": "scores/1232.pdf?v=5",
+  "thumb": "scores/thumb/1232.jpg?v=5"
  },
  {
   "no": 1233,
   "m": "M233",
   "mock": true,
-  "stars": 2.5,
+  "stars": 0.0,
   "title": "3f 엇박과 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -11962,8 +11853,8 @@
    8,
    6
   ],
-  "focus": "C4~E♭6 · 변박 3회 · 역취 18%",
-  "evaluation": "변박 3회 · 5·6·7잇단 1마디 · 역취 18% · 모르덴트·트릴 12곳",
+  "focus": "B♭3~E♭6 · 변박 3회 · 역취 19%",
+  "evaluation": "변박 3회 · 5·6·7잇단 1마디 · 역취 19% · 모르덴트·트릴 13곳",
   "tags": [
    "5/8/4/4/9/8/4/4",
    "복합 출제",
@@ -11972,21 +11863,19 @@
   ],
   "mod": false,
   "rng": [
-   60,
+   58,
    87
   ],
-  "raw": 3.197,
-  "image": "scores/1233.png?v=4",
-  "pdf": "scores/1233.pdf?v=4",
-  "thumb": "scores/thumb/1233.jpg?v=4",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.234,
+  "image": "scores/1233.png?v=5",
+  "pdf": "scores/1233.pdf?v=5",
+  "thumb": "scores/thumb/1233.jpg?v=5"
  },
  {
   "no": 1234,
   "m": "M234",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "플랫 셋 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -12017,7 +11906,7 @@
    8
   ],
   "focus": "B♭3~E♭6 · 변박 7회 · 역취 19%",
-  "evaluation": "변박 7회 · 5·6·7잇단 4마디 · 역취 19% · 당김·붙임 6%",
+  "evaluation": "변박 7회 · 5·6·7잇단 4마디 · 역취 19% · 모르덴트·트릴 10곳",
   "tags": [
    "4/4/6/8/4/4/6/8/4/4/6/8/5/8/3/4",
    "복합 출제",
@@ -12029,19 +11918,16 @@
    58,
    87
   ],
-  "raw": 3.31,
-  "image": "scores/1234.png?v=3",
-  "pdf": "scores/1234.pdf?v=3",
-  "thumb": "scores/thumb/1234.jpg?v=3",
-  "starText": "★★★☆☆",
-  "diff": "중간",
-  "eb": true
+  "raw": 3.266,
+  "image": "scores/1234.png?v=5",
+  "pdf": "scores/1234.pdf?v=5",
+  "thumb": "scores/thumb/1234.jpg?v=5"
  },
  {
   "no": 1235,
   "m": "M235",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "E♭의 결",
   "level": "모의고사",
   "key": "E♭",
@@ -12068,8 +11954,8 @@
    8,
    6
   ],
-  "focus": "C4~E♭6 · 변박 4회 · 역취 13%",
-  "evaluation": "변박 4회 · 5·6·7잇단 5마디 · 역취 13% · 모르덴트·트릴 13곳",
+  "focus": "C4~E♭6 · 변박 4회 · 역취 15%",
+  "evaluation": "변박 4회 · 5·6·7잇단 5마디 · 역취 15% · 당김·붙임 6%",
   "tags": [
    "3/4/9/8/7/8/6/8/4/4",
    "복합 출제",
@@ -12081,19 +11967,16 @@
    60,
    87
   ],
-  "raw": 3.41,
-  "image": "scores/1235.png?v=3",
-  "pdf": "scores/1235.pdf?v=3",
-  "thumb": "scores/thumb/1235.jpg?v=3",
-  "starText": "★★★☆☆",
-  "diff": "중간",
-  "eb": true
+  "raw": 3.365,
+  "image": "scores/1235.png?v=5",
+  "pdf": "scores/1235.pdf?v=5",
+  "thumb": "scores/thumb/1235.jpg?v=5"
  },
  {
   "no": 1236,
   "m": "M236",
   "mock": true,
-  "stars": 2.0,
+  "stars": 0.0,
   "title": "3f 잇단음표",
   "level": "모의고사",
   "key": "E♭",
@@ -12120,8 +12003,8 @@
    8,
    6
   ],
-  "focus": "B♭3~E♭6 · 변박 4회 · 역취 13%",
-  "evaluation": "변박 4회 · 5·6·7잇단 1마디 · 역취 13% · 모르덴트·트릴 13곳",
+  "focus": "B♭3~E♭6 · 변박 4회 · 역취 16%",
+  "evaluation": "변박 4회 · 5·6·7잇단 1마디 · 역취 16% · 당김·붙임 9%",
   "tags": [
    "3/4/6/8/4/4/3/4/4/4",
    "복합 출제",
@@ -12132,19 +12015,16 @@
    58,
    87
   ],
-  "raw": 2.785,
-  "image": "scores/1236.png?v=3",
-  "pdf": "scores/1236.pdf?v=3",
-  "thumb": "scores/thumb/1236.jpg?v=3",
-  "starText": "★★☆☆☆",
-  "diff": "기초",
-  "eb": true
+  "raw": 3.076,
+  "image": "scores/1236.png?v=5",
+  "pdf": "scores/1236.pdf?v=5",
+  "thumb": "scores/thumb/1236.jpg?v=5"
  },
  {
   "no": 1237,
   "m": "M237",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "E♭의 결",
   "level": "모의고사",
   "key": "E♭",
@@ -12171,8 +12051,8 @@
    8,
    6
   ],
-  "focus": "B♭3~E♭6 · 변박 4회 · 역취 20%",
-  "evaluation": "변박 4회 · 5·6·7잇단 2마디 · 역취 20% · 당김·붙임 8%",
+  "focus": "B♭3~E♭6 · 변박 4회 · 역취 22%",
+  "evaluation": "변박 4회 · 5·6·7잇단 2마디 · 역취 22% · 당김·붙임 6%",
   "tags": [
    "5/8/6/8/4/4/7/8/4/4",
    "복합 출제",
@@ -12184,19 +12064,16 @@
    58,
    87
   ],
-  "raw": 3.419,
-  "image": "scores/1237.png?v=3",
-  "pdf": "scores/1237.pdf?v=3",
-  "thumb": "scores/thumb/1237.jpg?v=3",
-  "starText": "★★★☆☆",
-  "diff": "중간",
-  "eb": true
+  "raw": 3.295,
+  "image": "scores/1237.png?v=5",
+  "pdf": "scores/1237.pdf?v=5",
+  "thumb": "scores/thumb/1237.jpg?v=5"
  },
  {
   "no": 1238,
   "m": "M238",
   "mock": true,
-  "stars": 2.5,
+  "stars": 0.0,
   "title": "E♭ 실전 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -12227,8 +12104,8 @@
    8,
    8
   ],
-  "focus": "C4~E♭6 · 변박 7회 · 역취 16%",
-  "evaluation": "변박 7회 · 5·6·7잇단 1마디 · 역취 16% · 당김·붙임 6%",
+  "focus": "B♭3~E♭6 · 변박 7회 · 역취 17%",
+  "evaluation": "변박 7회 · 5·6·7잇단 1마디 · 역취 17% · 모르덴트·트릴 16곳",
   "tags": [
    "9/8/2/4/7/8/4/4/9/8/3/4/2/4/3/4",
    "복합 출제",
@@ -12237,22 +12114,19 @@
   ],
   "mod": false,
   "rng": [
-   60,
+   58,
    87
   ],
-  "raw": 3.254,
-  "image": "scores/1238.png?v=3",
-  "pdf": "scores/1238.pdf?v=3",
-  "thumb": "scores/thumb/1238.jpg?v=3",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상",
-  "eb": true
+  "raw": 3.356,
+  "image": "scores/1238.png?v=5",
+  "pdf": "scores/1238.pdf?v=5",
+  "thumb": "scores/thumb/1238.jpg?v=5"
  },
  {
   "no": 1239,
   "m": "M239",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "플랫 셋 변박",
   "level": "모의고사",
   "key": "E♭",
@@ -12283,8 +12157,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 6회 · 역취 10%",
-  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 10% · 모르덴트·트릴 18곳",
+  "focus": "B♭3~E♭6 · 변박 6회 · 역취 18%",
+  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 18% · 당김·붙임 8%",
   "tags": [
    "6/8/3/4/7/8/9/8/5/8/9/8/3/4",
    "복합 출제",
@@ -12296,19 +12170,16 @@
    58,
    87
   ],
-  "raw": 3.762,
-  "image": "scores/1239.png?v=3",
-  "pdf": "scores/1239.pdf?v=3",
-  "thumb": "scores/thumb/1239.jpg?v=3",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상",
-  "eb": true
+  "raw": 3.691,
+  "image": "scores/1239.png?v=5",
+  "pdf": "scores/1239.pdf?v=5",
+  "thumb": "scores/thumb/1239.jpg?v=5"
  },
  {
   "no": 1240,
   "m": "M240",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "3f 엇박과 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -12343,8 +12214,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 8회 · 역취 15%",
-  "evaluation": "변박 8회 · 5·6·7잇단 4마디 · 역취 15% · 모르덴트·트릴 12곳",
+  "focus": "B♭3~E♭6 · 변박 8회 · 역취 19%",
+  "evaluation": "변박 8회 · 5·6·7잇단 4마디 · 역취 19% · 모르덴트·트릴 13곳",
   "tags": [
    "3/4/9/8/7/8/2/4/5/8/7/8/3/4/9/8/4/4",
    "복합 출제",
@@ -12356,19 +12227,16 @@
    58,
    87
   ],
-  "raw": 3.749,
-  "image": "scores/1240.png?v=3",
-  "pdf": "scores/1240.pdf?v=3",
-  "thumb": "scores/thumb/1240.jpg?v=3",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상",
-  "eb": true
+  "raw": 3.818,
+  "image": "scores/1240.png?v=5",
+  "pdf": "scores/1240.pdf?v=5",
+  "thumb": "scores/thumb/1240.jpg?v=5"
  },
  {
   "no": 1241,
   "m": "M241",
   "mock": true,
-  "stars": 2.5,
+  "stars": 0.0,
   "title": "E♭ 셈의 시험",
   "level": "모의고사",
   "key": "E♭",
@@ -12401,8 +12269,8 @@
    8,
    8
   ],
-  "focus": "C4~E♭6 · 변박 8회 · 역취 10%",
-  "evaluation": "변박 8회 · 5·6·7잇단 1마디 · 역취 10% · 당김·붙임 9%",
+  "focus": "B♭3~E♭6 · 변박 8회 · 역취 17%",
+  "evaluation": "변박 8회 · 5·6·7잇단 1마디 · 역취 17% · 모르덴트·트릴 14곳",
   "tags": [
    "3/4/5/8/2/4/6/8/9/8/5/8/2/4/6/8/4/4",
    "복합 출제",
@@ -12411,21 +12279,19 @@
   ],
   "mod": false,
   "rng": [
-   60,
+   58,
    87
   ],
-  "raw": 3.27,
-  "image": "scores/1241.png?v=4",
-  "pdf": "scores/1241.pdf?v=4",
-  "thumb": "scores/thumb/1241.jpg?v=4",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.318,
+  "image": "scores/1241.png?v=5",
+  "pdf": "scores/1241.pdf?v=5",
+  "thumb": "scores/thumb/1241.jpg?v=5"
  },
  {
   "no": 1242,
   "m": "M242",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "플랫 셋 변박",
   "level": "모의고사",
   "key": "E♭",
@@ -12457,8 +12323,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 8회 · 역취 11%",
-  "evaluation": "변박 8회 · 5·6·7잇단 2마디 · 역취 11% · 당김·붙임 8%",
+  "focus": "B♭3~E♭6 · 변박 8회 · 역취 14%",
+  "evaluation": "변박 8회 · 5·6·7잇단 2마디 · 역취 14% · 모르덴트·트릴 16곳",
   "tags": [
    "9/8/2/4/6/8/9/8/6/8/3/4/4/4/2/4/4/4",
    "복합 출제",
@@ -12470,19 +12336,16 @@
    58,
    87
   ],
-  "raw": 3.428,
-  "image": "scores/1242.png?v=3",
-  "pdf": "scores/1242.pdf?v=3",
-  "thumb": "scores/thumb/1242.jpg?v=3",
-  "starText": "★★★☆☆",
-  "diff": "중간",
-  "eb": true
+  "raw": 3.4,
+  "image": "scores/1242.png?v=5",
+  "pdf": "scores/1242.pdf?v=5",
+  "thumb": "scores/thumb/1242.jpg?v=5"
  },
  {
   "no": 1243,
   "m": "M243",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "3f 도약",
   "level": "모의고사",
   "key": "E♭",
@@ -12511,8 +12374,8 @@
    8,
    8
   ],
-  "focus": "B3~E♭6 · 변박 6회 · 역취 15%",
-  "evaluation": "변박 6회 · 5·6·7잇단 6마디 · 역취 15% · 당김·붙임 6%",
+  "focus": "B♭3~E♭6 · 변박 6회 · 역취 14%",
+  "evaluation": "변박 6회 · 5·6·7잇단 6마디 · 역취 14% · 모르덴트·트릴 10곳",
   "tags": [
    "3/4/2/4/6/8/4/4/9/8/6/8/3/4",
    "복합 출제",
@@ -12521,22 +12384,19 @@
   ],
   "mod": false,
   "rng": [
-   59,
+   58,
    87
   ],
-  "raw": 3.386,
-  "image": "scores/1243.png?v=3",
-  "pdf": "scores/1243.pdf?v=3",
-  "thumb": "scores/thumb/1243.jpg?v=3",
-  "starText": "★★★☆☆",
-  "diff": "중간",
-  "eb": true
+  "raw": 3.364,
+  "image": "scores/1243.png?v=5",
+  "pdf": "scores/1243.pdf?v=5",
+  "thumb": "scores/thumb/1243.jpg?v=5"
  },
  {
   "no": 1244,
   "m": "M244",
   "mock": true,
-  "stars": 2.5,
+  "stars": 0.0,
   "title": "3f 엇박과 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -12560,8 +12420,8 @@
    6,
    6
   ],
-  "focus": "B♭3~E♭6 · 변박 3회 · 역취 19%",
-  "evaluation": "변박 3회 · 5·6·7잇단 3마디 · 역취 19% · 당김·붙임 9%",
+  "focus": "C4~E♭6 · 변박 3회 · 역취 21%",
+  "evaluation": "변박 3회 · 5·6·7잇단 3마디 · 역취 21% · 당김·붙임 6%",
   "tags": [
    "4/4/9/8/6/8/4/4",
    "복합 출제",
@@ -12570,22 +12430,19 @@
   ],
   "mod": false,
   "rng": [
-   58,
+   60,
    87
   ],
-  "raw": 3.1,
-  "image": "scores/1244.png?v=3",
-  "pdf": "scores/1244.pdf?v=3",
-  "thumb": "scores/thumb/1244.jpg?v=3",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상",
-  "eb": true
+  "raw": 3.025,
+  "image": "scores/1244.png?v=5",
+  "pdf": "scores/1244.pdf?v=5",
+  "thumb": "scores/thumb/1244.jpg?v=5"
  },
  {
   "no": 1245,
   "m": "M245",
   "mock": true,
-  "stars": 2.5,
+  "stars": 0.0,
   "title": "3f 엇박과 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -12612,8 +12469,8 @@
    8,
    6
   ],
-  "focus": "D4~E♭6 · 변박 4회 · 역취 21%",
-  "evaluation": "변박 4회 · 5·6·7잇단 2마디 · 역취 21% · 모르덴트·트릴 9곳",
+  "focus": "B♭3~E♭6 · 변박 4회 · 역취 21%",
+  "evaluation": "변박 4회 · 5·6·7잇단 2마디 · 역취 21% · 모르덴트·트릴 11곳",
   "tags": [
    "4/4/7/8/6/8/3/4/4/4",
    "복합 출제",
@@ -12622,21 +12479,19 @@
   ],
   "mod": false,
   "rng": [
-   62,
+   58,
    87
   ],
-  "raw": 3.156,
-  "image": "scores/1245.png?v=4",
-  "pdf": "scores/1245.pdf?v=4",
-  "thumb": "scores/thumb/1245.jpg?v=4",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.263,
+  "image": "scores/1245.png?v=5",
+  "pdf": "scores/1245.pdf?v=5",
+  "thumb": "scores/thumb/1245.jpg?v=5"
  },
  {
   "no": 1246,
   "m": "M246",
   "mock": true,
-  "stars": 2.5,
+  "stars": 0.0,
   "title": "플랫 셋 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -12665,7 +12520,7 @@
    6
   ],
   "focus": "B♭3~E♭6 · 변박 4회 · 역취 15%",
-  "evaluation": "변박 4회 · 5·6·7잇단 3마디 · 역취 15% · 당김·붙임 7%",
+  "evaluation": "변박 4회 · 5·6·7잇단 3마디 · 역취 15% · 당김·붙임 8%",
   "tags": [
    "12/8/3/4/9/8/5/8/3/4",
    "복합 출제",
@@ -12677,19 +12532,16 @@
    58,
    87
   ],
-  "raw": 3.252,
-  "image": "scores/1246.png?v=3",
-  "pdf": "scores/1246.pdf?v=3",
-  "thumb": "scores/thumb/1246.jpg?v=3",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상",
-  "eb": true
+  "raw": 3.453,
+  "image": "scores/1246.png?v=5",
+  "pdf": "scores/1246.pdf?v=5",
+  "thumb": "scores/thumb/1246.jpg?v=5"
  },
  {
   "no": 1247,
   "m": "M247",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "E♭의 결",
   "level": "모의고사",
   "key": "E♭",
@@ -12718,8 +12570,8 @@
    7,
    7
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 16%",
-  "evaluation": "변박 5회 · 5·6·7잇단 2마디 · 역취 16% · 당김·붙임 9%",
+  "focus": "C4~E♭6 · 변박 5회 · 역취 17%",
+  "evaluation": "변박 5회 · 5·6·7잇단 2마디 · 역취 17% · 모르덴트·트릴 9곳",
   "tags": [
    "2/4/5/8/3/4/6/8/7/8/3/4",
    "복합 출제",
@@ -12728,21 +12580,19 @@
   ],
   "mod": false,
   "rng": [
-   58,
+   60,
    87
   ],
-  "raw": 3.389,
-  "image": "scores/1247.png?v=4",
-  "pdf": "scores/1247.pdf?v=4",
-  "thumb": "scores/thumb/1247.jpg?v=4",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.353,
+  "image": "scores/1247.png?v=5",
+  "pdf": "scores/1247.pdf?v=5",
+  "thumb": "scores/thumb/1247.jpg?v=5"
  },
  {
   "no": 1248,
   "m": "M248",
   "mock": true,
-  "stars": 2.5,
+  "stars": 0.0,
   "title": "E♭ 역취의 결",
   "level": "모의고사",
   "key": "E♭",
@@ -12770,8 +12620,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 14%",
-  "evaluation": "변박 5회 · 5·6·7잇단 2마디 · 역취 14% · 모르덴트·트릴 7곳",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 15%",
+  "evaluation": "변박 5회 · 5·6·7잇단 2마디 · 역취 15% · 당김·붙임 7%",
   "tags": [
    "6/8/7/8/2/4/4/4/6/8/4/4",
    "복합 출제",
@@ -12783,18 +12633,16 @@
    58,
    87
   ],
-  "raw": 3.069,
-  "image": "scores/1248.png?v=4",
-  "pdf": "scores/1248.pdf?v=4",
-  "thumb": "scores/thumb/1248.jpg?v=4",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.176,
+  "image": "scores/1248.png?v=5",
+  "pdf": "scores/1248.pdf?v=5",
+  "thumb": "scores/thumb/1248.jpg?v=5"
  },
  {
   "no": 1249,
   "m": "M249",
   "mock": true,
-  "stars": 2.0,
+  "stars": 0.0,
   "title": "3f 잇단음표",
   "level": "모의고사",
   "key": "E♭",
@@ -12822,8 +12670,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 9%",
-  "evaluation": "변박 5회 · 5·6·7잇단 1마디 · 역취 9% · 모르덴트·트릴 9곳",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 11%",
+  "evaluation": "변박 5회 · 5·6·7잇단 1마디 · 역취 11% · 당김·붙임 7%",
   "tags": [
    "4/4/6/8/7/8/3/4/6/8/4/4",
    "복합 출제",
@@ -12835,18 +12683,16 @@
    58,
    87
   ],
-  "raw": 2.996,
-  "image": "scores/1249.png?v=4",
-  "pdf": "scores/1249.pdf?v=4",
-  "thumb": "scores/thumb/1249.jpg?v=4",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.008,
+  "image": "scores/1249.png?v=5",
+  "pdf": "scores/1249.pdf?v=5",
+  "thumb": "scores/thumb/1249.jpg?v=5"
  },
  {
   "no": 1250,
   "m": "M250",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "3f 잇단음표",
   "level": "모의고사",
   "key": "E♭",
@@ -12876,7 +12722,7 @@
    8
   ],
   "focus": "B♭3~E♭6 · 변박 6회 · 역취 17%",
-  "evaluation": "변박 6회 · 5·6·7잇단 4마디 · 역취 17% · 당김·붙임 9%",
+  "evaluation": "변박 6회 · 5·6·7잇단 4마디 · 역취 17% · 모르덴트·트릴 8곳",
   "tags": [
    "5/8/4/4/2/4/3/4/2/4/6/8/4/4",
    "복합 출제",
@@ -12888,18 +12734,16 @@
    58,
    87
   ],
-  "raw": 3.573,
-  "image": "scores/1250.png?v=4",
-  "pdf": "scores/1250.pdf?v=4",
-  "thumb": "scores/thumb/1250.jpg?v=4",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.518,
+  "image": "scores/1250.png?v=5",
+  "pdf": "scores/1250.pdf?v=5",
+  "thumb": "scores/thumb/1250.jpg?v=5"
  },
  {
   "no": 1251,
   "m": "M251",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "3f 도약",
   "level": "모의고사",
   "key": "E♭",
@@ -12932,7 +12776,7 @@
    6
   ],
   "focus": "B♭3~E♭6 · 변박 7회 · 역취 19%",
-  "evaluation": "변박 7회 · 5·6·7잇단 3마디 · 역취 19% · 당김·붙임 6%",
+  "evaluation": "변박 7회 · 5·6·7잇단 3마디 · 역취 19% · 모르덴트·트릴 15곳",
   "tags": [
    "9/8/3/4/4/4/6/8/5/8/4/4/9/8/4/4",
    "복합 출제",
@@ -12944,18 +12788,16 @@
    58,
    87
   ],
-  "raw": 3.682,
-  "image": "scores/1251.png?v=4",
-  "pdf": "scores/1251.pdf?v=4",
-  "thumb": "scores/thumb/1251.jpg?v=4",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.641,
+  "image": "scores/1251.png?v=5",
+  "pdf": "scores/1251.pdf?v=5",
+  "thumb": "scores/thumb/1251.jpg?v=5"
  },
  {
   "no": 1252,
   "m": "M252",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "플랫 셋 변박",
   "level": "모의고사",
   "key": "E♭",
@@ -12982,8 +12824,8 @@
    7,
    7
   ],
-  "focus": "B♭3~E♭6 · 변박 4회 · 역취 16%",
-  "evaluation": "변박 4회 · 5·6·7잇단 5마디 · 역취 16% · 당김·붙임 9%",
+  "focus": "B♭3~E♭6 · 변박 4회 · 역취 17%",
+  "evaluation": "변박 4회 · 5·6·7잇단 5마디 · 역취 17% · 모르덴트·트릴 13곳",
   "tags": [
    "4/4/6/8/9/8/5/8/3/4",
    "복합 출제",
@@ -12995,19 +12837,16 @@
    58,
    87
   ],
-  "raw": 3.561,
-  "image": "scores/1252.png?v=3",
-  "pdf": "scores/1252.pdf?v=3",
-  "thumb": "scores/thumb/1252.jpg?v=3",
-  "starText": "★★★☆☆",
-  "diff": "중간",
-  "eb": true
+  "raw": 3.542,
+  "image": "scores/1252.png?v=5",
+  "pdf": "scores/1252.pdf?v=5",
+  "thumb": "scores/thumb/1252.jpg?v=5"
  },
  {
   "no": 1253,
   "m": "M253",
   "mock": true,
-  "stars": 2.5,
+  "stars": 0.0,
   "title": "3f 도약",
   "level": "모의고사",
   "key": "E♭",
@@ -13036,7 +12875,7 @@
    8
   ],
   "focus": "B♭3~E♭6 · 변박 5회 · 역취 17%",
-  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 17% · 모르덴트·트릴 10곳",
+  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 17% · 당김·붙임 6%",
   "tags": [
    "6/8/12/8/4/4/6/8/2/4/3/4",
    "복합 출제",
@@ -13047,18 +12886,16 @@
    58,
    87
   ],
-  "raw": 3.181,
-  "image": "scores/1253.png?v=4",
-  "pdf": "scores/1253.pdf?v=4",
-  "thumb": "scores/thumb/1253.jpg?v=4",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.163,
+  "image": "scores/1253.png?v=5",
+  "pdf": "scores/1253.pdf?v=5",
+  "thumb": "scores/thumb/1253.jpg?v=5"
  },
  {
   "no": 1254,
   "m": "M254",
   "mock": true,
-  "stars": 2.5,
+  "stars": 0.0,
   "title": "E♭ 엇박",
   "level": "모의고사",
   "key": "E♭",
@@ -13088,8 +12925,8 @@
    8,
    6
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 11%",
-  "evaluation": "변박 5회 · 5·6·7잇단 2마디 · 역취 11% · 당김·붙임 6%",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 12%",
+  "evaluation": "변박 5회 · 5·6·7잇단 2마디 · 역취 12% · 당김·붙임 7%",
   "tags": [
    "6/8/4/4/5/8/6/8/5/8/4/4",
    "복합 출제",
@@ -13101,19 +12938,16 @@
    58,
    87
   ],
-  "raw": 3.195,
-  "image": "scores/1254.png?v=3",
-  "pdf": "scores/1254.pdf?v=3",
-  "thumb": "scores/thumb/1254.jpg?v=3",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상",
-  "eb": true
+  "raw": 3.271,
+  "image": "scores/1254.png?v=5",
+  "pdf": "scores/1254.pdf?v=5",
+  "thumb": "scores/thumb/1254.jpg?v=5"
  },
  {
   "no": 1255,
   "m": "M255",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "플랫 셋 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -13140,8 +12974,8 @@
    7,
    7
   ],
-  "focus": "B♭3~E♭6 · 변박 4회 · 역취 21%",
-  "evaluation": "변박 4회 · 5·6·7잇단 8마디 · 역취 21% · 모르덴트·트릴 9곳",
+  "focus": "B♭3~E♭6 · 변박 4회 · 역취 18%",
+  "evaluation": "변박 4회 · 5·6·7잇단 8마디 · 역취 18% · 당김·붙임 7%",
   "tags": [
    "5/8/6/8/5/8/6/8/3/4",
    "복합 출제",
@@ -13153,19 +12987,16 @@
    58,
    87
   ],
-  "raw": 3.41,
-  "image": "scores/1255.png?v=3",
-  "pdf": "scores/1255.pdf?v=3",
-  "thumb": "scores/thumb/1255.jpg?v=3",
-  "starText": "★★★☆☆",
-  "diff": "중간",
-  "eb": true
+  "raw": 3.459,
+  "image": "scores/1255.png?v=5",
+  "pdf": "scores/1255.pdf?v=5",
+  "thumb": "scores/thumb/1255.jpg?v=5"
  },
  {
   "no": 1256,
   "m": "M256",
   "mock": true,
-  "stars": 2.5,
+  "stars": 0.0,
   "title": "E♭ 셈의 시험",
   "level": "모의고사",
   "key": "E♭",
@@ -13193,8 +13024,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 15%",
-  "evaluation": "변박 5회 · 5·6·7잇단 5마디 · 역취 15% · 당김·붙임 7%",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 13%",
+  "evaluation": "변박 5회 · 5·6·7잇단 5마디 · 역취 13% · 모르덴트·트릴 15곳",
   "tags": [
    "3/4/4/4/3/4/2/4/5/8/3/4",
    "복합 출제",
@@ -13206,19 +13037,16 @@
    58,
    87
   ],
-  "raw": 3.263,
-  "image": "scores/1256.png?v=3",
-  "pdf": "scores/1256.pdf?v=3",
-  "thumb": "scores/thumb/1256.jpg?v=3",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상",
-  "eb": true
+  "raw": 3.212,
+  "image": "scores/1256.png?v=5",
+  "pdf": "scores/1256.pdf?v=5",
+  "thumb": "scores/thumb/1256.jpg?v=5"
  },
  {
   "no": 1257,
   "m": "M257",
   "mock": true,
-  "stars": 2.5,
+  "stars": 0.0,
   "title": "E♭의 결",
   "level": "모의고사",
   "key": "E♭",
@@ -13245,8 +13073,8 @@
    7,
    7
   ],
-  "focus": "B♭3~E♭6 · 변박 4회 · 역취 13%",
-  "evaluation": "변박 4회 · 5·6·7잇단 4마디 · 역취 13% · 모르덴트·트릴 13곳",
+  "focus": "B♭3~E♭6 · 변박 4회 · 역취 16%",
+  "evaluation": "변박 4회 · 5·6·7잇단 4마디 · 역취 16% · 모르덴트·트릴 13곳",
   "tags": [
    "3/4/9/8/5/8/6/8/3/4",
    "복합 출제",
@@ -13258,18 +13086,16 @@
    58,
    87
   ],
-  "raw": 3.28,
-  "image": "scores/1257.png?v=4",
-  "pdf": "scores/1257.pdf?v=4",
-  "thumb": "scores/thumb/1257.jpg?v=4",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.214,
+  "image": "scores/1257.png?v=5",
+  "pdf": "scores/1257.pdf?v=5",
+  "thumb": "scores/thumb/1257.jpg?v=5"
  },
  {
   "no": 1258,
   "m": "M258",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "E♭ 역취의 결",
   "level": "모의고사",
   "key": "E♭",
@@ -13303,8 +13129,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 7회 · 역취 16%",
-  "evaluation": "변박 7회 · 5·6·7잇단 5마디 · 역취 16% · 당김·붙임 9%",
+  "focus": "B♭3~E♭6 · 변박 7회 · 역취 18%",
+  "evaluation": "변박 7회 · 5·6·7잇단 5마디 · 역취 18% · 모르덴트·트릴 11곳",
   "tags": [
    "3/4/2/4/3/4/2/4/4/4/6/8/2/4/4/4",
    "복합 출제",
@@ -13315,19 +13141,16 @@
    58,
    87
   ],
-  "raw": 3.531,
-  "image": "scores/1258.png?v=3",
-  "pdf": "scores/1258.pdf?v=3",
-  "thumb": "scores/thumb/1258.jpg?v=3",
-  "starText": "★★★☆☆",
-  "diff": "중간",
-  "eb": true
+  "raw": 3.439,
+  "image": "scores/1258.png?v=5",
+  "pdf": "scores/1258.pdf?v=5",
+  "thumb": "scores/thumb/1258.jpg?v=5"
  },
  {
   "no": 1259,
   "m": "M259",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "플랫 셋 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -13358,8 +13181,8 @@
    7,
    6
   ],
-  "focus": "C4~E♭6 · 변박 6회 · 역취 21%",
-  "evaluation": "변박 6회 · 5·6·7잇단 4마디 · 역취 21% · 당김·붙임 8%",
+  "focus": "B♭3~E♭6 · 변박 6회 · 역취 19%",
+  "evaluation": "변박 6회 · 5·6·7잇단 4마디 · 역취 19% · 모르덴트·트릴 8곳",
   "tags": [
    "3/4/6/8/3/4/4/4/9/8/6/8/4/4",
    "복합 출제",
@@ -13368,21 +13191,19 @@
   ],
   "mod": false,
   "rng": [
-   60,
+   58,
    87
   ],
-  "raw": 3.621,
-  "image": "scores/1259.png?v=4",
-  "pdf": "scores/1259.pdf?v=4",
-  "thumb": "scores/thumb/1259.jpg?v=4",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.473,
+  "image": "scores/1259.png?v=5",
+  "pdf": "scores/1259.pdf?v=5",
+  "thumb": "scores/thumb/1259.jpg?v=5"
  },
  {
   "no": 1260,
   "m": "M260",
   "mock": true,
-  "stars": 3.0,
+  "stars": 0.0,
   "title": "E♭ 실전 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -13413,8 +13234,8 @@
    7,
    6
   ],
-  "focus": "C4~E♭6 · 변박 6회 · 역취 23%",
-  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 23% · 당김·붙임 6%",
+  "focus": "B♭3~E♭6 · 변박 6회 · 역취 18%",
+  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 18% · 당김·붙임 7%",
   "tags": [
    "4/4/3/4/7/8/6/8/9/8/6/8/4/4",
    "복합 출제",
@@ -13423,21 +13244,19 @@
   ],
   "mod": false,
   "rng": [
-   60,
+   58,
    87
   ],
-  "raw": 3.448,
-  "image": "scores/1260.png?v=4",
-  "pdf": "scores/1260.pdf?v=4",
-  "thumb": "scores/thumb/1260.jpg?v=4",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.376,
+  "image": "scores/1260.png?v=5",
+  "pdf": "scores/1260.pdf?v=5",
+  "thumb": "scores/thumb/1260.jpg?v=5"
  },
  {
   "no": 1261,
   "m": "M261",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "플랫 셋 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -13468,8 +13287,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 7회 · 역취 16%",
-  "evaluation": "변박 7회 · 5·6·7잇단 2마디 · 역취 16% · 당김·붙임 8%",
+  "focus": "B♭3~E♭6 · 변박 7회 · 역취 17%",
+  "evaluation": "변박 7회 · 5·6·7잇단 2마디 · 역취 17% · 당김·붙임 9%",
   "tags": [
    "3/4/7/8/4/4/7/8/4/4/5/8/3/4/4/4",
    "복합 출제",
@@ -13481,18 +13300,16 @@
    58,
    87
   ],
-  "raw": 3.759,
-  "image": "scores/1261.png?v=4",
-  "pdf": "scores/1261.pdf?v=4",
-  "thumb": "scores/thumb/1261.jpg?v=4",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.719,
+  "image": "scores/1261.png?v=5",
+  "pdf": "scores/1261.pdf?v=5",
+  "thumb": "scores/thumb/1261.jpg?v=5"
  },
  {
   "no": 1262,
   "m": "M262",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "E♭의 결",
   "level": "모의고사",
   "key": "E♭",
@@ -13525,8 +13342,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 7회 · 역취 13%",
-  "evaluation": "변박 7회 · 5·6·7잇단 2마디 · 역취 13% · 모르덴트·트릴 10곳",
+  "focus": "B♭3~E♭6 · 변박 7회 · 역취 11%",
+  "evaluation": "변박 7회 · 5·6·7잇단 2마디 · 역취 11% · 모르덴트·트릴 10곳",
   "tags": [
    "6/8/7/8/12/8/6/8/3/4/2/4/3/4/4/4",
    "복합 출제",
@@ -13538,18 +13355,16 @@
    58,
    87
   ],
-  "raw": 3.411,
-  "image": "scores/1262.png?v=4",
-  "pdf": "scores/1262.pdf?v=4",
-  "thumb": "scores/thumb/1262.jpg?v=4",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.434,
+  "image": "scores/1262.png?v=5",
+  "pdf": "scores/1262.pdf?v=5",
+  "thumb": "scores/thumb/1262.jpg?v=5"
  },
  {
   "no": 1263,
   "m": "M263",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "플랫 셋 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -13580,8 +13395,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 6회 · 역취 10%",
-  "evaluation": "변박 6회 · 5·6·7잇단 6마디 · 역취 10% · 당김·붙임 7%",
+  "focus": "B♭3~E♭6 · 변박 6회 · 역취 15%",
+  "evaluation": "변박 6회 · 5·6·7잇단 6마디 · 역취 15% · 모르덴트·트릴 10곳",
   "tags": [
    "7/8/3/4/9/8/7/8/4/4/5/8/4/4",
    "복합 출제",
@@ -13593,18 +13408,16 @@
    58,
    87
   ],
-  "raw": 3.762,
-  "image": "scores/1263.png?v=4",
-  "pdf": "scores/1263.pdf?v=4",
-  "thumb": "scores/thumb/1263.jpg?v=4",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.869,
+  "image": "scores/1263.png?v=5",
+  "pdf": "scores/1263.pdf?v=5",
+  "thumb": "scores/thumb/1263.jpg?v=5"
  },
  {
   "no": 1264,
   "m": "M264",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "3f 엇박과 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -13633,8 +13446,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 4회 · 역취 12%",
-  "evaluation": "변박 4회 · 5·6·7잇단 4마디 · 역취 12% · 당김·붙임 7%",
+  "focus": "B♭3~E♭6 · 변박 4회 · 역취 13%",
+  "evaluation": "변박 4회 · 5·6·7잇단 4마디 · 역취 13% · 모르덴트·트릴 8곳",
   "tags": [
    "6/8/3/4/7/8/5/8/4/4",
    "복합 출제",
@@ -13646,19 +13459,16 @@
    58,
    87
   ],
-  "raw": 3.72,
-  "image": "scores/1264.png?v=3",
-  "pdf": "scores/1264.pdf?v=3",
-  "thumb": "scores/thumb/1264.jpg?v=3",
-  "starText": "★★★★☆",
-  "diff": "어려움",
-  "eb": true
+  "raw": 3.693,
+  "image": "scores/1264.png?v=5",
+  "pdf": "scores/1264.pdf?v=5",
+  "thumb": "scores/thumb/1264.jpg?v=5"
  },
  {
   "no": 1265,
   "m": "M265",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "플랫 셋 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -13690,8 +13500,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 7회 · 역취 15%",
-  "evaluation": "변박 7회 · 3연음 7마디 · 역취 15% · 당김·붙임 9%",
+  "focus": "B♭3~E♭6 · 변박 7회 · 역취 20%",
+  "evaluation": "변박 7회 · 3연음 7마디 · 역취 20% · 당김·붙임 11%",
   "tags": [
    "6/8/7/8/4/4/7/8/3/4/2/4/6/8/4/4",
    "복합 출제",
@@ -13703,19 +13513,16 @@
    58,
    87
   ],
-  "raw": 3.361,
-  "image": "scores/1265.png?v=3",
-  "pdf": "scores/1265.pdf?v=3",
-  "thumb": "scores/thumb/1265.jpg?v=3",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상",
-  "eb": true
+  "raw": 3.479,
+  "image": "scores/1265.png?v=5",
+  "pdf": "scores/1265.pdf?v=5",
+  "thumb": "scores/thumb/1265.jpg?v=5"
  },
  {
   "no": 1266,
   "m": "M266",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "3f 엇박과 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -13747,8 +13554,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 8회 · 역취 17%",
-  "evaluation": "변박 8회 · 5·6·7잇단 4마디 · 역취 17% · 당김·붙임 7%",
+  "focus": "B♭3~E♭6 · 변박 8회 · 역취 16%",
+  "evaluation": "변박 8회 · 5·6·7잇단 4마디 · 역취 16% · 당김·붙임 7%",
   "tags": [
    "3/4/9/8/5/8/3/4/9/8/3/4/5/8/7/8/4/4",
    "복합 출제",
@@ -13760,18 +13567,16 @@
    58,
    87
   ],
-  "raw": 3.792,
-  "image": "scores/1266.png?v=4",
-  "pdf": "scores/1266.pdf?v=4",
-  "thumb": "scores/thumb/1266.jpg?v=4",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 3.907,
+  "image": "scores/1266.png?v=5",
+  "pdf": "scores/1266.pdf?v=5",
+  "thumb": "scores/thumb/1266.jpg?v=5"
  },
  {
   "no": 1267,
   "m": "M267",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "3f 엇박과 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -13803,7 +13608,7 @@
    7
   ],
   "focus": "B♭3~E♭6 · 변박 6회 · 역취 14%",
-  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 14% · 당김·붙임 7%",
+  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 14% · 당김·붙임 10%",
   "tags": [
    "3/4/4/4/3/4/5/8/2/4/7/8/3/4",
    "복합 출제",
@@ -13815,18 +13620,16 @@
    58,
    87
   ],
-  "raw": 3.667,
-  "image": "scores/1267.png?v=4",
-  "pdf": "scores/1267.pdf?v=4",
-  "thumb": "scores/thumb/1267.jpg?v=4",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.651,
+  "image": "scores/1267.png?v=5",
+  "pdf": "scores/1267.pdf?v=5",
+  "thumb": "scores/thumb/1267.jpg?v=5"
  },
  {
   "no": 1268,
   "m": "M268",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "플랫 셋 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -13859,8 +13662,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 7회 · 역취 14%",
-  "evaluation": "변박 7회 · 5·6·7잇단 5마디 · 역취 14% · 당김·붙임 9%",
+  "focus": "B♭3~E♭6 · 변박 7회 · 역취 15%",
+  "evaluation": "변박 7회 · 5·6·7잇단 5마디 · 역취 15% · 모르덴트·트릴 16곳",
   "tags": [
    "6/8/5/8/7/8/5/8/7/8/3/4/5/8/4/4",
    "복합 출제",
@@ -13872,19 +13675,16 @@
    58,
    87
   ],
-  "raw": 3.884,
-  "image": "scores/1268.png?v=3",
-  "pdf": "scores/1268.pdf?v=3",
-  "thumb": "scores/thumb/1268.jpg?v=3",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움",
-  "eb": true
+  "raw": 3.914,
+  "image": "scores/1268.png?v=5",
+  "pdf": "scores/1268.pdf?v=5",
+  "thumb": "scores/thumb/1268.jpg?v=5"
  },
  {
   "no": 1269,
   "m": "M269",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "E♭의 흐름",
   "level": "모의고사",
   "key": "E♭",
@@ -13911,8 +13711,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 14%",
-  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 14% · 당김·붙임 7%",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 12%",
+  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 12% · 당김·붙임 8%",
   "tags": [
    "2/4/3/4/9/8/3/4/2/4/3/4",
    "복합 출제",
@@ -13924,18 +13724,16 @@
    58,
    87
   ],
-  "raw": 3.53,
-  "image": "scores/1269.png?v=4",
-  "pdf": "scores/1269.pdf?v=4",
-  "thumb": "scores/thumb/1269.jpg?v=4",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.586,
+  "image": "scores/1269.png?v=5",
+  "pdf": "scores/1269.pdf?v=5",
+  "thumb": "scores/thumb/1269.jpg?v=5"
  },
  {
   "no": 1270,
   "m": "M270",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "3f 도약",
   "level": "모의고사",
   "key": "E♭",
@@ -13963,8 +13761,8 @@
    7,
    7
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 16%",
-  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 16% · 모르덴트·트릴 12곳",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 19%",
+  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 19% · 모르덴트·트릴 12곳",
   "tags": [
    "7/8/3/4/5/8/6/8/4/4/3/4",
    "복합 출제",
@@ -13976,18 +13774,16 @@
    58,
    87
   ],
-  "raw": 3.49,
-  "image": "scores/1270.png?v=4",
-  "pdf": "scores/1270.pdf?v=4",
-  "thumb": "scores/thumb/1270.jpg?v=4",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.489,
+  "image": "scores/1270.png?v=5",
+  "pdf": "scores/1270.pdf?v=5",
+  "thumb": "scores/thumb/1270.jpg?v=5"
  },
  {
   "no": 1271,
   "m": "M271",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "3f 엇박과 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -14015,8 +13811,8 @@
    7,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 16%",
-  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 16% · 당김·붙임 10%",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 12%",
+  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 12% · 당김·붙임 6%",
   "tags": [
    "2/4/3/4/4/4/3/4/7/8/4/4",
    "복합 출제",
@@ -14028,18 +13824,16 @@
    58,
    87
   ],
-  "raw": 3.574,
-  "image": "scores/1271.png?v=4",
-  "pdf": "scores/1271.pdf?v=4",
-  "thumb": "scores/thumb/1271.jpg?v=4",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.491,
+  "image": "scores/1271.png?v=5",
+  "pdf": "scores/1271.pdf?v=5",
+  "thumb": "scores/thumb/1271.jpg?v=5"
  },
  {
   "no": 1272,
   "m": "M272",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "E♭ 엇박",
   "level": "모의고사",
   "key": "E♭",
@@ -14066,8 +13860,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 28%",
-  "evaluation": "변박 5회 · 5·6·7잇단 5마디 · 역취 28% · 당김·붙임 9%",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 23%",
+  "evaluation": "변박 5회 · 5·6·7잇단 5마디 · 역취 23% · 모르덴트·트릴 9곳",
   "tags": [
    "6/8/3/4/7/8/4/4/7/8/3/4",
    "복합 출제",
@@ -14079,18 +13873,16 @@
    58,
    87
   ],
-  "raw": 3.873,
-  "image": "scores/1272.png?v=4",
-  "pdf": "scores/1272.pdf?v=4",
-  "thumb": "scores/thumb/1272.jpg?v=4",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 3.682,
+  "image": "scores/1272.png?v=5",
+  "pdf": "scores/1272.pdf?v=5",
+  "thumb": "scores/thumb/1272.jpg?v=5"
  },
  {
   "no": 1273,
   "m": "M273",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "플랫 셋 변박",
   "level": "모의고사",
   "key": "E♭",
@@ -14124,8 +13916,8 @@
    8,
    8
   ],
-  "focus": "B3~E♭6 · 변박 8회 · 역취 15%",
-  "evaluation": "변박 8회 · 5·6·7잇단 2마디 · 역취 15% · 당김·붙임 9%",
+  "focus": "B♭3~E♭6 · 변박 8회 · 역취 14%",
+  "evaluation": "변박 8회 · 5·6·7잇단 2마디 · 역취 14% · 모르덴트·트릴 19곳",
   "tags": [
    "6/8/5/8/3/4/4/4/7/8/3/4/9/8/7/8/4/4",
    "복합 출제",
@@ -14134,21 +13926,19 @@
   ],
   "mod": false,
   "rng": [
-   59,
+   58,
    87
   ],
-  "raw": 3.822,
-  "image": "scores/1273.png?v=4",
-  "pdf": "scores/1273.pdf?v=4",
-  "thumb": "scores/thumb/1273.jpg?v=4",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 3.697,
+  "image": "scores/1273.png?v=5",
+  "pdf": "scores/1273.pdf?v=5",
+  "thumb": "scores/thumb/1273.jpg?v=5"
  },
  {
   "no": 1274,
   "m": "M274",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "3f 도약",
   "level": "모의고사",
   "key": "E♭",
@@ -14180,8 +13970,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 7회 · 역취 12%",
-  "evaluation": "변박 7회 · 5·6·7잇단 7마디 · 역취 12% · 당김·붙임 10%",
+  "focus": "B♭3~E♭6 · 변박 7회 · 역취 16%",
+  "evaluation": "변박 7회 · 5·6·7잇단 7마디 · 역취 16% · 모르덴트·트릴 6곳",
   "tags": [
    "5/8/3/4/7/8/6/8/9/8/3/4/6/8/4/4",
    "복합 출제",
@@ -14193,19 +13983,16 @@
    58,
    87
   ],
-  "raw": 3.847,
-  "image": "scores/1274.png?v=3",
-  "pdf": "scores/1274.pdf?v=3",
-  "thumb": "scores/thumb/1274.jpg?v=3",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움",
-  "eb": true
+  "raw": 3.684,
+  "image": "scores/1274.png?v=5",
+  "pdf": "scores/1274.pdf?v=5",
+  "thumb": "scores/thumb/1274.jpg?v=5"
  },
  {
   "no": 1275,
   "m": "M275",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "플랫 셋 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -14236,8 +14023,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 7회 · 역취 14%",
-  "evaluation": "변박 7회 · 5·6·7잇단 2마디 · 역취 14% · 모르덴트·트릴 16곳",
+  "focus": "B♭3~E♭6 · 변박 7회 · 역취 15%",
+  "evaluation": "변박 7회 · 5·6·7잇단 2마디 · 역취 15% · 모르덴트·트릴 16곳",
   "tags": [
    "6/8/4/4/9/8/4/4/7/8/2/4/6/8/4/4",
    "복합 출제",
@@ -14249,18 +14036,16 @@
    58,
    87
   ],
-  "raw": 3.459,
-  "image": "scores/1275.png?v=4",
-  "pdf": "scores/1275.pdf?v=4",
-  "thumb": "scores/thumb/1275.jpg?v=4",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.457,
+  "image": "scores/1275.png?v=5",
+  "pdf": "scores/1275.pdf?v=5",
+  "thumb": "scores/thumb/1275.jpg?v=5"
  },
  {
   "no": 1276,
   "m": "M276",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "E♭ 역취의 결",
   "level": "모의고사",
   "key": "E♭",
@@ -14290,8 +14075,8 @@
    8,
    6
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 26%",
-  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 26% · 당김·붙임 10%",
+  "focus": "B3~E♭6 · 변박 5회 · 역취 21%",
+  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 21% · 당김·붙임 10%",
   "tags": [
    "2/4/3/4/6/8/5/8/9/8/4/4",
    "복합 출제",
@@ -14300,22 +14085,19 @@
   ],
   "mod": false,
   "rng": [
-   58,
+   59,
    87
   ],
-  "raw": 3.715,
-  "image": "scores/1276.png?v=3",
-  "pdf": "scores/1276.pdf?v=3",
-  "thumb": "scores/thumb/1276.jpg?v=3",
-  "starText": "★★★★☆",
-  "diff": "어려움",
-  "eb": true
+  "raw": 3.823,
+  "image": "scores/1276.png?v=5",
+  "pdf": "scores/1276.pdf?v=5",
+  "thumb": "scores/thumb/1276.jpg?v=5"
  },
  {
   "no": 1277,
   "m": "M277",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "E♭ 셈의 시험",
   "level": "모의고사",
   "key": "E♭",
@@ -14346,8 +14128,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 7회 · 역취 13%",
-  "evaluation": "변박 7회 · 5·6·7잇단 2마디 · 역취 13% · 당김·붙임 10%",
+  "focus": "B♭3~E♭6 · 변박 7회 · 역취 18%",
+  "evaluation": "변박 7회 · 5·6·7잇단 2마디 · 역취 18% · 당김·붙임 6%",
   "tags": [
    "6/8/2/4/9/8/4/4/5/8/3/4/7/8/3/4",
    "복합 출제",
@@ -14359,18 +14141,16 @@
    58,
    87
   ],
-  "raw": 3.783,
-  "image": "scores/1277.png?v=4",
-  "pdf": "scores/1277.pdf?v=4",
-  "thumb": "scores/thumb/1277.jpg?v=4",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.704,
+  "image": "scores/1277.png?v=5",
+  "pdf": "scores/1277.pdf?v=5",
+  "thumb": "scores/thumb/1277.jpg?v=5"
  },
  {
   "no": 1278,
   "m": "M278",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "E♭ 셈의 시험",
   "level": "모의고사",
   "key": "E♭",
@@ -14402,8 +14182,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 8회 · 역취 17%",
-  "evaluation": "변박 8회 · 5·6·7잇단 4마디 · 역취 17% · 당김·붙임 6%",
+  "focus": "C4~E♭6 · 변박 8회 · 역취 15%",
+  "evaluation": "변박 8회 · 5·6·7잇단 4마디 · 역취 15% · 모르덴트·트릴 22곳",
   "tags": [
    "5/8/9/8/7/8/5/8/4/4/6/8/9/8/7/8/3/4",
    "복합 출제",
@@ -14412,22 +14192,19 @@
   ],
   "mod": false,
   "rng": [
-   58,
+   60,
    87
   ],
-  "raw": 3.904,
-  "image": "scores/1278.png?v=3",
-  "pdf": "scores/1278.pdf?v=3",
-  "thumb": "scores/thumb/1278.jpg?v=3",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움",
-  "eb": true
+  "raw": 3.743,
+  "image": "scores/1278.png?v=5",
+  "pdf": "scores/1278.pdf?v=5",
+  "thumb": "scores/thumb/1278.jpg?v=5"
  },
  {
   "no": 1279,
   "m": "M279",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "3f 도약",
   "level": "모의고사",
   "key": "E♭",
@@ -14456,8 +14233,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 4회 · 역취 10%",
-  "evaluation": "변박 4회 · 5·6·7잇단 4마디 · 역취 10% · 당김·붙임 8%",
+  "focus": "C4~E♭6 · 변박 4회 · 역취 17%",
+  "evaluation": "변박 4회 · 5·6·7잇단 4마디 · 역취 17% · 모르덴트·트릴 5곳",
   "tags": [
    "2/4/5/8/7/8/5/8/3/4",
    "복합 출제",
@@ -14466,21 +14243,19 @@
   ],
   "mod": false,
   "rng": [
-   58,
+   60,
    87
   ],
-  "raw": 3.833,
-  "image": "scores/1279.png?v=4",
-  "pdf": "scores/1279.pdf?v=4",
-  "thumb": "scores/thumb/1279.jpg?v=4",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 3.703,
+  "image": "scores/1279.png?v=5",
+  "pdf": "scores/1279.pdf?v=5",
+  "thumb": "scores/thumb/1279.jpg?v=5"
  },
  {
   "no": 1280,
   "m": "M280",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "3f 엇박과 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -14511,8 +14286,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 6회 · 역취 19%",
-  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 19% · 당김·붙임 11%",
+  "focus": "C4~E♭6 · 변박 6회 · 역취 18%",
+  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 18% · 당김·붙임 9%",
   "tags": [
    "7/8/3/4/6/8/7/8/6/8/5/8/3/4",
    "복합 출제",
@@ -14521,22 +14296,19 @@
   ],
   "mod": false,
   "rng": [
-   58,
+   60,
    87
   ],
-  "raw": 4.037,
-  "image": "scores/1280.png?v=3",
-  "pdf": "scores/1280.pdf?v=3",
-  "thumb": "scores/thumb/1280.jpg?v=3",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움",
-  "eb": true
+  "raw": 3.876,
+  "image": "scores/1280.png?v=5",
+  "pdf": "scores/1280.pdf?v=5",
+  "thumb": "scores/thumb/1280.jpg?v=5"
  },
  {
   "no": 1281,
   "m": "M281",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "E♭ 셈의 시험",
   "level": "모의고사",
   "key": "E♭",
@@ -14566,8 +14338,8 @@
    5,
    6
   ],
-  "focus": "B♭3~E♭6 · 변박 6회 · 역취 21%",
-  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 21% · 당김·붙임 8%",
+  "focus": "B♭3~E♭6 · 변박 6회 · 역취 23%",
+  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 23% · 모르덴트·트릴 18곳",
   "tags": [
    "5/8/4/4/2/4/6/8/7/8/12/8/3/4",
    "복합 출제",
@@ -14579,18 +14351,16 @@
    58,
    87
   ],
-  "raw": 3.68,
-  "image": "scores/1281.png?v=4",
-  "pdf": "scores/1281.pdf?v=4",
-  "thumb": "scores/thumb/1281.jpg?v=4",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.469,
+  "image": "scores/1281.png?v=5",
+  "pdf": "scores/1281.pdf?v=5",
+  "thumb": "scores/thumb/1281.jpg?v=5"
  },
  {
   "no": 1282,
   "m": "M282",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "플랫 셋 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -14619,8 +14389,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 16%",
-  "evaluation": "변박 5회 · 3연음 9마디 · 역취 16% · 당김·붙임 8%",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 18%",
+  "evaluation": "변박 5회 · 3연음 9마디 · 역취 18% · 당김·붙임 10%",
   "tags": [
    "6/8/7/8/5/8/3/4/2/4/3/4",
    "복합 출제",
@@ -14632,19 +14402,16 @@
    58,
    87
   ],
-  "raw": 3.589,
-  "image": "scores/1282.png?v=3",
-  "pdf": "scores/1282.pdf?v=3",
-  "thumb": "scores/thumb/1282.jpg?v=3",
-  "starText": "★★★★☆",
-  "diff": "어려움",
-  "eb": true
+  "raw": 3.456,
+  "image": "scores/1282.png?v=5",
+  "pdf": "scores/1282.pdf?v=5",
+  "thumb": "scores/thumb/1282.jpg?v=5"
  },
  {
   "no": 1283,
   "m": "M283",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "E♭의 흐름",
   "level": "모의고사",
   "key": "E♭",
@@ -14671,8 +14438,8 @@
    7,
    7
   ],
-  "focus": "B♭3~E♭6 · 변박 4회 · 역취 13%",
-  "evaluation": "변박 4회 · 5·6·7잇단 1마디 · 역취 13% · 당김·붙임 9%",
+  "focus": "B♭3~E♭6 · 변박 4회 · 역취 12%",
+  "evaluation": "변박 4회 · 5·6·7잇단 1마디 · 역취 12% · 모르덴트·트릴 6곳",
   "tags": [
    "5/8/7/8/4/4/7/8/3/4",
    "복합 출제",
@@ -14684,18 +14451,16 @@
    58,
    87
   ],
-  "raw": 3.377,
-  "image": "scores/1283.png?v=4",
-  "pdf": "scores/1283.pdf?v=4",
-  "thumb": "scores/thumb/1283.jpg?v=4",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.419,
+  "image": "scores/1283.png?v=5",
+  "pdf": "scores/1283.pdf?v=5",
+  "thumb": "scores/thumb/1283.jpg?v=5"
  },
  {
   "no": 1284,
   "m": "M284",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "E♭의 흐름",
   "level": "모의고사",
   "key": "E♭",
@@ -14723,8 +14488,8 @@
    8,
    6
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 25%",
-  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 25% · 모르덴트·트릴 5곳",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 22%",
+  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 22% · 당김·붙임 7%",
   "tags": [
    "2/4/7/8/3/4/5/8/3/4/4/4",
    "복합 출제",
@@ -14736,18 +14501,16 @@
    58,
    87
   ],
-  "raw": 3.693,
-  "image": "scores/1284.png?v=4",
-  "pdf": "scores/1284.pdf?v=4",
-  "thumb": "scores/thumb/1284.jpg?v=4",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.767,
+  "image": "scores/1284.png?v=5",
+  "pdf": "scores/1284.pdf?v=5",
+  "thumb": "scores/thumb/1284.jpg?v=5"
  },
  {
   "no": 1285,
   "m": "M285",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "E♭ 엇박",
   "level": "모의고사",
   "key": "E♭",
@@ -14774,8 +14537,8 @@
    8,
    6
   ],
-  "focus": "B♭3~E♭6 · 변박 4회 · 역취 11%",
-  "evaluation": "변박 4회 · 5·6·7잇단 4마디 · 역취 11% · 당김·붙임 8%",
+  "focus": "B♭3~E♭6 · 변박 4회 · 역취 16%",
+  "evaluation": "변박 4회 · 5·6·7잇단 4마디 · 역취 16% · 당김·붙임 7%",
   "tags": [
    "3/4/6/8/3/4/5/8/4/4",
    "복합 출제",
@@ -14787,18 +14550,16 @@
    58,
    87
   ],
-  "raw": 3.44,
-  "image": "scores/1285.png?v=4",
-  "pdf": "scores/1285.pdf?v=4",
-  "thumb": "scores/thumb/1285.jpg?v=4",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.455,
+  "image": "scores/1285.png?v=5",
+  "pdf": "scores/1285.pdf?v=5",
+  "thumb": "scores/thumb/1285.jpg?v=5"
  },
  {
   "no": 1286,
   "m": "M286",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "플랫 셋 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -14831,8 +14592,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 7회 · 역취 17%",
-  "evaluation": "변박 7회 · 5·6·7잇단 3마디 · 역취 17% · 당김·붙임 8%",
+  "focus": "C4~E♭6 · 변박 7회 · 역취 19%",
+  "evaluation": "변박 7회 · 5·6·7잇단 3마디 · 역취 19% · 모르덴트·트릴 11곳",
   "tags": [
    "4/4/7/8/6/8/4/4/5/8/6/8/5/8/4/4",
    "복합 출제",
@@ -14841,22 +14602,19 @@
   ],
   "mod": false,
   "rng": [
-   58,
+   60,
    87
   ],
-  "raw": 3.861,
-  "image": "scores/1286.png?v=3",
-  "pdf": "scores/1286.pdf?v=3",
-  "thumb": "scores/thumb/1286.jpg?v=3",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움",
-  "eb": true
+  "raw": 3.6,
+  "image": "scores/1286.png?v=5",
+  "pdf": "scores/1286.pdf?v=5",
+  "thumb": "scores/thumb/1286.jpg?v=5"
  },
  {
   "no": 1287,
   "m": "M287",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "E♭ 실전 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -14885,8 +14643,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 6회 · 역취 17%",
-  "evaluation": "변박 6회 · 5·6·7잇단 6마디 · 역취 17% · 모르덴트·트릴 14곳",
+  "focus": "B♭3~E♭6 · 변박 6회 · 역취 18%",
+  "evaluation": "변박 6회 · 5·6·7잇단 6마디 · 역취 18% · 당김·붙임 9%",
   "tags": [
    "4/4/7/8/3/4/5/8/6/8/4/4/3/4",
    "복합 출제",
@@ -14898,19 +14656,16 @@
    58,
    87
   ],
-  "raw": 3.653,
-  "image": "scores/1287.png?v=3",
-  "pdf": "scores/1287.pdf?v=3",
-  "thumb": "scores/thumb/1287.jpg?v=3",
-  "starText": "★★★★☆",
-  "diff": "어려움",
-  "eb": true
+  "raw": 3.662,
+  "image": "scores/1287.png?v=5",
+  "pdf": "scores/1287.pdf?v=5",
+  "thumb": "scores/thumb/1287.jpg?v=5"
  },
  {
   "no": 1288,
   "m": "M288",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "3f 도약",
   "level": "모의고사",
   "key": "E♭",
@@ -14937,8 +14692,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 16%",
-  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 16% · 모르덴트·트릴 8곳",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 18%",
+  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 18% · 당김·붙임 9%",
   "tags": [
    "5/8/7/8/5/8/3/4/5/8/3/4",
    "복합 출제",
@@ -14951,18 +14706,15 @@
    87
   ],
   "raw": 3.789,
-  "image": "scores/1288.png?v=3",
-  "pdf": "scores/1288.pdf?v=3",
-  "thumb": "scores/thumb/1288.jpg?v=3",
-  "starText": "★★★★☆",
-  "diff": "어려움",
-  "eb": true
+  "image": "scores/1288.png?v=5",
+  "pdf": "scores/1288.pdf?v=5",
+  "thumb": "scores/thumb/1288.jpg?v=5"
  },
  {
   "no": 1289,
   "m": "M289",
   "mock": true,
-  "stars": 3.5,
+  "stars": 0.0,
   "title": "E♭의 결",
   "level": "모의고사",
   "key": "E♭",
@@ -14988,8 +14740,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 4회 · 역취 18%",
-  "evaluation": "변박 4회 · 역취 18% · 당김·붙임 7% · 모르덴트·트릴 11곳",
+  "focus": "B♭3~E♭6 · 변박 4회 · 역취 17%",
+  "evaluation": "변박 4회 · 역취 17% · 당김·붙임 8% · 모르덴트·트릴 14곳",
   "tags": [
    "2/4/5/8/9/8/2/4/3/4",
    "복합 출제",
@@ -15001,18 +14753,16 @@
    58,
    87
   ],
-  "raw": 3.169,
-  "image": "scores/1289.png?v=4",
-  "pdf": "scores/1289.pdf?v=4",
-  "thumb": "scores/thumb/1289.jpg?v=4",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.253,
+  "image": "scores/1289.png?v=5",
+  "pdf": "scores/1289.pdf?v=5",
+  "thumb": "scores/thumb/1289.jpg?v=5"
  },
  {
   "no": 1290,
   "m": "M290",
   "mock": true,
-  "stars": 4.0,
+  "stars": 0.0,
   "title": "E♭의 결",
   "level": "모의고사",
   "key": "E♭",
@@ -15043,8 +14793,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 7회 · 역취 19%",
-  "evaluation": "변박 7회 · 5·6·7잇단 1마디 · 역취 19% · 당김·붙임 9%",
+  "focus": "B♭3~E♭6 · 변박 7회 · 역취 16%",
+  "evaluation": "변박 7회 · 5·6·7잇단 1마디 · 역취 16% · 당김·붙임 12%",
   "tags": [
    "4/4/7/8/6/8/4/4/9/8/2/4/5/8/3/4",
    "복합 출제",
@@ -15056,18 +14806,16 @@
    58,
    87
   ],
-  "raw": 3.611,
-  "image": "scores/1290.png?v=4",
-  "pdf": "scores/1290.pdf?v=4",
-  "thumb": "scores/thumb/1290.jpg?v=4",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.556,
+  "image": "scores/1290.png?v=5",
+  "pdf": "scores/1290.pdf?v=5",
+  "thumb": "scores/thumb/1290.jpg?v=5"
  },
  {
   "no": 1291,
   "m": "M291",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "E♭의 결",
   "level": "모의고사",
   "key": "E♭",
@@ -15095,8 +14843,8 @@
    8,
    6
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 17%",
-  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 17% · 당김·붙임 10%",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 15%",
+  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 15% · 당김·붙임 9%",
   "tags": [
    "4/4/9/8/4/4/5/8/7/8/4/4",
    "복합 출제",
@@ -15108,19 +14856,16 @@
    58,
    87
   ],
-  "raw": 3.761,
-  "image": "scores/1291.png?v=3",
-  "pdf": "scores/1291.pdf?v=3",
-  "thumb": "scores/thumb/1291.jpg?v=3",
-  "starText": "★★★★★",
-  "diff": "최상급",
-  "eb": true
+  "raw": 3.588,
+  "image": "scores/1291.png?v=5",
+  "pdf": "scores/1291.pdf?v=5",
+  "thumb": "scores/thumb/1291.jpg?v=5"
  },
  {
   "no": 1292,
   "m": "M292",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "3f 엇박과 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -15149,8 +14894,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 14%",
-  "evaluation": "변박 5회 · 5·6·7잇단 5마디 · 역취 14% · 당김·붙임 7%",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 13%",
+  "evaluation": "변박 5회 · 5·6·7잇단 5마디 · 역취 13% · 모르덴트·트릴 16곳",
   "tags": [
    "3/4/9/8/5/8/9/8/6/8/3/4",
    "복합 출제",
@@ -15162,19 +14907,16 @@
    58,
    87
   ],
-  "raw": 3.805,
-  "image": "scores/1292.png?v=3",
-  "pdf": "scores/1292.pdf?v=3",
-  "thumb": "scores/thumb/1292.jpg?v=3",
-  "starText": "★★★★★",
-  "diff": "최상급",
-  "eb": true
+  "raw": 3.703,
+  "image": "scores/1292.png?v=5",
+  "pdf": "scores/1292.pdf?v=5",
+  "thumb": "scores/thumb/1292.jpg?v=5"
  },
  {
   "no": 1293,
   "m": "M293",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "플랫 셋 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -15206,8 +14948,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 6회 · 역취 26%",
-  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 26% · 당김·붙임 8%",
+  "focus": "B♭3~E♭6 · 변박 6회 · 역취 24%",
+  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 24% · 모르덴트·트릴 14곳",
   "tags": [
    "2/4/5/8/7/8/4/4/7/8/9/8/4/4",
    "복합 출제",
@@ -15219,18 +14961,16 @@
    58,
    87
   ],
-  "raw": 4.03,
-  "image": "scores/1293.png?v=4",
-  "pdf": "scores/1293.pdf?v=4",
-  "thumb": "scores/thumb/1293.jpg?v=4",
-  "starText": "★★★★★",
-  "diff": "최상급"
+  "raw": 3.827,
+  "image": "scores/1293.png?v=5",
+  "pdf": "scores/1293.pdf?v=5",
+  "thumb": "scores/thumb/1293.jpg?v=5"
  },
  {
   "no": 1294,
   "m": "M294",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "E♭ 엇박",
   "level": "모의고사",
   "key": "E♭",
@@ -15262,8 +15002,8 @@
    8,
    8
   ],
-  "focus": "C4~E♭6 · 변박 6회 · 역취 18%",
-  "evaluation": "변박 6회 · 5·6·7잇단 1마디 · 역취 18% · 당김·붙임 6%",
+  "focus": "B♭3~E♭6 · 변박 6회 · 역취 19%",
+  "evaluation": "변박 6회 · 5·6·7잇단 1마디 · 역취 19% · 당김·붙임 6%",
   "tags": [
    "2/4/4/4/5/8/7/8/2/4/7/8/4/4",
    "복합 출제",
@@ -15272,21 +15012,19 @@
   ],
   "mod": false,
   "rng": [
-   60,
+   58,
    87
   ],
-  "raw": 3.667,
-  "image": "scores/1294.png?v=4",
-  "pdf": "scores/1294.pdf?v=4",
-  "thumb": "scores/thumb/1294.jpg?v=4",
-  "starText": "★★★★★",
-  "diff": "최상급"
+  "raw": 3.68,
+  "image": "scores/1294.png?v=5",
+  "pdf": "scores/1294.pdf?v=5",
+  "thumb": "scores/thumb/1294.jpg?v=5"
  },
  {
   "no": 1295,
   "m": "M295",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "3f 도약",
   "level": "모의고사",
   "key": "E♭",
@@ -15318,8 +15056,8 @@
    7,
    7
   ],
-  "focus": "B♭3~E♭6 · 변박 7회 · 역취 14%",
-  "evaluation": "변박 7회 · 5·6·7잇단 2마디 · 역취 14% · 당김·붙임 7%",
+  "focus": "B♭3~E♭6 · 변박 7회 · 역취 17%",
+  "evaluation": "변박 7회 · 5·6·7잇단 2마디 · 역취 17% · 당김·붙임 7%",
   "tags": [
    "7/8/5/8/6/8/5/8/6/8/7/8/5/8/4/4",
    "복합 출제",
@@ -15331,19 +15069,16 @@
    58,
    87
   ],
-  "raw": 3.79,
-  "image": "scores/1295.png?v=3",
-  "pdf": "scores/1295.pdf?v=3",
-  "thumb": "scores/thumb/1295.jpg?v=3",
-  "starText": "★★★★★",
-  "diff": "최상급",
-  "eb": true
+  "raw": 3.844,
+  "image": "scores/1295.png?v=5",
+  "pdf": "scores/1295.pdf?v=5",
+  "thumb": "scores/thumb/1295.jpg?v=5"
  },
  {
   "no": 1296,
   "m": "M296",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "E♭ 실전 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -15371,7 +15106,7 @@
    8
   ],
   "focus": "B♭3~E♭6 · 변박 4회 · 역취 16%",
-  "evaluation": "변박 4회 · 5·6·7잇단 1마디 · 역취 16% · 당김·붙임 11%",
+  "evaluation": "변박 4회 · 5·6·7잇단 1마디 · 역취 16% · 당김·붙임 8%",
   "tags": [
    "7/8/12/8/5/8/7/8/3/4",
    "복합 출제",
@@ -15383,19 +15118,16 @@
    58,
    87
   ],
-  "raw": 3.638,
-  "image": "scores/1296.png?v=3",
-  "pdf": "scores/1296.pdf?v=3",
-  "thumb": "scores/thumb/1296.jpg?v=3",
-  "starText": "★★★★★",
-  "diff": "최상급",
-  "eb": true
+  "raw": 3.431,
+  "image": "scores/1296.png?v=5",
+  "pdf": "scores/1296.pdf?v=5",
+  "thumb": "scores/thumb/1296.jpg?v=5"
  },
  {
   "no": 1297,
   "m": "M297",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "E♭ 실전 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -15425,8 +15157,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 22%",
-  "evaluation": "변박 5회 · 5·6·7잇단 12마디 · 역취 22% · 당김·붙임 7%",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 26%",
+  "evaluation": "변박 5회 · 5·6·7잇단 12마디 · 역취 26% · 모르덴트·트릴 10곳",
   "tags": [
    "3/4/5/8/4/4/2/4/6/8/3/4",
    "복합 출제",
@@ -15438,18 +15170,16 @@
    58,
    87
   ],
-  "raw": 3.615,
-  "image": "scores/1297.png?v=4",
-  "pdf": "scores/1297.pdf?v=4",
-  "thumb": "scores/thumb/1297.jpg?v=4",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 3.557,
+  "image": "scores/1297.png?v=5",
+  "pdf": "scores/1297.pdf?v=5",
+  "thumb": "scores/thumb/1297.jpg?v=5"
  },
  {
   "no": 1298,
   "m": "M298",
   "mock": true,
-  "stars": 4.5,
+  "stars": 0.0,
   "title": "E♭ 실전 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -15476,8 +15206,8 @@
    8,
    6
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 16%",
-  "evaluation": "변박 5회 · 5·6·7잇단 1마디 · 역취 16% · 당김·붙임 9%",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 15%",
+  "evaluation": "변박 5회 · 5·6·7잇단 1마디 · 역취 15% · 당김·붙임 7%",
   "tags": [
    "4/4/7/8/9/8/6/8/3/4/4/4",
    "복합 출제",
@@ -15489,18 +15219,16 @@
    58,
    87
   ],
-  "raw": 3.355,
-  "image": "scores/1298.png?v=4",
-  "pdf": "scores/1298.pdf?v=4",
-  "thumb": "scores/thumb/1298.jpg?v=4",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 3.244,
+  "image": "scores/1298.png?v=5",
+  "pdf": "scores/1298.pdf?v=5",
+  "thumb": "scores/thumb/1298.jpg?v=5"
  },
  {
   "no": 1299,
   "m": "M299",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "E♭ 실전 모의고사",
   "level": "모의고사",
   "key": "E♭",
@@ -15533,8 +15261,8 @@
    8,
    6
   ],
-  "focus": "B3~E♭6 · 변박 7회 · 역취 15%",
-  "evaluation": "변박 7회 · 5·6·7잇단 3마디 · 역취 15% · 당김·붙임 12%",
+  "focus": "C4~E♭6 · 변박 7회 · 역취 18%",
+  "evaluation": "변박 7회 · 5·6·7잇단 3마디 · 역취 18% · 당김·붙임 7%",
   "tags": [
    "7/8/6/8/4/4/7/8/6/8/9/8/7/8/4/4",
    "복합 출제",
@@ -15543,22 +15271,19 @@
   ],
   "mod": false,
   "rng": [
-   59,
+   60,
    87
   ],
-  "raw": 4.0,
-  "image": "scores/1299.png?v=3",
-  "pdf": "scores/1299.pdf?v=3",
-  "thumb": "scores/thumb/1299.jpg?v=3",
-  "starText": "★★★★★",
-  "diff": "최상급",
-  "eb": true
+  "raw": 3.764,
+  "image": "scores/1299.png?v=5",
+  "pdf": "scores/1299.pdf?v=5",
+  "thumb": "scores/thumb/1299.jpg?v=5"
  },
  {
   "no": 1300,
   "m": "M300",
   "mock": true,
-  "stars": 5.0,
+  "stars": 0.0,
   "title": "E♭ 역취의 결",
   "level": "모의고사",
   "key": "E♭",
@@ -15591,8 +15316,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 7회 · 역취 18%",
-  "evaluation": "변박 7회 · 5·6·7잇단 5마디 · 역취 18% · 당김·붙임 13%",
+  "focus": "B♭3~E♭6 · 변박 7회 · 역취 20%",
+  "evaluation": "변박 7회 · 5·6·7잇단 5마디 · 역취 20% · 당김·붙임 7%",
   "tags": [
    "7/8/2/4/6/8/5/8/2/4/7/8/5/8/3/4",
    "복합 출제",
@@ -15604,12 +15329,9 @@
    58,
    87
   ],
-  "raw": 4.166,
-  "image": "scores/1300.png?v=3",
-  "pdf": "scores/1300.pdf?v=3",
-  "thumb": "scores/thumb/1300.jpg?v=3",
-  "starText": "★★★★★",
-  "diff": "최상급",
-  "eb": true
+  "raw": 3.933,
+  "image": "scores/1300.png?v=5",
+  "pdf": "scores/1300.pdf?v=5",
+  "thumb": "scores/thumb/1300.jpg?v=5"
  }
 ]
