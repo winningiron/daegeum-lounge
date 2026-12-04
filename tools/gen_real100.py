@@ -56,7 +56,7 @@ import extract_timeline as et
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 SCORES = os.path.join(REPO, 'scores')
 THUMBS = os.path.join(SCORES, 'thumb')
-REAL_VER = 3      # 3: 2026-12-04 16분쉼표 리듬 패턴 다양화
+REAL_VER = 4      # 3: 2026-12-04 16분쉼표 리듬 패턴 다양화 · 4: 리듬·박자·선율 다양화
 BASE_NO = 1300
 
 
