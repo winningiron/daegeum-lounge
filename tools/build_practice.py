@@ -145,11 +145,11 @@ def enrich(p, kind):
         'yoechwi': bool(hi_midi and hi_midi >= 83),     # 역취 프레이즈 B5 이상
         'cats': cats,
         'band': band_of(p['stars']),
-        # 파일 내용이 2026-12-03 팔레트 PNG로 바뀌었으니 캐시를 새로 받게 버전을 올린다
-        # 2026-12-03 난이도 사다리 개편으로 실전 100곡·M201~M208 악보를 다시 조판했다
-        'image': p['image'].split('?')[0] + '?v=4',
-        'pdf': p['pdf'].split('?')[0] + '?v=4',
-        'thumb': p['thumb'].split('?')[0] + '?v=4',
+        # 파일 내용이 바뀌면 캐시를 새로 받게 버전을 올린다
+        # v5: 2026-12-04 16분쉼표 리듬 패턴 다양화로 악보를 다시 조판했다
+        'image': p['image'].split('?')[0] + '?v=5',
+        'pdf': p['pdf'].split('?')[0] + '?v=5',
+        'thumb': p['thumb'].split('?')[0] + '?v=5',
     }
 
 
