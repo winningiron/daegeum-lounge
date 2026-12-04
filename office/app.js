@@ -27,6 +27,73 @@
   };
 
   const STORE_KEY = 'daegeumi-office-agents-v2';
+  const LINK_STORE = 'office_private_links';
+
+  /* ---------- 바로가기 목록 ---------- */
+  const PUBLIC_LINKS = [
+    {
+      id: 'daegeum', emoji: '🎼', short: '대금 초견', name: '대금 초견 라운지', tone: 'rose',
+      sub: '초견연습 460 · 실전·모의고사 250 · 실전 곡 10', tiny: '460+250곡',
+      desc: '대금 초견 악보를 보고 바로 연주하는 라운지. 조율 442Hz·메트로놈·전체화면으로 실전처럼 연습합니다.',
+      url: 'https://winningiron.github.io/daegeum-lounge/'
+    },
+    {
+      id: 'haegeum', emoji: '🎻', short: '해금 초견', name: '해금 초견 라운지', tone: 'teal',
+      sub: '초견연습 360 · 실전·모의고사 250', tiny: '360+250곡',
+      desc: '해금 초견 360곡에 실전·모의고사 250곡을 더한 라운지. 대금 라운지를 기준으로 다시 만들었습니다.',
+      url: 'https://winningiron.github.io/haegeum-lounge/'
+    },
+    {
+      id: 'sae', emoji: '📄', short: '대금 연습실', name: '승철 님 대금 연습실', tone: 'amber',
+      sub: '《대금독주곡 새》 악보 PDF', tiny: '《새》 연습',
+      desc: '악보 원본을 그대로 띄우고 플레이백·메트로놈·속도 조절로 따라가는 개인 연습 페이지입니다.',
+      url: 'https://winningiron.github.io/daegeum-lounge/sae/'
+    },
+    {
+      id: 'muse', emoji: '🎨', short: '해금 프로', name: '해금 초견 프로 (Muse)', tone: 'violet',
+      sub: '뮤즈 작업본', tiny: '뮤즈 작업본',
+      desc: '뮤즈가 만들고 검수하는 해금 초견 사보 프로젝트입니다.',
+      url: 'https://winningiron.github.io/haegeum-sightreading-pro/'
+    }
+  ];
+
+  const PRIVATE_LINKS = [
+    {
+      key: 'lounge', emoji: '🏛️', short: '경기시나위', name: '경기시나위 단원 라운지', tone: 'blue',
+      sub: '전용 키 링크 필요', tiny: '전용 링크',
+      desc: '연습일정·진행공연·식단·악단공지·연락처·아트센터 조직도를 한 화면에 모은 단원 업무용 라운지입니다.',
+      intro: '악단 라운지는 열쇠가 붙은 전용 주소로 열립니다. 대금이가 보내 준 전용 링크를 그대로 붙여넣어 주세요. 이 기기 저장소에만 남고 공개 페이지에는 올라가지 않습니다.',
+      hint: '열쇠(#k=…)까지 포함한 주소 전체를 붙여넣으면 됩니다.'
+    },
+    {
+      key: 'settok', emoji: '💬', short: '셋톡 회의', name: '셋톡 AI 회의 라운지', tone: 'green',
+      sub: '비공개 방 주소 필요', tiny: '전용 링크',
+      desc: '승철 님과 AI 6명이 10분 간격으로 회의하는 셋톡 방입니다. 작업 지시와 검수를 같은 방에서 주고받습니다.',
+      intro: '셋톡 방은 주소를 아는 사람만 들어가는 비공개 방입니다. 대금이가 보내 준 방 링크를 붙여넣어 주세요. 이 기기 저장소에만 남습니다.',
+      hint: '방 주소(https://…) 전체를 붙여넣으면 됩니다.'
+    }
+  ];
+
+  const ALL_LINKS = PUBLIC_LINKS.concat(PRIVATE_LINKS);
+
+  function isHttpUrl(u) { return /^https?:\/\/\S+$/i.test(String(u || '').trim()); }
+  function readPrivateLinks() {
+    try {
+      const raw = localStorage.getItem(LINK_STORE);
+      const o = raw ? JSON.parse(raw) : null;
+      return o && typeof o === 'object' ? o : {};
+    } catch (e) { return {}; }
+  }
+  function writePrivateLink(key, url) {
+    const o = readPrivateLinks();
+    if (url) o[key] = url; else delete o[key];
+    try { localStorage.setItem(LINK_STORE, JSON.stringify(o)); } catch (e) {}
+    return o;
+  }
+  function linkUrl(key) {
+    const v = readPrivateLinks()[key];
+    return isHttpUrl(v) ? String(v).trim() : '';
+  }
 
   /* ---------- 유틸 ---------- */
   function esc(s) {
@@ -89,7 +156,7 @@
   }
 
   /* ---------- 탭 ---------- */
-  const TABS = ['home', 'meeting', 'schedule', 'agents'];
+  const TABS = ['home', 'links', 'meeting', 'schedule', 'agents'];
   function setTab(tab, push) {
     if (!TABS.includes(tab)) tab = 'home';
     S.tab = tab;
@@ -118,9 +185,27 @@
     S.status = status;
     S.feed = feed;
     S.agents = mergeAgents((status && status.external_agents) || [], loadLocalAgents());
+    const fromHash = captureHashLinks();
     renderAll();
     const h = location.hash.replace('#', '');
     setTab(TABS.includes(h) ? h : 'home', false);
+    if (fromHash) toast('전용 링크를 이 기기에 저장했어요');
+  }
+
+  /* ---------- 전용 링크 저장·해시 처리 ---------- */
+  function captureHashLinks() {
+    const raw = location.hash.replace(/^#/, '');
+    if (!raw || raw.indexOf('=') === -1) return false;
+    let params;
+    try { params = new URLSearchParams(raw); } catch (e) { return false; }
+    let saved = 0;
+    PRIVATE_LINKS.forEach(l => {
+      const v = (params.get(l.key) || '').trim();
+      if (isHttpUrl(v)) { writePrivateLink(l.key, v); saved++; }
+    });
+    if (!saved) return false;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    return true;
   }
 
   function loadLocalAgents() {
@@ -180,11 +265,97 @@
     $('#channels-sub').textContent = channels.length ? `4개 영역 · 카드를 누르면 상세` : '';
 
     renderMeetingPreview();
+    renderDock();
+    renderLinks();
     renderChannels(channels);
     renderHomeAgents();
     renderMeeting();
     renderSchedule();
     renderAgentTab();
+  }
+
+  /* ---------- 바로가기 ---------- */
+  function renderDock() {
+    const el = $('#dock-grid');
+    if (!el) return;
+    el.innerHTML = ALL_LINKS.map(l => {
+      const tone = 'tone-' + (l.tone || 'rose');
+      if (l.key) {
+        const url = linkUrl(l.key);
+        if (url) {
+          return `<a class="dock-tile ${tone}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">
+            <span class="dock-em" aria-hidden="true">${esc(l.emoji)}</span>
+            <span class="dock-label">${esc(l.short)}</span>
+            <span class="dock-sub">전용 · 연결됨</span>
+          </a>`;
+        }
+        return `<button class="dock-tile ${tone} locked" type="button" data-link-edit="${esc(l.key)}">
+          <span class="dock-lock" aria-hidden="true">🔒</span>
+          <span class="dock-em" aria-hidden="true">${esc(l.emoji)}</span>
+          <span class="dock-label">${esc(l.short)}</span>
+          <span class="dock-sub">링크 연결</span>
+        </button>`;
+      }
+      return `<a class="dock-tile ${tone}" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">
+        <span class="dock-em" aria-hidden="true">${esc(l.emoji)}</span>
+        <span class="dock-label">${esc(l.short)}</span>
+        <span class="dock-sub">${esc(l.tiny || l.sub)}</span>
+      </a>`;
+    }).join('');
+  }
+
+  function renderLinks() {
+    const links = readPrivateLinks();
+    const pub = $('#links-public');
+    const pri = $('#links-private');
+    if (!pub || !pri) return;
+    pub.innerHTML = PUBLIC_LINKS.map(publicCardHtml).join('');
+    pri.innerHTML = PRIVATE_LINKS.map(l => {
+      const url = isHttpUrl(links[l.key]) ? String(links[l.key]).trim() : '';
+      const connected = !!url;
+      return `<article class="link-card tone-${esc(l.tone)}">
+        <div class="lc-top">
+          <span class="lc-em" aria-hidden="true">${esc(l.emoji)}</span>
+          <div>
+            <h3 class="lc-name">${esc(l.name)}</h3>
+            <p class="lc-sub">${esc(l.sub)}</p>
+          </div>
+        </div>
+        <p class="lc-desc">${esc(l.desc)}</p>
+        <div class="lc-foot">
+          <span class="lc-meta ${connected ? 'ok' : ''}">${connected ? '● 이 기기에 연결됨' : '○ 연결 안 됨'}</span>
+          ${connected
+            ? `<a class="lc-go" href="${esc(url)}" target="_blank" rel="noopener noreferrer">열기 →</a>
+               <button class="lc-edit" type="button" data-link-edit="${esc(l.key)}">수정</button>`
+            : `<button class="lc-go ghost" type="button" data-link-edit="${esc(l.key)}">링크 연결</button>`}
+        </div>
+      </article>`;
+    }).join('');
+
+    const connectedCount = PRIVATE_LINKS.filter(l => isHttpUrl(links[l.key])).length;
+    const stat = $('#links-stat');
+    if (stat) {
+      stat.innerHTML = `<span>공개 <b>${PUBLIC_LINKS.length}</b>곳</span>`
+        + `<span>전용 <b>${PRIVATE_LINKS.length}</b>곳</span>`
+        + `<span>연결됨 <b>${connectedCount}</b>/${PRIVATE_LINKS.length}</span>`;
+    }
+  }
+
+  function publicCardHtml(l) {
+    return `<article class="link-card tone-${esc(l.tone)}">
+      <div class="lc-top">
+        <span class="lc-em" aria-hidden="true">${esc(l.emoji)}</span>
+        <div>
+          <h3 class="lc-name">${esc(l.name)}</h3>
+          <p class="lc-sub">${esc(l.sub)}</p>
+        </div>
+      </div>
+      <p class="lc-desc">${esc(l.desc)}</p>
+      <div class="lc-foot">
+        <span class="lc-meta">새 탭에서 열림</span>
+        <a class="lc-go" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">열기 →</a>
+      </div>
+    </article>`;
   }
 
   /* ---------- 홈: 회의 미리보기 ---------- */
@@ -540,6 +711,50 @@
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
 
+  /* ---------- 전용 링크 연결 모달 ---------- */
+  let linkKey = null;
+  function openLinkModal(key) {
+    const l = ALL_LINKS.find(x => x.key === key);
+    if (!l) return;
+    linkKey = key;
+    const url = linkUrl(key);
+    lastFocus = document.activeElement;
+    $('#link-em').textContent = l.emoji;
+    $('#link-modal-title').textContent = l.name;
+    $('#link-intro').textContent = l.intro || '';
+    $('#link-hint').textContent = l.hint || '';
+    $('#link-input').value = url;
+    $('#link-remove').hidden = !url;
+    $('#link-modal').hidden = false;
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => { try { $('#link-input').focus(); } catch (e) {} }, 40);
+  }
+  function closeLinkModal() {
+    $('#link-modal').hidden = true;
+    document.body.style.overflow = '';
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  function saveLink(openAfter) {
+    if (!linkKey) return;
+    const raw = $('#link-input').value.trim();
+    if (!raw) { toast('주소를 넣어 주세요'); return; }
+    if (!isHttpUrl(raw)) { toast('https:// 로 시작하는 주소를 넣어 주세요'); return; }
+    writePrivateLink(linkKey, raw);
+    renderDock();
+    renderLinks();
+    closeLinkModal();
+    toast('이 기기에만 저장했어요');
+    if (openAfter) window.open(raw, '_blank', 'noopener');
+  }
+  function removeLink() {
+    if (!linkKey) return;
+    writePrivateLink(linkKey, '');
+    renderDock();
+    renderLinks();
+    closeLinkModal();
+    toast('연결을 해제했어요');
+  }
+
   /* ---------- 이벤트 ---------- */
   document.addEventListener('click', (e) => {
     const tabBtn = e.target.closest('[data-tab]');
@@ -591,6 +806,14 @@
     }
 
     if (e.target.closest('#day-filter-clear')) { S.day = null; renderSchedule(); return; }
+
+    const linkEdit = e.target.closest('[data-link-edit]');
+    if (linkEdit) { openLinkModal(linkEdit.dataset.linkEdit); return; }
+    if (e.target.closest('#link-close') || e.target.id === 'link-modal') { closeLinkModal(); return; }
+    if (e.target.closest('#link-save')) { saveLink(false); return; }
+    if (e.target.closest('#link-open')) { saveLink(true); return; }
+    if (e.target.closest('#link-remove')) { removeLink(); return; }
+
     if (e.target.closest('#modal-close') || e.target.id === 'modal') { closeModal(); return; }
 
     if (e.target.closest('#copy-spec')) { copy($('#spec-code').textContent, '규격을 복사했어요'); return; }
@@ -607,7 +830,17 @@
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !$('#modal').hidden) closeModal();
+    if (e.key !== 'Escape') return;
+    if (!$('#link-modal').hidden) closeLinkModal();
+    if (!$('#modal').hidden) closeModal();
+  });
+
+  window.addEventListener('hashchange', () => {
+    if (captureHashLinks()) {
+      renderDock();
+      renderLinks();
+      toast('전용 링크를 이 기기에 저장했어요');
+    }
   });
 
   function applyPaste() {

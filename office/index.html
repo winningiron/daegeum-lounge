@@ -15,7 +15,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192-santa.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon-santa.png">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 <div class="app">
@@ -35,6 +35,10 @@
     <button class="tab" type="button" role="tab" data-tab="home" aria-selected="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3.5l9 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.8 20v-5.6h4.4V20"/></svg>
       <span>홈</span>
+    </button>
+    <button class="tab" type="button" role="tab" data-tab="links" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.4" y="3.4" width="7.2" height="7.2" rx="2"/><rect x="13.4" y="3.4" width="7.2" height="7.2" rx="2"/><rect x="3.4" y="13.4" width="7.2" height="7.2" rx="2"/><rect x="13.4" y="13.4" width="7.2" height="7.2" rx="2"/></svg>
+      <span>바로가기</span>
     </button>
     <button class="tab" type="button" role="tab" data-tab="meeting" aria-selected="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12.4c0 3.6-3.8 6.5-8.5 6.5-1 0-2-.1-2.9-.4L4.2 20l1.3-3.4C4.3 15.3 3.5 13.9 3.5 12.4c0-3.6 3.8-6.5 8.5-6.5s8.5 2.9 8.5 6.5Z"/><path d="M8.3 11.8h.1M12 11.8h.1M15.7 11.8h.1"/></svg>
@@ -69,6 +73,13 @@
         </div>
         <p class="hero-stamp">마지막 갱신 <b id="stamp">–</b> · GitHub Pages</p>
       </div>
+      <div class="hero-dock" aria-label="바로가기">
+        <div class="dock-head">
+          <b>내 라운지 바로가기</b>
+          <button class="dock-all" type="button" data-tab="links">전체 보기 →</button>
+        </div>
+        <div class="dock-grid" id="dock-grid"></div>
+      </div>
     </section>
 
     <section class="metrics" aria-label="요약">
@@ -101,6 +112,35 @@
       <b>공개용 현황판</b>이라 연락처·주소·금액·계좌 같은 개인정보는 담지 않습니다. 작업 이름과 상태만 올립니다.
     </div>
     <p class="foot">마지막 갱신 <b id="stamp-2">–</b> · GitHub Pages</p>
+  </main>
+
+  <!-- 바로가기 -->
+  <main class="view wrap" id="view-links" hidden>
+    <section class="links-hero">
+      <span class="links-tag">🔖 한눈에 보기</span>
+      <h2>내 라운지 바로가기</h2>
+      <p>승철 님이 만든 웹·라운지 6곳입니다. 카드를 누르면 새 탭에서 열려요.</p>
+      <div class="links-stat" id="links-stat"></div>
+    </section>
+
+    <div class="sec-head">
+      <h2>공개 라운지</h2>
+      <span class="sub">누구나 열 수 있어요</span>
+    </div>
+    <section class="links-grid" id="links-public" aria-label="공개 라운지"></section>
+
+    <div class="sec-head">
+      <h2>전용 링크</h2>
+      <span class="sub">이 기기에만 저장</span>
+    </div>
+    <section class="links-grid" id="links-private" aria-label="전용 링크"></section>
+
+    <section class="link-help">
+      <b>전용 링크 연결 방법</b>
+      <p>이 페이지는 공개 주소라서 셋톡 방 주소와 악단 라운지 키를 소스에 넣지 않습니다. 대금이가 보내 준 <code>#settok=…</code>·<code>#lounge=…</code> 링크를 한 번 열면 이 기기에만 저장되고, 주소창에서는 자동으로 지워집니다.</p>
+      <p>저장한 링크는 카드의 <b>수정</b>에서 바꾸거나 <b>연결 해제</b>로 지울 수 있어요. 브라우저 저장소를 지우면 다시 연결해야 합니다.</p>
+    </section>
+    <p class="foot">공개 페이지 · 전용 주소는 기기 저장소에만 남습니다.</p>
   </main>
 
   <!-- 회의 라운지 -->
@@ -197,8 +237,33 @@
   </div>
 </div>
 
+<div class="modal" id="link-modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="link-modal-title">
+    <div class="handle" aria-hidden="true"></div>
+    <div class="head">
+      <div class="em" id="link-em">🔒</div>
+      <div>
+        <h2 id="link-modal-title">전용 링크 연결</h2>
+        <div class="badge-line"><span class="chip">이 기기에만 저장</span></div>
+      </div>
+      <button class="close" type="button" id="link-close" aria-label="닫기">✕</button>
+    </div>
+    <p class="intro" id="link-intro"></p>
+    <label class="field">
+      <span>주소</span>
+      <input id="link-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…">
+    </label>
+    <p class="hint" id="link-hint"></p>
+    <div class="btn-row">
+      <button class="btn primary" type="button" id="link-save">저장</button>
+      <button class="btn ghost" type="button" id="link-open">저장하고 열기</button>
+      <button class="btn ghost danger" type="button" id="link-remove" hidden>연결 해제</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
