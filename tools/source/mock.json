@@ -41,11 +41,9 @@
    84
   ],
   "raw": 2.407,
-  "image": "scores/1001.png?v=2",
-  "pdf": "scores/1001.pdf?v=2",
-  "thumb": "scores/thumb/1001.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
+  "image": "scores/1001.png?v=4",
+  "pdf": "scores/1001.pdf?v=4",
+  "thumb": "scores/thumb/1001.jpg?v=4"
  },
  {
   "no": 1002,
@@ -89,11 +87,9 @@
    84
   ],
   "raw": 2.428,
-  "image": "scores/1002.png?v=2",
-  "pdf": "scores/1002.pdf?v=2",
-  "thumb": "scores/thumb/1002.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
+  "image": "scores/1002.png?v=4",
+  "pdf": "scores/1002.pdf?v=4",
+  "thumb": "scores/thumb/1002.jpg?v=4"
  },
  {
   "no": 1003,
@@ -137,11 +133,9 @@
    84
   ],
   "raw": 2.429,
-  "image": "scores/1003.png?v=2",
-  "pdf": "scores/1003.pdf?v=2",
-  "thumb": "scores/thumb/1003.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
+  "image": "scores/1003.png?v=4",
+  "pdf": "scores/1003.pdf?v=4",
+  "thumb": "scores/thumb/1003.jpg?v=4"
  },
  {
   "no": 1004,
@@ -328,12 +322,10 @@
    60,
    84
   ],
-  "raw": 2.476,
-  "image": "scores/1007.png?v=2",
-  "pdf": "scores/1007.pdf?v=2",
-  "thumb": "scores/thumb/1007.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
+  "raw": 2.481,
+  "image": "scores/1007.png?v=4",
+  "pdf": "scores/1007.pdf?v=4",
+  "thumb": "scores/thumb/1007.jpg?v=4"
  },
  {
   "no": 1008,
@@ -377,7 +369,7 @@
    61,
    84
   ],
-  "raw": 2.343,
+  "raw": 2.331,
   "image": "scores/1008.png?v=2",
   "pdf": "scores/1008.pdf?v=2",
   "thumb": "scores/thumb/1008.jpg?v=2",
@@ -424,11 +416,9 @@
    84
   ],
   "raw": 2.502,
-  "image": "scores/1009.png?v=2",
-  "pdf": "scores/1009.pdf?v=2",
-  "thumb": "scores/thumb/1009.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
+  "image": "scores/1009.png?v=4",
+  "pdf": "scores/1009.pdf?v=4",
+  "thumb": "scores/thumb/1009.jpg?v=4"
  },
  {
   "no": 1010,
@@ -525,11 +515,9 @@
    82
   ],
   "raw": 2.706,
-  "image": "scores/1011.png?v=2",
-  "pdf": "scores/1011.pdf?v=2",
-  "thumb": "scores/thumb/1011.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "image": "scores/1011.png?v=4",
+  "pdf": "scores/1011.pdf?v=4",
+  "thumb": "scores/thumb/1011.jpg?v=4"
  },
  {
   "no": 1012,
@@ -658,7 +646,7 @@
    8
   ],
   "focus": "C4~C6 · 변박 4회",
-  "evaluation": "변박 4회 · 3연음 5마디 · 당김·붙임 6% · 모르덴트·트릴 15곳",
+  "evaluation": "변박 4회 · 3연음 5마디 · 모르덴트·트릴 15곳 · 5도↑ 도약 16%",
   "tags": [
    "4/4/3/4/4/4/2/4/4/4",
    "복합 출제"
@@ -668,12 +656,10 @@
    60,
    84
   ],
-  "raw": 2.315,
-  "image": "scores/1014.png?v=2",
-  "pdf": "scores/1014.pdf?v=2",
-  "thumb": "scores/thumb/1014.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
+  "raw": 2.293,
+  "image": "scores/1014.png?v=4",
+  "pdf": "scores/1014.pdf?v=4",
+  "thumb": "scores/thumb/1014.jpg?v=4"
  },
  {
   "no": 1015,
@@ -709,7 +695,7 @@
    8
   ],
   "focus": "C4~B5 · 변박 5회",
-  "evaluation": "변박 5회 · 3연음 10마디 · 당김·붙임 10% · 모르덴트·트릴 15곳",
+  "evaluation": "변박 5회 · 3연음 10마디 · 당김·붙임 9% · 모르덴트·트릴 15곳",
   "tags": [
    "4/4/3/4/4/4/3/4/4/4/3/4",
    "복합 출제"
@@ -719,12 +705,10 @@
    60,
    83
   ],
-  "raw": 2.77,
-  "image": "scores/1015.png?v=2",
-  "pdf": "scores/1015.pdf?v=2",
-  "thumb": "scores/thumb/1015.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 2.758,
+  "image": "scores/1015.png?v=4",
+  "pdf": "scores/1015.pdf?v=4",
+  "thumb": "scores/thumb/1015.jpg?v=4"
  },
  {
   "no": 1016,
@@ -811,7 +795,7 @@
    6
   ],
   "focus": "C4~C6 · 변박 5회",
-  "evaluation": "변박 5회 · 당김·붙임 9% · 모르덴트·트릴 10곳 · 5도↑ 도약 16%",
+  "evaluation": "변박 5회 · 당김·붙임 8% · 모르덴트·트릴 10곳 · 5도↑ 도약 16%",
   "tags": [
    "4/4/6/8/4/4/3/4/6/8/4/4",
    "복합 출제"
@@ -821,12 +805,10 @@
    60,
    84
   ],
-  "raw": 2.489,
-  "image": "scores/1017.png?v=2",
-  "pdf": "scores/1017.pdf?v=2",
-  "thumb": "scores/thumb/1017.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
+  "raw": 2.482,
+  "image": "scores/1017.png?v=4",
+  "pdf": "scores/1017.pdf?v=4",
+  "thumb": "scores/thumb/1017.jpg?v=4"
  },
  {
   "no": 1018,
@@ -858,7 +840,7 @@
    7
   ],
   "focus": "C4~C6 · 변박 4회",
-  "evaluation": "변박 4회 · 3연음 5마디 · 당김·붙임 7% · 모르덴트·트릴 8곳",
+  "evaluation": "변박 4회 · 3연음 5마디 · 당김·붙임 6% · 모르덴트·트릴 8곳",
   "tags": [
    "4/4/3/4/4/4/2/4/3/4",
    "복합 출제"
@@ -868,12 +850,10 @@
    60,
    84
   ],
-  "raw": 2.248,
-  "image": "scores/1018.png?v=2",
-  "pdf": "scores/1018.pdf?v=2",
-  "thumb": "scores/thumb/1018.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "아주 쉬움"
+  "raw": 2.234,
+  "image": "scores/1018.png?v=4",
+  "pdf": "scores/1018.pdf?v=4",
+  "thumb": "scores/thumb/1018.jpg?v=4"
  },
  {
   "no": 1019,
@@ -918,11 +898,9 @@
    84
   ],
   "raw": 2.713,
-  "image": "scores/1019.png?v=2",
-  "pdf": "scores/1019.pdf?v=2",
-  "thumb": "scores/thumb/1019.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "image": "scores/1019.png?v=4",
+  "pdf": "scores/1019.pdf?v=4",
+  "thumb": "scores/thumb/1019.jpg?v=4"
  },
  {
   "no": 1020,
@@ -1004,8 +982,8 @@
    8,
    8
   ],
-  "focus": "B3~E♭6 · 변박 5회 · 역취 11%",
-  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 11% · 모르덴트·트릴 7곳",
+  "focus": "B3~E♭6 · 변박 5회 · 역취 12%",
+  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 12% · 모르덴트·트릴 7곳",
   "tags": [
    "3/4/4/4/2/4/4/4/6/8/3/4",
    "복합 출제",
@@ -1016,12 +994,10 @@
    59,
    87
   ],
-  "raw": 2.969,
-  "image": "scores/1021.png?v=2",
-  "pdf": "scores/1021.pdf?v=2",
-  "thumb": "scores/thumb/1021.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 2.962,
+  "image": "scores/1021.png?v=4",
+  "pdf": "scores/1021.pdf?v=4",
+  "thumb": "scores/thumb/1021.jpg?v=4"
  },
  {
   "no": 1022,
@@ -1064,12 +1040,10 @@
    58,
    87
   ],
-  "raw": 2.842,
-  "image": "scores/1022.png?v=2",
-  "pdf": "scores/1022.pdf?v=2",
-  "thumb": "scores/thumb/1022.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 2.845,
+  "image": "scores/1022.png?v=4",
+  "pdf": "scores/1022.pdf?v=4",
+  "thumb": "scores/thumb/1022.jpg?v=4"
  },
  {
   "no": 1023,
@@ -1114,12 +1088,10 @@
    58,
    87
   ],
-  "raw": 3.23,
-  "image": "scores/1023.png?v=2",
-  "pdf": "scores/1023.pdf?v=2",
-  "thumb": "scores/thumb/1023.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.228,
+  "image": "scores/1023.png?v=4",
+  "pdf": "scores/1023.pdf?v=4",
+  "thumb": "scores/thumb/1023.jpg?v=4"
  },
  {
   "no": 1024,
@@ -1154,7 +1126,7 @@
    8
   ],
   "focus": "B♭3~E6 · 변박 5회 · 역취 7%",
-  "evaluation": "변박 5회 · 5·6·7잇단 5마디 · 역취 7% · 당김·붙임 7%",
+  "evaluation": "변박 5회 · 5·6·7잇단 5마디 · 역취 7% · 당김·붙임 8%",
   "tags": [
    "2/4/3/4/2/4/3/4/2/4/4/4",
    "복합 출제",
@@ -1165,12 +1137,10 @@
    58,
    88
   ],
-  "raw": 3.151,
-  "image": "scores/1024.png?v=2",
-  "pdf": "scores/1024.pdf?v=2",
-  "thumb": "scores/thumb/1024.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.153,
+  "image": "scores/1024.png?v=4",
+  "pdf": "scores/1024.pdf?v=4",
+  "thumb": "scores/thumb/1024.jpg?v=4"
  },
  {
   "no": 1025,
@@ -1217,12 +1187,10 @@
    58,
    87
   ],
-  "raw": 3.127,
-  "image": "scores/1025.png?v=2",
-  "pdf": "scores/1025.pdf?v=2",
-  "thumb": "scores/thumb/1025.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.131,
+  "image": "scores/1025.png?v=4",
+  "pdf": "scores/1025.pdf?v=4",
+  "thumb": "scores/thumb/1025.jpg?v=4"
  },
  {
   "no": 1026,
@@ -1269,12 +1237,10 @@
    58,
    88
   ],
-  "raw": 3.111,
-  "image": "scores/1026.png?v=2",
-  "pdf": "scores/1026.pdf?v=2",
-  "thumb": "scores/thumb/1026.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.115,
+  "image": "scores/1026.png?v=4",
+  "pdf": "scores/1026.pdf?v=4",
+  "thumb": "scores/thumb/1026.jpg?v=4"
  },
  {
   "no": 1027,
@@ -1325,12 +1291,10 @@
    60,
    87
   ],
-  "raw": 3.558,
-  "image": "scores/1027.png?v=2",
-  "pdf": "scores/1027.pdf?v=2",
-  "thumb": "scores/thumb/1027.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.562,
+  "image": "scores/1027.png?v=4",
+  "pdf": "scores/1027.pdf?v=4",
+  "thumb": "scores/thumb/1027.jpg?v=4"
  },
  {
   "no": 1028,
@@ -1476,12 +1440,10 @@
    61,
    87
   ],
-  "raw": 3.01,
-  "image": "scores/1030.png?v=2",
-  "pdf": "scores/1030.pdf?v=2",
-  "thumb": "scores/thumb/1030.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 3.002,
+  "image": "scores/1030.png?v=4",
+  "pdf": "scores/1030.pdf?v=4",
+  "thumb": "scores/thumb/1030.jpg?v=4"
  },
  {
   "no": 1031,
@@ -1581,12 +1543,10 @@
    58,
    88
   ],
-  "raw": 3.174,
-  "image": "scores/1032.png?v=2",
-  "pdf": "scores/1032.pdf?v=2",
-  "thumb": "scores/thumb/1032.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.177,
+  "image": "scores/1032.png?v=4",
+  "pdf": "scores/1032.pdf?v=4",
+  "thumb": "scores/thumb/1032.jpg?v=4"
  },
  {
   "no": 1033,
@@ -1633,12 +1593,10 @@
    58,
    87
   ],
-  "raw": 3.338,
-  "image": "scores/1033.png?v=2",
-  "pdf": "scores/1033.pdf?v=2",
-  "thumb": "scores/thumb/1033.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.331,
+  "image": "scores/1033.png?v=4",
+  "pdf": "scores/1033.pdf?v=4",
+  "thumb": "scores/thumb/1033.jpg?v=4"
  },
  {
   "no": 1034,
@@ -1673,7 +1631,7 @@
    6
   ],
   "focus": "C4~E♭6 · 변박 6회 · 역취 15%",
-  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 15% · 당김·붙임 9%",
+  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 15% · 당김·붙임 8%",
   "tags": [
    "2/4/6/8/4/4/6/8/3/4/6/8/4/4",
    "복합 출제",
@@ -1684,12 +1642,10 @@
    60,
    87
   ],
-  "raw": 2.993,
-  "image": "scores/1034.png?v=2",
-  "pdf": "scores/1034.pdf?v=2",
-  "thumb": "scores/thumb/1034.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 2.973,
+  "image": "scores/1034.png?v=4",
+  "pdf": "scores/1034.pdf?v=4",
+  "thumb": "scores/thumb/1034.jpg?v=4"
  },
  {
   "no": 1035,
@@ -1736,12 +1692,10 @@
    58,
    87
   ],
-  "raw": 3.133,
-  "image": "scores/1035.png?v=2",
-  "pdf": "scores/1035.pdf?v=2",
-  "thumb": "scores/thumb/1035.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.129,
+  "image": "scores/1035.png?v=4",
+  "pdf": "scores/1035.pdf?v=4",
+  "thumb": "scores/thumb/1035.jpg?v=4"
  },
  {
   "no": 1036,
@@ -1789,12 +1743,10 @@
    58,
    87
   ],
-  "raw": 3.064,
-  "image": "scores/1036.png?v=2",
-  "pdf": "scores/1036.pdf?v=2",
-  "thumb": "scores/thumb/1036.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.068,
+  "image": "scores/1036.png?v=4",
+  "pdf": "scores/1036.pdf?v=4",
+  "thumb": "scores/thumb/1036.jpg?v=4"
  },
  {
   "no": 1037,
@@ -1894,12 +1846,10 @@
    58,
    87
   ],
-  "raw": 2.936,
-  "image": "scores/1038.png?v=2",
-  "pdf": "scores/1038.pdf?v=2",
-  "thumb": "scores/thumb/1038.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 2.926,
+  "image": "scores/1038.png?v=4",
+  "pdf": "scores/1038.pdf?v=4",
+  "thumb": "scores/thumb/1038.jpg?v=4"
  },
  {
   "no": 1039,
@@ -1943,12 +1893,10 @@
    60,
    87
   ],
-  "raw": 2.927,
-  "image": "scores/1039.png?v=2",
-  "pdf": "scores/1039.pdf?v=2",
-  "thumb": "scores/thumb/1039.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 2.93,
+  "image": "scores/1039.png?v=4",
+  "pdf": "scores/1039.pdf?v=4",
+  "thumb": "scores/thumb/1039.jpg?v=4"
  },
  {
   "no": 1040,
@@ -2037,7 +1985,7 @@
    8
   ],
   "focus": "B♭3~E♭6 · 변박 6회 · 역취 13%",
-  "evaluation": "변박 6회 · 5·6·7잇단 4마디 · 역취 13% · 모르덴트·트릴 23곳",
+  "evaluation": "변박 6회 · 5·6·7잇단 4마디 · 역취 13% · 당김·붙임 6%",
   "tags": [
    "4/4/3/4/4/4/3/4/2/4/4/4/3/4",
    "복합 출제",
@@ -2048,12 +1996,10 @@
    58,
    87
   ],
-  "raw": 3.214,
-  "image": "scores/1041.png?v=2",
-  "pdf": "scores/1041.pdf?v=2",
-  "thumb": "scores/thumb/1041.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.218,
+  "image": "scores/1041.png?v=4",
+  "pdf": "scores/1041.pdf?v=4",
+  "thumb": "scores/thumb/1041.jpg?v=4"
  },
  {
   "no": 1042,
@@ -2097,12 +2043,10 @@
    58,
    88
   ],
-  "raw": 2.737,
-  "image": "scores/1042.png?v=2",
-  "pdf": "scores/1042.pdf?v=2",
-  "thumb": "scores/thumb/1042.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 2.739,
+  "image": "scores/1042.png?v=4",
+  "pdf": "scores/1042.pdf?v=4",
+  "thumb": "scores/thumb/1042.jpg?v=4"
  },
  {
   "no": 1043,
@@ -2200,12 +2144,10 @@
    58,
    87
   ],
-  "raw": 3.15,
-  "image": "scores/1044.png?v=2",
-  "pdf": "scores/1044.pdf?v=2",
-  "thumb": "scores/thumb/1044.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.152,
+  "image": "scores/1044.png?v=4",
+  "pdf": "scores/1044.pdf?v=4",
+  "thumb": "scores/thumb/1044.jpg?v=4"
  },
  {
   "no": 1045,
@@ -2251,12 +2193,10 @@
    58,
    87
   ],
-  "raw": 3.388,
-  "image": "scores/1045.png?v=2",
-  "pdf": "scores/1045.pdf?v=2",
-  "thumb": "scores/thumb/1045.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.403,
+  "image": "scores/1045.png?v=4",
+  "pdf": "scores/1045.pdf?v=4",
+  "thumb": "scores/thumb/1045.jpg?v=4"
  },
  {
   "no": 1046,
@@ -2303,12 +2243,10 @@
    58,
    87
   ],
-  "raw": 3.277,
-  "image": "scores/1046.png?v=2",
-  "pdf": "scores/1046.pdf?v=2",
-  "thumb": "scores/thumb/1046.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.267,
+  "image": "scores/1046.png?v=4",
+  "pdf": "scores/1046.pdf?v=4",
+  "thumb": "scores/thumb/1046.jpg?v=4"
  },
  {
   "no": 1047,
@@ -2345,7 +2283,7 @@
    6
   ],
   "focus": "B♭3~E♭6 · 변박 6회 · 역취 11%",
-  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 11% · 모르덴트·트릴 6곳",
+  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 11% · 모르덴트·트릴 8곳",
   "tags": [
    "6/8/9/8/4/4/2/4/4/4/2/4/4/4",
    "복합 출제",
@@ -2357,12 +2295,10 @@
    58,
    87
   ],
-  "raw": 3.168,
-  "image": "scores/1047.png?v=2",
-  "pdf": "scores/1047.pdf?v=2",
-  "thumb": "scores/thumb/1047.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.181,
+  "image": "scores/1047.png?v=4",
+  "pdf": "scores/1047.pdf?v=4",
+  "thumb": "scores/thumb/1047.jpg?v=4"
  },
  {
   "no": 1048,
@@ -2459,12 +2395,10 @@
    58,
    88
   ],
-  "raw": 3.269,
-  "image": "scores/1049.png?v=2",
-  "pdf": "scores/1049.pdf?v=2",
-  "thumb": "scores/thumb/1049.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.273,
+  "image": "scores/1049.png?v=4",
+  "pdf": "scores/1049.pdf?v=4",
+  "thumb": "scores/thumb/1049.jpg?v=4"
  },
  {
   "no": 1050,
@@ -2498,7 +2432,7 @@
    8
   ],
   "focus": "B♭3~E♭6 · 변박 5회 · 역취 12%",
-  "evaluation": "변박 5회 · 5·6·7잇단 1마디 · 역취 12% · 당김·붙임 11%",
+  "evaluation": "변박 5회 · 5·6·7잇단 1마디 · 역취 12% · 당김·붙임 10%",
   "tags": [
    "4/4/9/8/4/4/6/8/9/8/3/4",
    "복합 출제",
@@ -2510,12 +2444,10 @@
    58,
    87
   ],
-  "raw": 3.026,
-  "image": "scores/1050.png?v=2",
-  "pdf": "scores/1050.pdf?v=2",
-  "thumb": "scores/thumb/1050.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 3.017,
+  "image": "scores/1050.png?v=4",
+  "pdf": "scores/1050.pdf?v=4",
+  "thumb": "scores/thumb/1050.jpg?v=4"
  },
  {
   "no": 1051,
@@ -2548,7 +2480,7 @@
    8
   ],
   "focus": "C4~E♭6 · 변박 4회 · 역취 10%",
-  "evaluation": "변박 4회 · 5·6·7잇단 3마디 · 역취 10% · 당김·붙임 6%",
+  "evaluation": "변박 4회 · 5·6·7잇단 3마디 · 역취 10% · 당김·붙임 7%",
   "tags": [
    "12/8/3/4/6/8/2/4/3/4",
    "복합 출제",
@@ -2559,12 +2491,10 @@
    60,
    87
   ],
-  "raw": 2.912,
-  "image": "scores/1051.png?v=2",
-  "pdf": "scores/1051.pdf?v=2",
-  "thumb": "scores/thumb/1051.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 2.916,
+  "image": "scores/1051.png?v=4",
+  "pdf": "scores/1051.pdf?v=4",
+  "thumb": "scores/thumb/1051.jpg?v=4"
  },
  {
   "no": 1052,
@@ -2612,12 +2542,10 @@
    60,
    88
   ],
-  "raw": 3.364,
-  "image": "scores/1052.png?v=2",
-  "pdf": "scores/1052.pdf?v=2",
-  "thumb": "scores/thumb/1052.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.365,
+  "image": "scores/1052.png?v=4",
+  "pdf": "scores/1052.pdf?v=4",
+  "thumb": "scores/thumb/1052.jpg?v=4"
  },
  {
   "no": 1053,
@@ -2864,12 +2792,10 @@
    58,
    87
   ],
-  "raw": 3.227,
-  "image": "scores/1057.png?v=2",
-  "pdf": "scores/1057.pdf?v=2",
-  "thumb": "scores/thumb/1057.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.224,
+  "image": "scores/1057.png?v=4",
+  "pdf": "scores/1057.pdf?v=4",
+  "thumb": "scores/thumb/1057.jpg?v=4"
  },
  {
   "no": 1058,
@@ -2968,12 +2894,10 @@
    58,
    87
   ],
-  "raw": 3.08,
-  "image": "scores/1059.png?v=2",
-  "pdf": "scores/1059.pdf?v=2",
-  "thumb": "scores/thumb/1059.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.062,
+  "image": "scores/1059.png?v=4",
+  "pdf": "scores/1059.pdf?v=4",
+  "thumb": "scores/thumb/1059.jpg?v=4"
  },
  {
   "no": 1060,
@@ -3019,12 +2943,10 @@
    58,
    87
   ],
-  "raw": 3.193,
-  "image": "scores/1060.png?v=2",
-  "pdf": "scores/1060.pdf?v=2",
-  "thumb": "scores/thumb/1060.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.19,
+  "image": "scores/1060.png?v=4",
+  "pdf": "scores/1060.pdf?v=4",
+  "thumb": "scores/thumb/1060.jpg?v=4"
  },
  {
   "no": 1061,
@@ -3057,8 +2979,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E6 · 변박 5회 · 역취 11%",
-  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 11% · 모르덴트·트릴 9곳",
+  "focus": "B♭3~E6 · 변박 5회 · 역취 12%",
+  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 12% · 모르덴트·트릴 9곳",
   "tags": [
    "4/4/3/4/12/8/6/8/4/4/3/4",
    "복합 출제",
@@ -3069,12 +2991,10 @@
    58,
    88
   ],
-  "raw": 3.069,
-  "image": "scores/1061.png?v=2",
-  "pdf": "scores/1061.pdf?v=2",
-  "thumb": "scores/thumb/1061.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초"
+  "raw": 3.072,
+  "image": "scores/1061.png?v=4",
+  "pdf": "scores/1061.pdf?v=4",
+  "thumb": "scores/thumb/1061.jpg?v=4"
  },
  {
   "no": 1062,
@@ -3125,12 +3045,10 @@
    58,
    87
   ],
-  "raw": 3.289,
-  "image": "scores/1062.png?v=2",
-  "pdf": "scores/1062.pdf?v=2",
-  "thumb": "scores/thumb/1062.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.292,
+  "image": "scores/1062.png?v=4",
+  "pdf": "scores/1062.pdf?v=4",
+  "thumb": "scores/thumb/1062.jpg?v=4"
  },
  {
   "no": 1063,
@@ -3174,12 +3092,10 @@
    58,
    87
   ],
-  "raw": 2.822,
-  "image": "scores/1063.png?v=2",
-  "pdf": "scores/1063.pdf?v=2",
-  "thumb": "scores/thumb/1063.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 2.825,
+  "image": "scores/1063.png?v=4",
+  "pdf": "scores/1063.pdf?v=4",
+  "thumb": "scores/thumb/1063.jpg?v=4"
  },
  {
   "no": 1064,
@@ -3315,7 +3231,7 @@
    8
   ],
   "focus": "B♭3~E♭6 · 변박 6회 · 역취 15%",
-  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 15% · 당김·붙임 12%",
+  "evaluation": "변박 6회 · 5·6·7잇단 2마디 · 역취 15% · 당김·붙임 11%",
   "tags": [
    "9/8/6/8/3/4/9/8/4/4/6/8/3/4",
    "복합 출제",
@@ -3327,12 +3243,10 @@
    58,
    87
   ],
-  "raw": 3.368,
-  "image": "scores/1066.png?v=2",
-  "pdf": "scores/1066.pdf?v=2",
-  "thumb": "scores/thumb/1066.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.359,
+  "image": "scores/1066.png?v=4",
+  "pdf": "scores/1066.pdf?v=4",
+  "thumb": "scores/thumb/1066.jpg?v=4"
  },
  {
   "no": 1067,
@@ -3377,12 +3291,10 @@
    58,
    87
   ],
-  "raw": 3.325,
-  "image": "scores/1067.png?v=2",
-  "pdf": "scores/1067.pdf?v=2",
-  "thumb": "scores/thumb/1067.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.316,
+  "image": "scores/1067.png?v=4",
+  "pdf": "scores/1067.pdf?v=4",
+  "thumb": "scores/thumb/1067.jpg?v=4"
  },
  {
   "no": 1068,
@@ -3427,12 +3339,10 @@
    58,
    87
   ],
-  "raw": 2.983,
-  "image": "scores/1068.png?v=2",
-  "pdf": "scores/1068.pdf?v=2",
-  "thumb": "scores/thumb/1068.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 2.985,
+  "image": "scores/1068.png?v=4",
+  "pdf": "scores/1068.pdf?v=4",
+  "thumb": "scores/thumb/1068.jpg?v=4"
  },
  {
   "no": 1069,
@@ -3476,12 +3386,10 @@
    58,
    87
   ],
-  "raw": 2.884,
-  "image": "scores/1069.png?v=2",
-  "pdf": "scores/1069.pdf?v=2",
-  "thumb": "scores/thumb/1069.jpg?v=2",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움"
+  "raw": 2.885,
+  "image": "scores/1069.png?v=4",
+  "pdf": "scores/1069.pdf?v=4",
+  "thumb": "scores/thumb/1069.jpg?v=4"
  },
  {
   "no": 1070,
@@ -3585,12 +3493,10 @@
    58,
    89
   ],
-  "raw": 3.911,
-  "image": "scores/1071.png?v=2",
-  "pdf": "scores/1071.pdf?v=2",
-  "thumb": "scores/thumb/1071.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.91,
+  "image": "scores/1071.png?v=4",
+  "pdf": "scores/1071.pdf?v=4",
+  "thumb": "scores/thumb/1071.jpg?v=4"
  },
  {
   "no": 1072,
@@ -3634,12 +3540,10 @@
    60,
    89
   ],
-  "raw": 3.309,
-  "image": "scores/1072.png?v=2",
-  "pdf": "scores/1072.pdf?v=2",
-  "thumb": "scores/thumb/1072.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.312,
+  "image": "scores/1072.png?v=4",
+  "pdf": "scores/1072.pdf?v=4",
+  "thumb": "scores/thumb/1072.jpg?v=4"
  },
  {
   "no": 1073,
@@ -3688,12 +3592,10 @@
    60,
    89
   ],
-  "raw": 3.534,
-  "image": "scores/1073.png?v=2",
-  "pdf": "scores/1073.pdf?v=2",
-  "thumb": "scores/thumb/1073.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.532,
+  "image": "scores/1073.png?v=4",
+  "pdf": "scores/1073.pdf?v=4",
+  "thumb": "scores/thumb/1073.jpg?v=4"
  },
  {
   "no": 1074,
@@ -3741,12 +3643,10 @@
    58,
    88
   ],
-  "raw": 3.223,
-  "image": "scores/1074.png?v=2",
-  "pdf": "scores/1074.pdf?v=2",
-  "thumb": "scores/thumb/1074.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.202,
+  "image": "scores/1074.png?v=4",
+  "pdf": "scores/1074.pdf?v=4",
+  "thumb": "scores/thumb/1074.jpg?v=4"
  },
  {
   "no": 1075,
@@ -3791,12 +3691,10 @@
    58,
    87
   ],
-  "raw": 3.234,
-  "image": "scores/1075.png?v=2",
-  "pdf": "scores/1075.pdf?v=2",
-  "thumb": "scores/thumb/1075.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.236,
+  "image": "scores/1075.png?v=4",
+  "pdf": "scores/1075.pdf?v=4",
+  "thumb": "scores/thumb/1075.jpg?v=4"
  },
  {
   "no": 1076,
@@ -3848,12 +3746,10 @@
    58,
    89
   ],
-  "raw": 3.646,
-  "image": "scores/1076.png?v=2",
-  "pdf": "scores/1076.pdf?v=2",
-  "thumb": "scores/thumb/1076.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.648,
+  "image": "scores/1076.png?v=4",
+  "pdf": "scores/1076.pdf?v=4",
+  "thumb": "scores/thumb/1076.jpg?v=4"
  },
  {
   "no": 1077,
@@ -3890,8 +3786,8 @@
    8,
    8
   ],
-  "focus": "C4~E♭6 · 변박 6회 · 조바꿈 1회 · 역취 10%",
-  "evaluation": "변박 6회 · 조바꿈 1회 · 5·6·7잇단 2마디 · 역취 10%",
+  "focus": "C4~E♭6 · 변박 6회 · 조바꿈 1회 · 역취 11%",
+  "evaluation": "변박 6회 · 조바꿈 1회 · 5·6·7잇단 2마디 · 역취 11%",
   "tags": [
    "9/8/4/4/2/4/4/4/5/8/2/4/3/4",
    "복합 출제",
@@ -3904,12 +3800,10 @@
    60,
    87
   ],
-  "raw": 3.599,
-  "image": "scores/1077.png?v=2",
-  "pdf": "scores/1077.pdf?v=2",
-  "thumb": "scores/thumb/1077.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.588,
+  "image": "scores/1077.png?v=4",
+  "pdf": "scores/1077.pdf?v=4",
+  "thumb": "scores/thumb/1077.jpg?v=4"
  },
  {
   "no": 1078,
@@ -3944,8 +3838,8 @@
    8,
    8
   ],
-  "focus": "C4~E6 · 변박 6회 · 조바꿈 1회 · 역취 7%",
-  "evaluation": "변박 6회 · 조바꿈 1회 · 5·6·7잇단 5마디 · 역취 7%",
+  "focus": "C4~E6 · 변박 6회 · 조바꿈 1회 · 역취 8%",
+  "evaluation": "변박 6회 · 조바꿈 1회 · 5·6·7잇단 5마디 · 역취 8%",
   "tags": [
    "6/8/5/8/2/4/6/8/2/4/7/8/4/4",
    "복합 출제",
@@ -3958,12 +3852,10 @@
    60,
    88
   ],
-  "raw": 3.512,
-  "image": "scores/1078.png?v=2",
-  "pdf": "scores/1078.pdf?v=2",
-  "thumb": "scores/thumb/1078.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.47,
+  "image": "scores/1078.png?v=4",
+  "pdf": "scores/1078.pdf?v=4",
+  "thumb": "scores/thumb/1078.jpg?v=4"
  },
  {
   "no": 1079,
@@ -4177,11 +4069,9 @@
    87
   ],
   "raw": 3.36,
-  "image": "scores/1082.png?v=2",
-  "pdf": "scores/1082.pdf?v=2",
-  "thumb": "scores/thumb/1082.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "image": "scores/1082.png?v=4",
+  "pdf": "scores/1082.pdf?v=4",
+  "thumb": "scores/thumb/1082.jpg?v=4"
  },
  {
   "no": 1083,
@@ -4285,12 +4175,10 @@
    60,
    89
   ],
-  "raw": 3.63,
-  "image": "scores/1084.png?v=2",
-  "pdf": "scores/1084.pdf?v=2",
-  "thumb": "scores/thumb/1084.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.634,
+  "image": "scores/1084.png?v=4",
+  "pdf": "scores/1084.pdf?v=4",
+  "thumb": "scores/thumb/1084.jpg?v=4"
  },
  {
   "no": 1085,
@@ -4393,12 +4281,10 @@
    58,
    88
   ],
-  "raw": 3.512,
-  "image": "scores/1086.png?v=2",
-  "pdf": "scores/1086.pdf?v=2",
-  "thumb": "scores/thumb/1086.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.514,
+  "image": "scores/1086.png?v=4",
+  "pdf": "scores/1086.pdf?v=4",
+  "thumb": "scores/thumb/1086.jpg?v=4"
  },
  {
   "no": 1087,
@@ -4435,7 +4321,7 @@
    7
   ],
   "focus": "C4~F6 · 변박 6회 · 역취 18%",
-  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 18% · 당김·붙임 7%",
+  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 18% · 당김·붙임 6%",
   "tags": [
    "7/8/2/4/4/4/6/8/3/4/6/8/3/4",
    "복합 출제",
@@ -4447,12 +4333,10 @@
    60,
    89
   ],
-  "raw": 3.32,
-  "image": "scores/1087.png?v=2",
-  "pdf": "scores/1087.pdf?v=2",
-  "thumb": "scores/thumb/1087.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.308,
+  "image": "scores/1087.png?v=4",
+  "pdf": "scores/1087.pdf?v=4",
+  "thumb": "scores/thumb/1087.jpg?v=4"
  },
  {
   "no": 1088,
@@ -4501,12 +4385,10 @@
    58,
    89
   ],
-  "raw": 3.522,
-  "image": "scores/1088.png?v=2",
-  "pdf": "scores/1088.pdf?v=2",
-  "thumb": "scores/thumb/1088.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.503,
+  "image": "scores/1088.png?v=4",
+  "pdf": "scores/1088.pdf?v=4",
+  "thumb": "scores/thumb/1088.jpg?v=4"
  },
  {
   "no": 1089,
@@ -4554,12 +4436,10 @@
    60,
    89
   ],
-  "raw": 3.29,
-  "image": "scores/1089.png?v=2",
-  "pdf": "scores/1089.pdf?v=2",
-  "thumb": "scores/thumb/1089.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.293,
+  "image": "scores/1089.png?v=4",
+  "pdf": "scores/1089.pdf?v=4",
+  "thumb": "scores/thumb/1089.jpg?v=4"
  },
  {
   "no": 1090,
@@ -4606,11 +4486,9 @@
    89
   ],
   "raw": 3.525,
-  "image": "scores/1090.png?v=2",
-  "pdf": "scores/1090.pdf?v=2",
-  "thumb": "scores/thumb/1090.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "image": "scores/1090.png?v=4",
+  "pdf": "scores/1090.pdf?v=4",
+  "thumb": "scores/thumb/1090.jpg?v=4"
  },
  {
   "no": 1091,
@@ -4662,11 +4540,9 @@
    88
   ],
   "raw": 3.477,
-  "image": "scores/1091.png?v=2",
-  "pdf": "scores/1091.pdf?v=2",
-  "thumb": "scores/thumb/1091.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "image": "scores/1091.png?v=4",
+  "pdf": "scores/1091.pdf?v=4",
+  "thumb": "scores/thumb/1091.jpg?v=4"
  },
  {
   "no": 1092,
@@ -4705,8 +4581,8 @@
    8,
    8
   ],
-  "focus": "C4~F6 · 변박 8회 · 조바꿈 1회 · 역취 14%",
-  "evaluation": "변박 8회 · 조바꿈 1회 · 5·6·7잇단 1마디 · 역취 14%",
+  "focus": "B♭3~F6 · 변박 8회 · 조바꿈 1회 · 역취 15%",
+  "evaluation": "변박 8회 · 조바꿈 1회 · 5·6·7잇단 1마디 · 역취 15%",
   "tags": [
    "5/8/7/8/9/8/3/4/9/8/7/8/3/4/5/8/3/4",
    "복합 출제",
@@ -4716,15 +4592,13 @@
   ],
   "mod": true,
   "rng": [
-   60,
+   58,
    89
   ],
-  "raw": 3.768,
-  "image": "scores/1092.png?v=2",
-  "pdf": "scores/1092.pdf?v=2",
-  "thumb": "scores/thumb/1092.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.829,
+  "image": "scores/1092.png?v=4",
+  "pdf": "scores/1092.pdf?v=4",
+  "thumb": "scores/thumb/1092.jpg?v=4"
  },
  {
   "no": 1093,
@@ -4758,7 +4632,7 @@
    8
   ],
   "focus": "B3~E♭6 · 변박 4회 · 역취 14%",
-  "evaluation": "변박 4회 · 5·6·7잇단 6마디 · 역취 14% · 당김·붙임 9%",
+  "evaluation": "변박 4회 · 5·6·7잇단 6마디 · 역취 14% · 당김·붙임 8%",
   "tags": [
    "2/4/4/4/2/4/4/4/3/4",
    "복합 출제",
@@ -4769,12 +4643,10 @@
    59,
    87
   ],
-  "raw": 3.201,
-  "image": "scores/1093.png?v=2",
-  "pdf": "scores/1093.pdf?v=2",
-  "thumb": "scores/thumb/1093.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.175,
+  "image": "scores/1093.png?v=4",
+  "pdf": "scores/1093.pdf?v=4",
+  "thumb": "scores/thumb/1093.jpg?v=4"
  },
  {
   "no": 1094,
@@ -4874,12 +4746,10 @@
    58,
    88
   ],
-  "raw": 3.31,
-  "image": "scores/1095.png?v=2",
-  "pdf": "scores/1095.pdf?v=2",
-  "thumb": "scores/thumb/1095.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.308,
+  "image": "scores/1095.png?v=4",
+  "pdf": "scores/1095.pdf?v=4",
+  "thumb": "scores/thumb/1095.jpg?v=4"
  },
  {
   "no": 1096,
@@ -4986,12 +4856,10 @@
    58,
    89
   ],
-  "raw": 3.811,
-  "image": "scores/1097.png?v=2",
-  "pdf": "scores/1097.pdf?v=2",
-  "thumb": "scores/thumb/1097.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.809,
+  "image": "scores/1097.png?v=4",
+  "pdf": "scores/1097.pdf?v=4",
+  "thumb": "scores/thumb/1097.jpg?v=4"
  },
  {
   "no": 1098,
@@ -5092,12 +4960,10 @@
    60,
    89
   ],
-  "raw": 3.377,
-  "image": "scores/1099.png?v=2",
-  "pdf": "scores/1099.pdf?v=2",
-  "thumb": "scores/thumb/1099.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.381,
+  "image": "scores/1099.png?v=4",
+  "pdf": "scores/1099.pdf?v=4",
+  "thumb": "scores/thumb/1099.jpg?v=4"
  },
  {
   "no": 1100,
@@ -5135,8 +5001,8 @@
    8,
    8
   ],
-  "focus": "B♭3~F6 · 변박 7회 · 역취 10%",
-  "evaluation": "변박 7회 · 5·6·7잇단 3마디 · 역취 10% · 당김·붙임 6%",
+  "focus": "B♭3~F6 · 변박 7회 · 역취 9%",
+  "evaluation": "변박 7회 · 5·6·7잇단 3마디 · 역취 9% · 당김·붙임 6%",
   "tags": [
    "4/4/9/8/5/8/6/8/5/8/4/4/6/8/4/4",
    "복합 출제",
@@ -5148,12 +5014,10 @@
    58,
    89
   ],
-  "raw": 3.387,
-  "image": "scores/1100.png?v=2",
-  "pdf": "scores/1100.pdf?v=2",
-  "thumb": "scores/thumb/1100.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.385,
+  "image": "scores/1100.png?v=4",
+  "pdf": "scores/1100.pdf?v=4",
+  "thumb": "scores/thumb/1100.jpg?v=4"
  },
  {
   "no": 1101,
@@ -5243,7 +5107,7 @@
    7
   ],
   "focus": "C4~E♭6 · 변박 5회 · 역취 12%",
-  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 12% · 당김·붙임 6%",
+  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 12% · 모르덴트·트릴 13곳",
   "tags": [
    "7/8/4/4/6/8/3/4/4/4/3/4",
    "복합 출제",
@@ -5255,12 +5119,10 @@
    60,
    87
   ],
-  "raw": 3.173,
-  "image": "scores/1102.png?v=2",
-  "pdf": "scores/1102.pdf?v=2",
-  "thumb": "scores/thumb/1102.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.16,
+  "image": "scores/1102.png?v=4",
+  "pdf": "scores/1102.pdf?v=4",
+  "thumb": "scores/thumb/1102.jpg?v=4"
  },
  {
   "no": 1103,
@@ -5311,12 +5173,10 @@
    58,
    89
   ],
-  "raw": 3.713,
-  "image": "scores/1103.png?v=2",
-  "pdf": "scores/1103.pdf?v=2",
-  "thumb": "scores/thumb/1103.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.703,
+  "image": "scores/1103.png?v=4",
+  "pdf": "scores/1103.pdf?v=4",
+  "thumb": "scores/thumb/1103.jpg?v=4"
  },
  {
   "no": 1104,
@@ -5403,8 +5263,8 @@
    8,
    8
   ],
-  "focus": "C4~F6 · 변박 5회 · 조바꿈 1회 · 역취 9%",
-  "evaluation": "변박 5회 · 조바꿈 1회 · 5·6·7잇단 1마디 · 역취 9%",
+  "focus": "C4~F6 · 변박 5회 · 조바꿈 1회 · 역취 8%",
+  "evaluation": "변박 5회 · 조바꿈 1회 · 5·6·7잇단 1마디 · 역취 8%",
   "tags": [
    "9/8/4/4/9/8/4/4/2/4/3/4",
    "복합 출제",
@@ -5417,12 +5277,10 @@
    60,
    89
   ],
-  "raw": 3.207,
-  "image": "scores/1105.png?v=2",
-  "pdf": "scores/1105.pdf?v=2",
-  "thumb": "scores/thumb/1105.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.203,
+  "image": "scores/1105.png?v=4",
+  "pdf": "scores/1105.pdf?v=4",
+  "thumb": "scores/thumb/1105.jpg?v=4"
  },
  {
   "no": 1106,
@@ -5456,8 +5314,8 @@
    7,
    7
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 조바꿈 1회 · 역취 15%",
-  "evaluation": "변박 5회 · 조바꿈 1회 · 5·6·7잇단 4마디 · 역취 15%",
+  "focus": "B♭3~E♭6 · 변박 5회 · 조바꿈 1회 · 역취 14%",
+  "evaluation": "변박 5회 · 조바꿈 1회 · 5·6·7잇단 4마디 · 역취 14%",
   "tags": [
    "3/4/6/8/7/8/4/4/5/8/4/4",
    "복합 출제",
@@ -5470,12 +5328,10 @@
    58,
    87
   ],
-  "raw": 3.633,
-  "image": "scores/1106.png?v=2",
-  "pdf": "scores/1106.pdf?v=2",
-  "thumb": "scores/thumb/1106.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.63,
+  "image": "scores/1106.png?v=4",
+  "pdf": "scores/1106.pdf?v=4",
+  "thumb": "scores/thumb/1106.jpg?v=4"
  },
  {
   "no": 1107,
@@ -5510,8 +5366,8 @@
    8,
    8
   ],
-  "focus": "B♭3~F6 · 변박 5회 · 조바꿈 1회 · 역취 16%",
-  "evaluation": "변박 5회 · 조바꿈 1회 · 5·6·7잇단 6마디 · 역취 16%",
+  "focus": "B♭3~F6 · 변박 5회 · 조바꿈 1회 · 역취 17%",
+  "evaluation": "변박 5회 · 조바꿈 1회 · 5·6·7잇단 6마디 · 역취 17%",
   "tags": [
    "6/8/5/8/2/4/4/4/6/8/3/4",
    "복합 출제",
@@ -5524,12 +5380,10 @@
    58,
    89
   ],
-  "raw": 3.498,
-  "image": "scores/1107.png?v=2",
-  "pdf": "scores/1107.pdf?v=2",
-  "thumb": "scores/thumb/1107.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.501,
+  "image": "scores/1107.png?v=4",
+  "pdf": "scores/1107.pdf?v=4",
+  "thumb": "scores/thumb/1107.jpg?v=4"
  },
  {
   "no": 1108,
@@ -5632,12 +5486,10 @@
    58,
    89
   ],
-  "raw": 3.522,
-  "image": "scores/1109.png?v=2",
-  "pdf": "scores/1109.pdf?v=2",
-  "thumb": "scores/thumb/1109.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.526,
+  "image": "scores/1109.png?v=4",
+  "pdf": "scores/1109.pdf?v=4",
+  "thumb": "scores/thumb/1109.jpg?v=4"
  },
  {
   "no": 1110,
@@ -5727,8 +5579,8 @@
    7,
    7
   ],
-  "focus": "C4~F6 · 변박 5회 · 조바꿈 1회 · 역취 15%",
-  "evaluation": "변박 5회 · 조바꿈 1회 · 5·6·7잇단 3마디 · 역취 15%",
+  "focus": "C4~F6 · 변박 5회 · 조바꿈 1회 · 역취 14%",
+  "evaluation": "변박 5회 · 조바꿈 1회 · 5·6·7잇단 3마디 · 역취 14%",
   "tags": [
    "7/8/9/8/4/4/7/8/4/4/3/4",
    "복합 출제",
@@ -5741,12 +5593,10 @@
    60,
    89
   ],
-  "raw": 3.812,
-  "image": "scores/1111.png?v=2",
-  "pdf": "scores/1111.pdf?v=2",
-  "thumb": "scores/thumb/1111.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.81,
+  "image": "scores/1111.png?v=4",
+  "pdf": "scores/1111.pdf?v=4",
+  "thumb": "scores/thumb/1111.jpg?v=4"
  },
  {
   "no": 1112,
@@ -5793,12 +5643,10 @@
    60,
    89
   ],
-  "raw": 3.392,
-  "image": "scores/1112.png?v=2",
-  "pdf": "scores/1112.pdf?v=2",
-  "thumb": "scores/thumb/1112.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.396,
+  "image": "scores/1112.png?v=4",
+  "pdf": "scores/1112.pdf?v=4",
+  "thumb": "scores/thumb/1112.jpg?v=4"
  },
  {
   "no": 1113,
@@ -5846,12 +5694,10 @@
    58,
    89
   ],
-  "raw": 3.622,
-  "image": "scores/1113.png?v=2",
-  "pdf": "scores/1113.pdf?v=2",
-  "thumb": "scores/thumb/1113.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.625,
+  "image": "scores/1113.png?v=4",
+  "pdf": "scores/1113.pdf?v=4",
+  "thumb": "scores/thumb/1113.jpg?v=4"
  },
  {
   "no": 1114,
@@ -5897,12 +5743,10 @@
    60,
    89
   ],
-  "raw": 3.504,
-  "image": "scores/1114.png?v=2",
-  "pdf": "scores/1114.pdf?v=2",
-  "thumb": "scores/thumb/1114.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.495,
+  "image": "scores/1114.png?v=4",
+  "pdf": "scores/1114.pdf?v=4",
+  "thumb": "scores/thumb/1114.jpg?v=4"
  },
  {
   "no": 1115,
@@ -5954,12 +5798,10 @@
    58,
    89
   ],
-  "raw": 3.585,
-  "image": "scores/1115.png?v=2",
-  "pdf": "scores/1115.pdf?v=2",
-  "thumb": "scores/thumb/1115.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.576,
+  "image": "scores/1115.png?v=4",
+  "pdf": "scores/1115.pdf?v=4",
+  "thumb": "scores/thumb/1115.jpg?v=4"
  },
  {
   "no": 1116,
@@ -6059,12 +5901,10 @@
    58,
    89
   ],
-  "raw": 3.281,
-  "image": "scores/1117.png?v=2",
-  "pdf": "scores/1117.pdf?v=2",
-  "thumb": "scores/thumb/1117.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.276,
+  "image": "scores/1117.png?v=4",
+  "pdf": "scores/1117.pdf?v=4",
+  "thumb": "scores/thumb/1117.jpg?v=4"
  },
  {
   "no": 1118,
@@ -6170,12 +6010,10 @@
    58,
    89
   ],
-  "raw": 3.437,
-  "image": "scores/1119.png?v=2",
-  "pdf": "scores/1119.pdf?v=2",
-  "thumb": "scores/thumb/1119.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.435,
+  "image": "scores/1119.png?v=4",
+  "pdf": "scores/1119.pdf?v=4",
+  "thumb": "scores/thumb/1119.jpg?v=4"
  },
  {
   "no": 1120,
@@ -6273,12 +6111,10 @@
    58,
    87
   ],
-  "raw": 3.07,
-  "image": "scores/1121.png?v=2",
-  "pdf": "scores/1121.pdf?v=2",
-  "thumb": "scores/thumb/1121.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.064,
+  "image": "scores/1121.png?v=4",
+  "pdf": "scores/1121.pdf?v=4",
+  "thumb": "scores/thumb/1121.jpg?v=4"
  },
  {
   "no": 1122,
@@ -6331,12 +6167,10 @@
    60,
    87
   ],
-  "raw": 3.641,
-  "image": "scores/1122.png?v=2",
-  "pdf": "scores/1122.pdf?v=2",
-  "thumb": "scores/thumb/1122.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.644,
+  "image": "scores/1122.png?v=4",
+  "pdf": "scores/1122.pdf?v=4",
+  "thumb": "scores/thumb/1122.jpg?v=4"
  },
  {
   "no": 1123,
@@ -6389,12 +6223,10 @@
    58,
    89
   ],
-  "raw": 3.471,
-  "image": "scores/1123.png?v=2",
-  "pdf": "scores/1123.pdf?v=2",
-  "thumb": "scores/thumb/1123.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.474,
+  "image": "scores/1123.png?v=4",
+  "pdf": "scores/1123.pdf?v=4",
+  "thumb": "scores/thumb/1123.jpg?v=4"
  },
  {
   "no": 1124,
@@ -6445,12 +6277,10 @@
    61,
    87
   ],
-  "raw": 3.721,
-  "image": "scores/1124.png?v=2",
-  "pdf": "scores/1124.pdf?v=2",
-  "thumb": "scores/thumb/1124.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.724,
+  "image": "scores/1124.png?v=4",
+  "pdf": "scores/1124.pdf?v=4",
+  "thumb": "scores/thumb/1124.jpg?v=4"
  },
  {
   "no": 1125,
@@ -6498,12 +6328,10 @@
    58,
    89
   ],
-  "raw": 3.274,
-  "image": "scores/1125.png?v=2",
-  "pdf": "scores/1125.pdf?v=2",
-  "thumb": "scores/thumb/1125.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.272,
+  "image": "scores/1125.png?v=4",
+  "pdf": "scores/1125.pdf?v=4",
+  "thumb": "scores/thumb/1125.jpg?v=4"
  },
  {
   "no": 1126,
@@ -6607,12 +6435,10 @@
    60,
    89
   ],
-  "raw": 3.82,
-  "image": "scores/1127.png?v=2",
-  "pdf": "scores/1127.pdf?v=2",
-  "thumb": "scores/thumb/1127.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.825,
+  "image": "scores/1127.png?v=4",
+  "pdf": "scores/1127.pdf?v=4",
+  "thumb": "scores/thumb/1127.jpg?v=4"
  },
  {
   "no": 1128,
@@ -6660,12 +6486,10 @@
    58,
    89
   ],
-  "raw": 3.311,
-  "image": "scores/1128.png?v=2",
-  "pdf": "scores/1128.pdf?v=2",
-  "thumb": "scores/thumb/1128.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.316,
+  "image": "scores/1128.png?v=4",
+  "pdf": "scores/1128.pdf?v=4",
+  "thumb": "scores/thumb/1128.jpg?v=4"
  },
  {
   "no": 1129,
@@ -6714,12 +6538,10 @@
    60,
    89
   ],
-  "raw": 3.335,
-  "image": "scores/1129.png?v=2",
-  "pdf": "scores/1129.pdf?v=2",
-  "thumb": "scores/thumb/1129.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.329,
+  "image": "scores/1129.png?v=4",
+  "pdf": "scores/1129.pdf?v=4",
+  "thumb": "scores/thumb/1129.jpg?v=4"
  },
  {
   "no": 1130,
@@ -6817,12 +6639,10 @@
    58,
    87
   ],
-  "raw": 3.082,
-  "image": "scores/1131.png?v=2",
-  "pdf": "scores/1131.pdf?v=2",
-  "thumb": "scores/thumb/1131.jpg?v=2",
-  "starText": "★★☆☆☆",
-  "diff": "기초 이상"
+  "raw": 3.092,
+  "image": "scores/1131.png?v=4",
+  "pdf": "scores/1131.pdf?v=4",
+  "thumb": "scores/thumb/1131.jpg?v=4"
  },
  {
   "no": 1132,
@@ -6873,12 +6693,10 @@
    58,
    89
   ],
-  "raw": 3.658,
-  "image": "scores/1132.png?v=2",
-  "pdf": "scores/1132.pdf?v=2",
-  "thumb": "scores/thumb/1132.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.661,
+  "image": "scores/1132.png?v=4",
+  "pdf": "scores/1132.pdf?v=4",
+  "thumb": "scores/thumb/1132.jpg?v=4"
  },
  {
   "no": 1133,
@@ -6928,12 +6746,10 @@
    58,
    87
   ],
-  "raw": 3.664,
-  "image": "scores/1133.png?v=2",
-  "pdf": "scores/1133.pdf?v=2",
-  "thumb": "scores/thumb/1133.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.667,
+  "image": "scores/1133.png?v=4",
+  "pdf": "scores/1133.pdf?v=4",
+  "thumb": "scores/thumb/1133.jpg?v=4"
  },
  {
   "no": 1134,
@@ -7034,12 +6850,10 @@
    58,
    89
   ],
-  "raw": 3.497,
-  "image": "scores/1135.png?v=2",
-  "pdf": "scores/1135.pdf?v=2",
-  "thumb": "scores/thumb/1135.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.501,
+  "image": "scores/1135.png?v=4",
+  "pdf": "scores/1135.pdf?v=4",
+  "thumb": "scores/thumb/1135.jpg?v=4"
  },
  {
   "no": 1136,
@@ -7092,12 +6906,10 @@
    60,
    89
   ],
-  "raw": 3.796,
-  "image": "scores/1136.png?v=2",
-  "pdf": "scores/1136.pdf?v=2",
-  "thumb": "scores/thumb/1136.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.799,
+  "image": "scores/1136.png?v=4",
+  "pdf": "scores/1136.pdf?v=4",
+  "thumb": "scores/thumb/1136.jpg?v=4"
  },
  {
   "no": 1137,
@@ -7201,12 +7013,10 @@
    58,
    89
   ],
-  "raw": 3.486,
-  "image": "scores/1138.png?v=2",
-  "pdf": "scores/1138.pdf?v=2",
-  "thumb": "scores/thumb/1138.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간"
+  "raw": 3.489,
+  "image": "scores/1138.png?v=4",
+  "pdf": "scores/1138.pdf?v=4",
+  "thumb": "scores/thumb/1138.jpg?v=4"
  },
  {
   "no": 1139,
@@ -7254,12 +7064,10 @@
    58,
    89
   ],
-  "raw": 3.663,
-  "image": "scores/1139.png?v=2",
-  "pdf": "scores/1139.pdf?v=2",
-  "thumb": "scores/thumb/1139.jpg?v=2",
-  "starText": "★★★☆☆",
-  "diff": "중간 이상"
+  "raw": 3.654,
+  "image": "scores/1139.png?v=4",
+  "pdf": "scores/1139.pdf?v=4",
+  "thumb": "scores/thumb/1139.jpg?v=4"
  },
  {
   "no": 1140,
@@ -7296,7 +7104,7 @@
    8
   ],
   "focus": "B♭3~F6 · 변박 6회 · 역취 9%",
-  "evaluation": "변박 6회 · 5·6·7잇단 6마디 · 역취 9% · 당김·붙임 6%",
+  "evaluation": "변박 6회 · 5·6·7잇단 6마디 · 역취 9% · 모르덴트·트릴 13곳",
   "tags": [
    "9/8/3/4/9/8/4/4/5/8/2/4/4/4",
    "복합 출제",
@@ -7308,7 +7116,7 @@
    58,
    89
   ],
-  "raw": 3.571,
+  "raw": 3.561,
   "image": "scores/1140.png?v=2",
   "pdf": "scores/1140.pdf?v=2",
   "thumb": "scores/thumb/1140.jpg?v=2",
@@ -7362,12 +7170,10 @@
    59,
    89
   ],
-  "raw": 4.42,
-  "image": "scores/1141.png?v=2",
-  "pdf": "scores/1141.pdf?v=2",
-  "thumb": "scores/thumb/1141.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 4.419,
+  "image": "scores/1141.png?v=4",
+  "pdf": "scores/1141.pdf?v=4",
+  "thumb": "scores/thumb/1141.jpg?v=4"
  },
  {
   "no": 1142,
@@ -7416,12 +7222,10 @@
    58,
    87
   ],
-  "raw": 3.651,
-  "image": "scores/1142.png?v=2",
-  "pdf": "scores/1142.pdf?v=2",
-  "thumb": "scores/thumb/1142.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.654,
+  "image": "scores/1142.png?v=4",
+  "pdf": "scores/1142.pdf?v=4",
+  "thumb": "scores/thumb/1142.jpg?v=4"
  },
  {
   "no": 1143,
@@ -7511,8 +7315,8 @@
    8,
    8
   ],
-  "focus": "B♭3~F6 · 변박 7회 · 조바꿈 2회 · 역취 21%",
-  "evaluation": "변박 7회 · 조바꿈 2회 · 5·6·7잇단 3마디 · 역취 21%",
+  "focus": "B♭3~F6 · 변박 7회 · 조바꿈 2회 · 역취 22%",
+  "evaluation": "변박 7회 · 조바꿈 2회 · 5·6·7잇단 3마디 · 역취 22%",
   "tags": [
    "9/8/2/4/5/8/3/4/7/8/3/4/7/8/3/4",
    "복합 출제",
@@ -7525,12 +7329,10 @@
    58,
    89
   ],
-  "raw": 4.139,
-  "image": "scores/1144.png?v=2",
-  "pdf": "scores/1144.pdf?v=2",
-  "thumb": "scores/thumb/1144.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 4.148,
+  "image": "scores/1144.png?v=4",
+  "pdf": "scores/1144.pdf?v=4",
+  "thumb": "scores/thumb/1144.jpg?v=4"
  },
  {
   "no": 1145,
@@ -7581,12 +7383,10 @@
    58,
    89
   ],
-  "raw": 4.111,
-  "image": "scores/1145.png?v=2",
-  "pdf": "scores/1145.pdf?v=2",
-  "thumb": "scores/thumb/1145.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 4.101,
+  "image": "scores/1145.png?v=4",
+  "pdf": "scores/1145.pdf?v=4",
+  "thumb": "scores/thumb/1145.jpg?v=4"
  },
  {
   "no": 1146,
@@ -7797,12 +7597,10 @@
    58,
    89
   ],
-  "raw": 4.171,
-  "image": "scores/1149.png?v=2",
-  "pdf": "scores/1149.pdf?v=2",
-  "thumb": "scores/thumb/1149.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 4.165,
+  "image": "scores/1149.png?v=4",
+  "pdf": "scores/1149.pdf?v=4",
+  "thumb": "scores/thumb/1149.jpg?v=4"
  },
  {
   "no": 1150,
@@ -7853,11 +7651,9 @@
    89
   ],
   "raw": 4.186,
-  "image": "scores/1150.png?v=2",
-  "pdf": "scores/1150.pdf?v=2",
-  "thumb": "scores/thumb/1150.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "image": "scores/1150.png?v=4",
+  "pdf": "scores/1150.pdf?v=4",
+  "thumb": "scores/thumb/1150.jpg?v=4"
  },
  {
   "no": 1151,
@@ -7908,11 +7704,9 @@
    89
   ],
   "raw": 3.822,
-  "image": "scores/1151.png?v=2",
-  "pdf": "scores/1151.pdf?v=2",
-  "thumb": "scores/thumb/1151.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "image": "scores/1151.png?v=4",
+  "pdf": "scores/1151.pdf?v=4",
+  "thumb": "scores/thumb/1151.jpg?v=4"
  },
  {
   "no": 1152,
@@ -8010,12 +7804,10 @@
    58,
    89
   ],
-  "raw": 3.708,
-  "image": "scores/1153.png?v=2",
-  "pdf": "scores/1153.pdf?v=2",
-  "thumb": "scores/thumb/1153.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.713,
+  "image": "scores/1153.png?v=4",
+  "pdf": "scores/1153.pdf?v=4",
+  "thumb": "scores/thumb/1153.jpg?v=4"
  },
  {
   "no": 1154,
@@ -8231,12 +8023,10 @@
    60,
    89
   ],
-  "raw": 4.033,
-  "image": "scores/1157.png?v=2",
-  "pdf": "scores/1157.pdf?v=2",
-  "thumb": "scores/thumb/1157.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 4.038,
+  "image": "scores/1157.png?v=4",
+  "pdf": "scores/1157.pdf?v=4",
+  "thumb": "scores/thumb/1157.jpg?v=4"
  },
  {
   "no": 1158,
@@ -8343,12 +8133,10 @@
    62,
    89
   ],
-  "raw": 3.915,
-  "image": "scores/1159.png?v=2",
-  "pdf": "scores/1159.pdf?v=2",
-  "thumb": "scores/thumb/1159.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.92,
+  "image": "scores/1159.png?v=4",
+  "pdf": "scores/1159.pdf?v=4",
+  "thumb": "scores/thumb/1159.jpg?v=4"
  },
  {
   "no": 1160,
@@ -8491,8 +8279,8 @@
    7,
    7
   ],
-  "focus": "B♭3~F6 · 변박 6회 · 조바꿈 1회 · 역취 12%",
-  "evaluation": "변박 6회 · 조바꿈 1회 · 5·6·7잇단 2마디 · 역취 12%",
+  "focus": "B♭3~F6 · 변박 6회 · 조바꿈 1회 · 역취 11%",
+  "evaluation": "변박 6회 · 조바꿈 1회 · 5·6·7잇단 2마디 · 역취 11%",
   "tags": [
    "9/8/4/4/9/8/6/8/2/4/3/4/4/4",
    "복합 출제",
@@ -8505,12 +8293,10 @@
    58,
    89
   ],
-  "raw": 3.535,
-  "image": "scores/1162.png?v=2",
-  "pdf": "scores/1162.pdf?v=2",
-  "thumb": "scores/thumb/1162.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.524,
+  "image": "scores/1162.png?v=4",
+  "pdf": "scores/1162.pdf?v=4",
+  "thumb": "scores/thumb/1162.jpg?v=4"
  },
  {
   "no": 1163,
@@ -8560,12 +8346,10 @@
    58,
    89
   ],
-  "raw": 4.122,
-  "image": "scores/1163.png?v=2",
-  "pdf": "scores/1163.pdf?v=2",
-  "thumb": "scores/thumb/1163.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 4.125,
+  "image": "scores/1163.png?v=4",
+  "pdf": "scores/1163.pdf?v=4",
+  "thumb": "scores/thumb/1163.jpg?v=4"
  },
  {
   "no": 1164,
@@ -8617,11 +8401,9 @@
    89
   ],
   "raw": 4.402,
-  "image": "scores/1164.png?v=2",
-  "pdf": "scores/1164.pdf?v=2",
-  "thumb": "scores/thumb/1164.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "image": "scores/1164.png?v=4",
+  "pdf": "scores/1164.pdf?v=4",
+  "thumb": "scores/thumb/1164.jpg?v=4"
  },
  {
   "no": 1165,
@@ -8673,12 +8455,10 @@
    58,
    87
   ],
-  "raw": 3.47,
-  "image": "scores/1165.png?v=2",
-  "pdf": "scores/1165.pdf?v=2",
-  "thumb": "scores/thumb/1165.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.472,
+  "image": "scores/1165.png?v=4",
+  "pdf": "scores/1165.pdf?v=4",
+  "thumb": "scores/thumb/1165.jpg?v=4"
  },
  {
   "no": 1166,
@@ -8727,12 +8507,10 @@
    60,
    89
   ],
-  "raw": 4.015,
-  "image": "scores/1166.png?v=2",
-  "pdf": "scores/1166.pdf?v=2",
-  "thumb": "scores/thumb/1166.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 4.007,
+  "image": "scores/1166.png?v=4",
+  "pdf": "scores/1166.pdf?v=4",
+  "thumb": "scores/thumb/1166.jpg?v=4"
  },
  {
   "no": 1167,
@@ -8895,12 +8673,10 @@
    60,
    88
   ],
-  "raw": 4.193,
-  "image": "scores/1169.png?v=2",
-  "pdf": "scores/1169.pdf?v=2",
-  "thumb": "scores/thumb/1169.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 4.235,
+  "image": "scores/1169.png?v=4",
+  "pdf": "scores/1169.pdf?v=4",
+  "thumb": "scores/thumb/1169.jpg?v=4"
  },
  {
   "no": 1170,
@@ -8954,12 +8730,10 @@
    59,
    88
   ],
-  "raw": 4.321,
-  "image": "scores/1170.png?v=2",
-  "pdf": "scores/1170.pdf?v=2",
-  "thumb": "scores/thumb/1170.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 4.324,
+  "image": "scores/1170.png?v=4",
+  "pdf": "scores/1170.pdf?v=4",
+  "thumb": "scores/thumb/1170.jpg?v=4"
  },
  {
   "no": 1171,
@@ -8991,7 +8765,7 @@
    8,
    6
   ],
-  "focus": "B♭3~E6 · 변박 4회 · 조바꿈 2회 · 역취 19%",
+  "focus": "B♭3~F6 · 변박 4회 · 조바꿈 2회 · 역취 19%",
   "evaluation": "변박 4회 · 조바꿈 2회 · 5·6·7잇단 3마디 · 역취 19%",
   "tags": [
    "3/4/6/8/4/4/6/8/4/4",
@@ -9002,14 +8776,12 @@
   "mod": true,
   "rng": [
    58,
-   88
+   89
   ],
-  "raw": 3.931,
-  "image": "scores/1171.png?v=2",
-  "pdf": "scores/1171.pdf?v=2",
-  "thumb": "scores/thumb/1171.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.814,
+  "image": "scores/1171.png?v=4",
+  "pdf": "scores/1171.pdf?v=4",
+  "thumb": "scores/thumb/1171.jpg?v=4"
  },
  {
   "no": 1172,
@@ -9103,7 +8875,7 @@
    6
   ],
   "focus": "B♭3~F6 · 변박 7회 · 역취 15%",
-  "evaluation": "변박 7회 · 5·6·7잇단 4마디 · 역취 15% · 당김·붙임 8%",
+  "evaluation": "변박 7회 · 5·6·7잇단 4마디 · 역취 15% · 당김·붙임 7%",
   "tags": [
    "3/4/5/8/4/4/3/4/6/8/4/4/3/4/4/4",
    "복합 출제",
@@ -9115,12 +8887,10 @@
    58,
    89
   ],
-  "raw": 3.757,
-  "image": "scores/1173.png?v=2",
-  "pdf": "scores/1173.pdf?v=2",
-  "thumb": "scores/thumb/1173.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.738,
+  "image": "scores/1173.png?v=4",
+  "pdf": "scores/1173.pdf?v=4",
+  "thumb": "scores/thumb/1173.jpg?v=4"
  },
  {
   "no": 1174,
@@ -9157,8 +8927,8 @@
    8,
    8
   ],
-  "focus": "C4~F6 · 변박 6회 · 조바꿈 2회 · 역취 22%",
-  "evaluation": "변박 6회 · 조바꿈 2회 · 5·6·7잇단 1마디 · 역취 22%",
+  "focus": "B♭3~F6 · 변박 6회 · 조바꿈 2회 · 역취 19%",
+  "evaluation": "변박 6회 · 조바꿈 2회 · 5·6·7잇단 1마디 · 역취 19%",
   "tags": [
    "5/8/6/8/3/4/4/4/3/4/7/8/3/4",
    "복합 출제",
@@ -9168,15 +8938,13 @@
   ],
   "mod": true,
   "rng": [
-   60,
+   58,
    89
   ],
-  "raw": 3.937,
-  "image": "scores/1174.png?v=2",
-  "pdf": "scores/1174.pdf?v=2",
-  "thumb": "scores/thumb/1174.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.835,
+  "image": "scores/1174.png?v=4",
+  "pdf": "scores/1174.pdf?v=4",
+  "thumb": "scores/thumb/1174.jpg?v=4"
  },
  {
   "no": 1175,
@@ -9212,8 +8980,8 @@
    8,
    8
   ],
-  "focus": "C4~F6 · 변박 5회 · 조바꿈 2회 · 역취 19%",
-  "evaluation": "변박 5회 · 조바꿈 2회 · 5·6·7잇단 2마디 · 역취 19%",
+  "focus": "C4~F6 · 변박 5회 · 조바꿈 2회 · 역취 20%",
+  "evaluation": "변박 5회 · 조바꿈 2회 · 5·6·7잇단 2마디 · 역취 20%",
   "tags": [
    "9/8/5/8/7/8/3/4/6/8/3/4",
    "복합 출제",
@@ -9226,12 +8994,10 @@
    60,
    89
   ],
-  "raw": 4.312,
-  "image": "scores/1175.png?v=2",
-  "pdf": "scores/1175.pdf?v=2",
-  "thumb": "scores/thumb/1175.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 4.303,
+  "image": "scores/1175.png?v=4",
+  "pdf": "scores/1175.pdf?v=4",
+  "thumb": "scores/thumb/1175.jpg?v=4"
  },
  {
   "no": 1176,
@@ -9282,12 +9048,10 @@
    58,
    89
   ],
-  "raw": 4.063,
-  "image": "scores/1176.png?v=2",
-  "pdf": "scores/1176.pdf?v=2",
-  "thumb": "scores/thumb/1176.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "매우 어려움"
+  "raw": 4.058,
+  "image": "scores/1176.png?v=4",
+  "pdf": "scores/1176.pdf?v=4",
+  "thumb": "scores/thumb/1176.jpg?v=4"
  },
  {
   "no": 1177,
@@ -9338,12 +9102,10 @@
    58,
    89
   ],
-  "raw": 3.967,
-  "image": "scores/1177.png?v=2",
-  "pdf": "scores/1177.pdf?v=2",
-  "thumb": "scores/thumb/1177.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.971,
+  "image": "scores/1177.png?v=4",
+  "pdf": "scores/1177.pdf?v=4",
+  "thumb": "scores/thumb/1177.jpg?v=4"
  },
  {
   "no": 1178,
@@ -9447,12 +9209,10 @@
    58,
    87
   ],
-  "raw": 3.948,
-  "image": "scores/1179.png?v=2",
-  "pdf": "scores/1179.pdf?v=2",
-  "thumb": "scores/thumb/1179.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.947,
+  "image": "scores/1179.png?v=4",
+  "pdf": "scores/1179.pdf?v=4",
+  "thumb": "scores/thumb/1179.jpg?v=4"
  },
  {
   "no": 1180,
@@ -9664,12 +9424,10 @@
    58,
    89
   ],
-  "raw": 3.85,
-  "image": "scores/1183.png?v=2",
-  "pdf": "scores/1183.pdf?v=2",
-  "thumb": "scores/thumb/1183.jpg?v=2",
-  "starText": "★★★★☆",
-  "diff": "어려움"
+  "raw": 3.857,
+  "image": "scores/1183.png?v=4",
+  "pdf": "scores/1183.pdf?v=4",
+  "thumb": "scores/thumb/1183.jpg?v=4"
  },
  {
   "no": 1184,
@@ -9883,12 +9641,10 @@
    59,
    89
   ],
-  "raw": 4.15,
-  "image": "scores/1187.png?v=2",
-  "pdf": "scores/1187.pdf?v=2",
-  "thumb": "scores/thumb/1187.jpg?v=2",
-  "starText": "★★★★★",
-  "diff": "최상급"
+  "raw": 4.152,
+  "image": "scores/1187.png?v=4",
+  "pdf": "scores/1187.pdf?v=4",
+  "thumb": "scores/thumb/1187.jpg?v=4"
  },
  {
   "no": 1188,
@@ -9987,12 +9743,10 @@
    58,
    89
   ],
-  "raw": 3.837,
-  "image": "scores/1189.png?v=2",
-  "pdf": "scores/1189.pdf?v=2",
-  "thumb": "scores/thumb/1189.jpg?v=2",
-  "starText": "★★★★★",
-  "diff": "최상급"
+  "raw": 3.84,
+  "image": "scores/1189.png?v=4",
+  "pdf": "scores/1189.pdf?v=4",
+  "thumb": "scores/thumb/1189.jpg?v=4"
  },
  {
   "no": 1190,
@@ -10090,12 +9844,10 @@
    58,
    89
   ],
-  "raw": 3.273,
-  "image": "scores/1191.png?v=2",
-  "pdf": "scores/1191.pdf?v=2",
-  "thumb": "scores/thumb/1191.jpg?v=2",
-  "starText": "★★★★★",
-  "diff": "최상급"
+  "raw": 3.277,
+  "image": "scores/1191.png?v=4",
+  "pdf": "scores/1191.pdf?v=4",
+  "thumb": "scores/thumb/1191.jpg?v=4"
  },
  {
   "no": 1192,
@@ -10184,8 +9936,8 @@
    8,
    8
   ],
-  "focus": "B♭3~F6 · 변박 6회 · 역취 19%",
-  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 19% · 당김·붙임 8%",
+  "focus": "B♭3~E6 · 변박 6회 · 역취 15%",
+  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 15% · 당김·붙임 8%",
   "tags": [
    "2/4/3/4/7/8/4/4/6/8/7/8/4/4",
    "복합 출제",
@@ -10195,14 +9947,12 @@
   "mod": false,
   "rng": [
    58,
-   89
+   88
   ],
-  "raw": 3.719,
-  "image": "scores/1193.png?v=2",
-  "pdf": "scores/1193.pdf?v=2",
-  "thumb": "scores/thumb/1193.jpg?v=2",
-  "starText": "★★★★★",
-  "diff": "최상급"
+  "raw": 3.716,
+  "image": "scores/1193.png?v=4",
+  "pdf": "scores/1193.pdf?v=4",
+  "thumb": "scores/thumb/1193.jpg?v=4"
  },
  {
   "no": 1194,
@@ -10251,11 +10001,9 @@
    89
   ],
   "raw": 4.071,
-  "image": "scores/1194.png?v=2",
-  "pdf": "scores/1194.pdf?v=2",
-  "thumb": "scores/thumb/1194.jpg?v=2",
-  "starText": "★★★★★",
-  "diff": "최상급"
+  "image": "scores/1194.png?v=4",
+  "pdf": "scores/1194.pdf?v=4",
+  "thumb": "scores/thumb/1194.jpg?v=4"
  },
  {
   "no": 1195,
@@ -10306,12 +10054,10 @@
    58,
    89
   ],
-  "raw": 4.27,
-  "image": "scores/1195.png?v=2",
-  "pdf": "scores/1195.pdf?v=2",
-  "thumb": "scores/thumb/1195.jpg?v=2",
-  "starText": "★★★★★",
-  "diff": "최상급"
+  "raw": 4.274,
+  "image": "scores/1195.png?v=4",
+  "pdf": "scores/1195.pdf?v=4",
+  "thumb": "scores/thumb/1195.jpg?v=4"
  },
  {
   "no": 1196,
@@ -10474,12 +10220,10 @@
    58,
    89
   ],
-  "raw": 3.86,
-  "image": "scores/1198.png?v=2",
-  "pdf": "scores/1198.pdf?v=2",
-  "thumb": "scores/thumb/1198.jpg?v=2",
-  "starText": "★★★★★",
-  "diff": "최상급"
+  "raw": 3.864,
+  "image": "scores/1198.png?v=4",
+  "pdf": "scores/1198.pdf?v=4",
+  "thumb": "scores/thumb/1198.jpg?v=4"
  },
  {
   "no": 1199,
@@ -10527,12 +10271,10 @@
    60,
    89
   ],
-  "raw": 3.863,
-  "image": "scores/1199.png?v=2",
-  "pdf": "scores/1199.pdf?v=2",
-  "thumb": "scores/thumb/1199.jpg?v=2",
-  "starText": "★★★★★",
-  "diff": "최상급"
+  "raw": 3.865,
+  "image": "scores/1199.png?v=4",
+  "pdf": "scores/1199.pdf?v=4",
+  "thumb": "scores/thumb/1199.jpg?v=4"
  },
  {
   "no": 1200,
@@ -10623,10 +10365,12 @@
    60,
    80
   ],
-  "raw": 1.355,
-  "image": "scores/1201.png?v=3",
-  "pdf": "scores/1201.pdf?v=3",
-  "thumb": "scores/thumb/1201.jpg?v=3"
+  "raw": 1.343,
+  "image": "scores/1201.png?v=4",
+  "pdf": "scores/1201.pdf?v=4",
+  "thumb": "scores/thumb/1201.jpg?v=4",
+  "starText": "★☆☆☆☆",
+  "diff": "아주 쉬움"
  },
  {
   "no": 1202,
@@ -10664,10 +10408,12 @@
    60,
    80
   ],
-  "raw": 1.336,
-  "image": "scores/1202.png?v=3",
-  "pdf": "scores/1202.pdf?v=3",
-  "thumb": "scores/thumb/1202.jpg?v=3"
+  "raw": 1.313,
+  "image": "scores/1202.png?v=4",
+  "pdf": "scores/1202.pdf?v=4",
+  "thumb": "scores/thumb/1202.jpg?v=4",
+  "starText": "★☆☆☆☆",
+  "diff": "아주 쉬움"
  },
  {
   "no": 1203,
@@ -10706,10 +10452,12 @@
    60,
    79
   ],
-  "raw": 1.41,
-  "image": "scores/1203.png?v=3",
-  "pdf": "scores/1203.pdf?v=3",
-  "thumb": "scores/thumb/1203.jpg?v=3"
+  "raw": 1.399,
+  "image": "scores/1203.png?v=4",
+  "pdf": "scores/1203.pdf?v=4",
+  "thumb": "scores/thumb/1203.jpg?v=4",
+  "starText": "★☆☆☆☆",
+  "diff": "아주 쉬움"
  },
  {
   "no": 1204,
@@ -10752,7 +10500,9 @@
   "raw": 1.521,
   "image": "scores/1204.png?v=3",
   "pdf": "scores/1204.pdf?v=3",
-  "thumb": "scores/thumb/1204.jpg?v=3"
+  "thumb": "scores/thumb/1204.jpg?v=3",
+  "starText": "★☆☆☆☆",
+  "diff": "아주 쉬움"
  },
  {
   "no": 1205,
@@ -10793,7 +10543,9 @@
   "raw": 1.745,
   "image": "scores/1205.png?v=3",
   "pdf": "scores/1205.pdf?v=3",
-  "thumb": "scores/thumb/1205.jpg?v=3"
+  "thumb": "scores/thumb/1205.jpg?v=3",
+  "starText": "★☆☆☆☆",
+  "diff": "아주 쉬움"
  },
  {
   "no": 1206,
@@ -10831,10 +10583,12 @@
    60,
    80
   ],
-  "raw": 1.454,
+  "raw": 1.444,
   "image": "scores/1206.png?v=3",
   "pdf": "scores/1206.pdf?v=3",
-  "thumb": "scores/thumb/1206.jpg?v=3"
+  "thumb": "scores/thumb/1206.jpg?v=3",
+  "starText": "★☆☆☆☆",
+  "diff": "아주 쉬움"
  },
  {
   "no": 1207,
@@ -10875,7 +10629,9 @@
   "raw": 1.404,
   "image": "scores/1207.png?v=3",
   "pdf": "scores/1207.pdf?v=3",
-  "thumb": "scores/thumb/1207.jpg?v=3"
+  "thumb": "scores/thumb/1207.jpg?v=3",
+  "starText": "★☆☆☆☆",
+  "diff": "아주 쉬움"
  },
  {
   "no": 1208,
@@ -10903,7 +10659,7 @@
    6
   ],
   "focus": "D4~A♭5",
-  "evaluation": "당김·붙임 8%",
+  "evaluation": "당김·붙임 7%",
   "tags": [
    "4/4",
    "복합 출제"
@@ -10913,10 +10669,12 @@
    62,
    80
   ],
-  "raw": 1.393,
-  "image": "scores/1208.png?v=3",
-  "pdf": "scores/1208.pdf?v=3",
-  "thumb": "scores/thumb/1208.jpg?v=3"
+  "raw": 1.37,
+  "image": "scores/1208.png?v=4",
+  "pdf": "scores/1208.pdf?v=4",
+  "thumb": "scores/thumb/1208.jpg?v=4",
+  "starText": "★☆☆☆☆",
+  "diff": "아주 쉬움"
  },
  {
   "no": 1209,
@@ -10963,19 +10721,18 @@
    60,
    87
   ],
-  "raw": 3.112,
-  "image": "scores/1209.png?v=3",
-  "pdf": "scores/1209.pdf?v=3",
-  "thumb": "scores/thumb/1209.jpg?v=3",
+  "raw": 3.125,
+  "image": "scores/1209.png?v=4",
+  "pdf": "scores/1209.pdf?v=4",
+  "thumb": "scores/thumb/1209.jpg?v=4",
   "starText": "★★☆☆☆",
-  "diff": "기초",
-  "eb": true
+  "diff": "기초"
  },
  {
   "no": 1210,
   "m": "M210",
   "mock": true,
-  "stars": 2.0,
+  "stars": 1.5,
   "title": "E♭의 흐름",
   "level": "모의고사",
   "key": "E♭",
@@ -11017,12 +10774,11 @@
    87
   ],
   "raw": 3.087,
-  "image": "scores/1210.png?v=3",
-  "pdf": "scores/1210.pdf?v=3",
-  "thumb": "scores/thumb/1210.jpg?v=3",
-  "starText": "★★☆☆☆",
-  "diff": "기초",
-  "eb": true
+  "image": "scores/1210.png?v=4",
+  "pdf": "scores/1210.pdf?v=4",
+  "thumb": "scores/thumb/1210.jpg?v=4",
+  "starText": "★☆☆☆☆",
+  "diff": "쉬움"
  },
  {
   "no": 1211,
@@ -11057,8 +10813,8 @@
    8,
    8
   ],
-  "focus": "C4~E♭6 · 변박 5회 · 역취 11%",
-  "evaluation": "변박 5회 · 5·6·7잇단 6마디 · 역취 11% · 모르덴트·트릴 13곳",
+  "focus": "C4~E♭6 · 변박 5회 · 역취 12%",
+  "evaluation": "변박 5회 · 5·6·7잇단 6마디 · 역취 12% · 모르덴트·트릴 13곳",
   "tags": [
    "4/4/3/4/4/4/2/4/9/8/3/4",
    "복합 출제",
@@ -11070,13 +10826,12 @@
    60,
    87
   ],
-  "raw": 3.174,
-  "image": "scores/1211.png?v=3",
-  "pdf": "scores/1211.pdf?v=3",
-  "thumb": "scores/thumb/1211.jpg?v=3",
+  "raw": 3.167,
+  "image": "scores/1211.png?v=4",
+  "pdf": "scores/1211.pdf?v=4",
+  "thumb": "scores/thumb/1211.jpg?v=4",
   "starText": "★★☆☆☆",
-  "diff": "기초",
-  "eb": true
+  "diff": "기초"
  },
  {
   "no": 1212,
@@ -11172,13 +10927,12 @@
    60,
    87
   ],
-  "raw": 3.304,
-  "image": "scores/1213.png?v=3",
-  "pdf": "scores/1213.pdf?v=3",
-  "thumb": "scores/thumb/1213.jpg?v=3",
+  "raw": 3.271,
+  "image": "scores/1213.png?v=4",
+  "pdf": "scores/1213.pdf?v=4",
+  "thumb": "scores/thumb/1213.jpg?v=4",
   "starText": "★★☆☆☆",
-  "diff": "기초",
-  "eb": true
+  "diff": "기초"
  },
  {
   "no": 1214,
@@ -11279,19 +11033,18 @@
    60,
    87
   ],
-  "raw": 3.368,
-  "image": "scores/1215.png?v=3",
-  "pdf": "scores/1215.pdf?v=3",
-  "thumb": "scores/thumb/1215.jpg?v=3",
+  "raw": 3.372,
+  "image": "scores/1215.png?v=4",
+  "pdf": "scores/1215.pdf?v=4",
+  "thumb": "scores/thumb/1215.jpg?v=4",
   "starText": "★★☆☆☆",
-  "diff": "기초",
-  "eb": true
+  "diff": "기초"
  },
  {
   "no": 1216,
   "m": "M216",
   "mock": true,
-  "stars": 1.5,
+  "stars": 2.0,
   "title": "플랫 셋 붓점",
   "level": "모의고사",
   "key": "E♭",
@@ -11332,13 +11085,12 @@
    60,
    87
   ],
-  "raw": 3.085,
-  "image": "scores/1216.png?v=3",
-  "pdf": "scores/1216.pdf?v=3",
-  "thumb": "scores/thumb/1216.jpg?v=3",
-  "starText": "★☆☆☆☆",
-  "diff": "쉬움",
-  "eb": true
+  "raw": 3.088,
+  "image": "scores/1216.png?v=4",
+  "pdf": "scores/1216.pdf?v=4",
+  "thumb": "scores/thumb/1216.jpg?v=4",
+  "starText": "★★☆☆☆",
+  "diff": "기초"
  },
  {
   "no": 1217,
@@ -11386,13 +11138,12 @@
    60,
    87
   ],
-  "raw": 3.148,
-  "image": "scores/1217.png?v=3",
-  "pdf": "scores/1217.pdf?v=3",
-  "thumb": "scores/thumb/1217.jpg?v=3",
+  "raw": 3.151,
+  "image": "scores/1217.png?v=4",
+  "pdf": "scores/1217.pdf?v=4",
+  "thumb": "scores/thumb/1217.jpg?v=4",
   "starText": "★★☆☆☆",
-  "diff": "기초",
-  "eb": true
+  "diff": "기초"
  },
  {
   "no": 1218,
@@ -11436,13 +11187,12 @@
    60,
    87
   ],
-  "raw": 3.036,
-  "image": "scores/1218.png?v=3",
-  "pdf": "scores/1218.pdf?v=3",
-  "thumb": "scores/thumb/1218.jpg?v=3",
+  "raw": 3.038,
+  "image": "scores/1218.png?v=4",
+  "pdf": "scores/1218.pdf?v=4",
+  "thumb": "scores/thumb/1218.jpg?v=4",
   "starText": "★☆☆☆☆",
-  "diff": "쉬움",
-  "eb": true
+  "diff": "쉬움"
  },
  {
   "no": 1219,
@@ -11541,13 +11291,12 @@
    60,
    87
   ],
-  "raw": 2.946,
-  "image": "scores/1220.png?v=3",
-  "pdf": "scores/1220.pdf?v=3",
-  "thumb": "scores/thumb/1220.jpg?v=3",
+  "raw": 2.949,
+  "image": "scores/1220.png?v=4",
+  "pdf": "scores/1220.pdf?v=4",
+  "thumb": "scores/thumb/1220.jpg?v=4",
   "starText": "★☆☆☆☆",
-  "diff": "쉬움",
-  "eb": true
+  "diff": "쉬움"
  },
  {
   "no": 1221,
@@ -11595,13 +11344,12 @@
    60,
    87
   ],
-  "raw": 3.15,
-  "image": "scores/1221.png?v=3",
-  "pdf": "scores/1221.pdf?v=3",
-  "thumb": "scores/thumb/1221.jpg?v=3",
+  "raw": 3.153,
+  "image": "scores/1221.png?v=4",
+  "pdf": "scores/1221.pdf?v=4",
+  "thumb": "scores/thumb/1221.jpg?v=4",
   "starText": "★★☆☆☆",
-  "diff": "기초",
-  "eb": true
+  "diff": "기초"
  },
  {
   "no": 1222,
@@ -11683,7 +11431,7 @@
    8
   ],
   "focus": "C4~E♭6 · 변박 4회 · 역취 10%",
-  "evaluation": "변박 4회 · 5·6·7잇단 2마디 · 역취 10% · 당김·붙임 7%",
+  "evaluation": "변박 4회 · 5·6·7잇단 2마디 · 역취 10% · 모르덴트·트릴 11곳",
   "tags": [
    "9/8/12/8/3/4/4/4/3/4",
    "복합 출제",
@@ -11695,13 +11443,12 @@
    60,
    87
   ],
-  "raw": 2.926,
-  "image": "scores/1223.png?v=3",
-  "pdf": "scores/1223.pdf?v=3",
-  "thumb": "scores/thumb/1223.jpg?v=3",
+  "raw": 2.922,
+  "image": "scores/1223.png?v=4",
+  "pdf": "scores/1223.pdf?v=4",
+  "thumb": "scores/thumb/1223.jpg?v=4",
   "starText": "★☆☆☆☆",
-  "diff": "쉬움",
-  "eb": true
+  "diff": "쉬움"
  },
  {
   "no": 1224,
@@ -11734,8 +11481,8 @@
    7,
    7
   ],
-  "focus": "C4~E♭6 · 변박 6회 · 역취 11%",
-  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 11% · 당김·붙임 8%",
+  "focus": "C4~E♭6 · 변박 6회 · 역취 12%",
+  "evaluation": "변박 6회 · 5·6·7잇단 3마디 · 역취 12% · 당김·붙임 8%",
   "tags": [
    "2/4/3/4/4/4/6/8/4/4/6/8/3/4",
    "복합 출제",
@@ -11746,13 +11493,12 @@
    60,
    87
   ],
-  "raw": 3.033,
-  "image": "scores/1224.png?v=3",
-  "pdf": "scores/1224.pdf?v=3",
-  "thumb": "scores/thumb/1224.jpg?v=3",
+  "raw": 3.037,
+  "image": "scores/1224.png?v=4",
+  "pdf": "scores/1224.pdf?v=4",
+  "thumb": "scores/thumb/1224.jpg?v=4",
   "starText": "★☆☆☆☆",
-  "diff": "쉬움",
-  "eb": true
+  "diff": "쉬움"
  },
  {
   "no": 1225,
@@ -11850,12 +11596,11 @@
    87
   ],
   "raw": 3.049,
-  "image": "scores/1226.png?v=3",
-  "pdf": "scores/1226.pdf?v=3",
-  "thumb": "scores/thumb/1226.jpg?v=3",
+  "image": "scores/1226.png?v=4",
+  "pdf": "scores/1226.pdf?v=4",
+  "thumb": "scores/thumb/1226.jpg?v=4",
   "starText": "★☆☆☆☆",
-  "diff": "쉬움",
-  "eb": true
+  "diff": "쉬움"
  },
  {
   "no": 1227,
@@ -12019,13 +11764,12 @@
    58,
    87
   ],
-  "raw": 3.458,
-  "image": "scores/1229.png?v=3",
-  "pdf": "scores/1229.pdf?v=3",
-  "thumb": "scores/thumb/1229.jpg?v=3",
+  "raw": 3.46,
+  "image": "scores/1229.png?v=4",
+  "pdf": "scores/1229.pdf?v=4",
+  "thumb": "scores/thumb/1229.jpg?v=4",
   "starText": "★★★☆☆",
-  "diff": "중간",
-  "eb": true
+  "diff": "중간"
  },
  {
   "no": 1230,
@@ -12181,13 +11925,12 @@
    59,
    87
   ],
-  "raw": 3.46,
-  "image": "scores/1232.png?v=3",
-  "pdf": "scores/1232.pdf?v=3",
-  "thumb": "scores/thumb/1232.jpg?v=3",
+  "raw": 3.463,
+  "image": "scores/1232.png?v=4",
+  "pdf": "scores/1232.pdf?v=4",
+  "thumb": "scores/thumb/1232.jpg?v=4",
   "starText": "★★★☆☆",
-  "diff": "중간",
-  "eb": true
+  "diff": "중간"
  },
  {
   "no": 1233,
@@ -12232,13 +11975,12 @@
    60,
    87
   ],
-  "raw": 3.199,
-  "image": "scores/1233.png?v=3",
-  "pdf": "scores/1233.pdf?v=3",
-  "thumb": "scores/thumb/1233.jpg?v=3",
+  "raw": 3.197,
+  "image": "scores/1233.png?v=4",
+  "pdf": "scores/1233.pdf?v=4",
+  "thumb": "scores/thumb/1233.jpg?v=4",
   "starText": "★★☆☆☆",
-  "diff": "기초 이상",
-  "eb": true
+  "diff": "기초 이상"
  },
  {
   "no": 1234,
@@ -12660,7 +12402,7 @@
    8
   ],
   "focus": "C4~E♭6 · 변박 8회 · 역취 10%",
-  "evaluation": "변박 8회 · 5·6·7잇단 1마디 · 역취 10% · 당김·붙임 8%",
+  "evaluation": "변박 8회 · 5·6·7잇단 1마디 · 역취 10% · 당김·붙임 9%",
   "tags": [
    "3/4/5/8/2/4/6/8/9/8/5/8/2/4/6/8/4/4",
    "복합 출제",
@@ -12672,13 +12414,12 @@
    60,
    87
   ],
-  "raw": 3.256,
-  "image": "scores/1241.png?v=3",
-  "pdf": "scores/1241.pdf?v=3",
-  "thumb": "scores/thumb/1241.jpg?v=3",
+  "raw": 3.27,
+  "image": "scores/1241.png?v=4",
+  "pdf": "scores/1241.pdf?v=4",
+  "thumb": "scores/thumb/1241.jpg?v=4",
   "starText": "★★☆☆☆",
-  "diff": "기초 이상",
-  "eb": true
+  "diff": "기초 이상"
  },
  {
   "no": 1242,
@@ -12884,13 +12625,12 @@
    62,
    87
   ],
-  "raw": 3.152,
-  "image": "scores/1245.png?v=3",
-  "pdf": "scores/1245.pdf?v=3",
-  "thumb": "scores/thumb/1245.jpg?v=3",
+  "raw": 3.156,
+  "image": "scores/1245.png?v=4",
+  "pdf": "scores/1245.pdf?v=4",
+  "thumb": "scores/thumb/1245.jpg?v=4",
   "starText": "★★☆☆☆",
-  "diff": "기초 이상",
-  "eb": true
+  "diff": "기초 이상"
  },
  {
   "no": 1246,
@@ -12991,13 +12731,12 @@
    58,
    87
   ],
-  "raw": 3.383,
-  "image": "scores/1247.png?v=3",
-  "pdf": "scores/1247.pdf?v=3",
-  "thumb": "scores/thumb/1247.jpg?v=3",
+  "raw": 3.389,
+  "image": "scores/1247.png?v=4",
+  "pdf": "scores/1247.pdf?v=4",
+  "thumb": "scores/thumb/1247.jpg?v=4",
   "starText": "★★★☆☆",
-  "diff": "중간",
-  "eb": true
+  "diff": "중간"
  },
  {
   "no": 1248,
@@ -13044,13 +12783,12 @@
    58,
    87
   ],
-  "raw": 3.072,
-  "image": "scores/1248.png?v=3",
-  "pdf": "scores/1248.pdf?v=3",
-  "thumb": "scores/thumb/1248.jpg?v=3",
+  "raw": 3.069,
+  "image": "scores/1248.png?v=4",
+  "pdf": "scores/1248.pdf?v=4",
+  "thumb": "scores/thumb/1248.jpg?v=4",
   "starText": "★★☆☆☆",
-  "diff": "기초 이상",
-  "eb": true
+  "diff": "기초 이상"
  },
  {
   "no": 1249,
@@ -13097,13 +12835,12 @@
    58,
    87
   ],
-  "raw": 3.005,
-  "image": "scores/1249.png?v=3",
-  "pdf": "scores/1249.pdf?v=3",
-  "thumb": "scores/thumb/1249.jpg?v=3",
+  "raw": 2.996,
+  "image": "scores/1249.png?v=4",
+  "pdf": "scores/1249.pdf?v=4",
+  "thumb": "scores/thumb/1249.jpg?v=4",
   "starText": "★★☆☆☆",
-  "diff": "기초",
-  "eb": true
+  "diff": "기초"
  },
  {
   "no": 1250,
@@ -13151,13 +12888,12 @@
    58,
    87
   ],
-  "raw": 3.57,
-  "image": "scores/1250.png?v=3",
-  "pdf": "scores/1250.pdf?v=3",
-  "thumb": "scores/thumb/1250.jpg?v=3",
+  "raw": 3.573,
+  "image": "scores/1250.png?v=4",
+  "pdf": "scores/1250.pdf?v=4",
+  "thumb": "scores/thumb/1250.jpg?v=4",
   "starText": "★★★☆☆",
-  "diff": "중간",
-  "eb": true
+  "diff": "중간"
  },
  {
   "no": 1251,
@@ -13208,13 +12944,12 @@
    58,
    87
   ],
-  "raw": 3.69,
-  "image": "scores/1251.png?v=3",
-  "pdf": "scores/1251.pdf?v=3",
-  "thumb": "scores/thumb/1251.jpg?v=3",
+  "raw": 3.682,
+  "image": "scores/1251.png?v=4",
+  "pdf": "scores/1251.pdf?v=4",
+  "thumb": "scores/thumb/1251.jpg?v=4",
   "starText": "★★★☆☆",
-  "diff": "중간 이상",
-  "eb": true
+  "diff": "중간 이상"
  },
  {
   "no": 1252,
@@ -13300,8 +13035,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 18%",
-  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 18% · 모르덴트·트릴 10곳",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 17%",
+  "evaluation": "변박 5회 · 5·6·7잇단 3마디 · 역취 17% · 모르덴트·트릴 10곳",
   "tags": [
    "6/8/12/8/4/4/6/8/2/4/3/4",
    "복합 출제",
@@ -13312,13 +13047,12 @@
    58,
    87
   ],
-  "raw": 3.177,
-  "image": "scores/1253.png?v=3",
-  "pdf": "scores/1253.pdf?v=3",
-  "thumb": "scores/thumb/1253.jpg?v=3",
+  "raw": 3.181,
+  "image": "scores/1253.png?v=4",
+  "pdf": "scores/1253.pdf?v=4",
+  "thumb": "scores/thumb/1253.jpg?v=4",
   "starText": "★★☆☆☆",
-  "diff": "기초 이상",
-  "eb": true
+  "diff": "기초 이상"
  },
  {
   "no": 1254,
@@ -13524,13 +13258,12 @@
    58,
    87
   ],
-  "raw": 3.278,
-  "image": "scores/1257.png?v=3",
-  "pdf": "scores/1257.pdf?v=3",
-  "thumb": "scores/thumb/1257.jpg?v=3",
+  "raw": 3.28,
+  "image": "scores/1257.png?v=4",
+  "pdf": "scores/1257.pdf?v=4",
+  "thumb": "scores/thumb/1257.jpg?v=4",
   "starText": "★★☆☆☆",
-  "diff": "기초 이상",
-  "eb": true
+  "diff": "기초 이상"
  },
  {
   "no": 1258,
@@ -13638,13 +13371,12 @@
    60,
    87
   ],
-  "raw": 3.631,
-  "image": "scores/1259.png?v=3",
-  "pdf": "scores/1259.pdf?v=3",
-  "thumb": "scores/thumb/1259.jpg?v=3",
+  "raw": 3.621,
+  "image": "scores/1259.png?v=4",
+  "pdf": "scores/1259.pdf?v=4",
+  "thumb": "scores/thumb/1259.jpg?v=4",
   "starText": "★★★☆☆",
-  "diff": "중간 이상",
-  "eb": true
+  "diff": "중간 이상"
  },
  {
   "no": 1260,
@@ -13694,13 +13426,12 @@
    60,
    87
   ],
-  "raw": 3.449,
-  "image": "scores/1260.png?v=3",
-  "pdf": "scores/1260.pdf?v=3",
-  "thumb": "scores/thumb/1260.jpg?v=3",
+  "raw": 3.448,
+  "image": "scores/1260.png?v=4",
+  "pdf": "scores/1260.pdf?v=4",
+  "thumb": "scores/thumb/1260.jpg?v=4",
   "starText": "★★★☆☆",
-  "diff": "중간",
-  "eb": true
+  "diff": "중간"
  },
  {
   "no": 1261,
@@ -13737,8 +13468,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 7회 · 역취 17%",
-  "evaluation": "변박 7회 · 5·6·7잇단 2마디 · 역취 17% · 당김·붙임 8%",
+  "focus": "B♭3~E♭6 · 변박 7회 · 역취 16%",
+  "evaluation": "변박 7회 · 5·6·7잇단 2마디 · 역취 16% · 당김·붙임 8%",
   "tags": [
    "3/4/7/8/4/4/7/8/4/4/5/8/3/4/4/4",
    "복합 출제",
@@ -13750,13 +13481,12 @@
    58,
    87
   ],
-  "raw": 3.758,
-  "image": "scores/1261.png?v=3",
-  "pdf": "scores/1261.pdf?v=3",
-  "thumb": "scores/thumb/1261.jpg?v=3",
+  "raw": 3.759,
+  "image": "scores/1261.png?v=4",
+  "pdf": "scores/1261.pdf?v=4",
+  "thumb": "scores/thumb/1261.jpg?v=4",
   "starText": "★★★★☆",
-  "diff": "어려움",
-  "eb": true
+  "diff": "어려움"
  },
  {
   "no": 1262,
@@ -13808,13 +13538,12 @@
    58,
    87
   ],
-  "raw": 3.407,
-  "image": "scores/1262.png?v=3",
-  "pdf": "scores/1262.pdf?v=3",
-  "thumb": "scores/thumb/1262.jpg?v=3",
+  "raw": 3.411,
+  "image": "scores/1262.png?v=4",
+  "pdf": "scores/1262.pdf?v=4",
+  "thumb": "scores/thumb/1262.jpg?v=4",
   "starText": "★★★☆☆",
-  "diff": "중간 이상",
-  "eb": true
+  "diff": "중간 이상"
  },
  {
   "no": 1263,
@@ -13864,13 +13593,12 @@
    58,
    87
   ],
-  "raw": 3.782,
-  "image": "scores/1263.png?v=3",
-  "pdf": "scores/1263.pdf?v=3",
-  "thumb": "scores/thumb/1263.jpg?v=3",
+  "raw": 3.762,
+  "image": "scores/1263.png?v=4",
+  "pdf": "scores/1263.pdf?v=4",
+  "thumb": "scores/thumb/1263.jpg?v=4",
   "starText": "★★★★☆",
-  "diff": "어려움",
-  "eb": true
+  "diff": "어려움"
  },
  {
   "no": 1264,
@@ -14032,13 +13760,12 @@
    58,
    87
   ],
-  "raw": 3.793,
-  "image": "scores/1266.png?v=3",
-  "pdf": "scores/1266.pdf?v=3",
-  "thumb": "scores/thumb/1266.jpg?v=3",
+  "raw": 3.792,
+  "image": "scores/1266.png?v=4",
+  "pdf": "scores/1266.pdf?v=4",
+  "thumb": "scores/thumb/1266.jpg?v=4",
   "starText": "★★★★☆",
-  "diff": "매우 어려움",
-  "eb": true
+  "diff": "매우 어려움"
  },
  {
   "no": 1267,
@@ -14088,13 +13815,12 @@
    58,
    87
   ],
-  "raw": 3.663,
-  "image": "scores/1267.png?v=3",
-  "pdf": "scores/1267.pdf?v=3",
-  "thumb": "scores/thumb/1267.jpg?v=3",
+  "raw": 3.667,
+  "image": "scores/1267.png?v=4",
+  "pdf": "scores/1267.pdf?v=4",
+  "thumb": "scores/thumb/1267.jpg?v=4",
   "starText": "★★★★☆",
-  "diff": "어려움",
-  "eb": true
+  "diff": "어려움"
  },
  {
   "no": 1268,
@@ -14185,8 +13911,8 @@
    8,
    8
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 10%",
-  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 10% · 당김·붙임 11%",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 14%",
+  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 14% · 당김·붙임 7%",
   "tags": [
    "2/4/3/4/9/8/3/4/2/4/3/4",
    "복합 출제",
@@ -14198,13 +13924,12 @@
    58,
    87
   ],
-  "raw": 3.473,
-  "image": "scores/1269.png?v=3",
-  "pdf": "scores/1269.pdf?v=3",
-  "thumb": "scores/thumb/1269.jpg?v=3",
+  "raw": 3.53,
+  "image": "scores/1269.png?v=4",
+  "pdf": "scores/1269.pdf?v=4",
+  "thumb": "scores/thumb/1269.jpg?v=4",
   "starText": "★★★☆☆",
-  "diff": "중간 이상",
-  "eb": true
+  "diff": "중간 이상"
  },
  {
   "no": 1270,
@@ -14238,8 +13963,8 @@
    7,
    7
   ],
-  "focus": "B♭3~E♭6 · 변박 5회 · 역취 13%",
-  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 13% · 모르덴트·트릴 16곳",
+  "focus": "B♭3~E♭6 · 변박 5회 · 역취 16%",
+  "evaluation": "변박 5회 · 5·6·7잇단 4마디 · 역취 16% · 모르덴트·트릴 12곳",
   "tags": [
    "7/8/3/4/5/8/6/8/4/4/3/4",
    "복합 출제",
@@ -14251,13 +13976,12 @@
    58,
    87
   ],
-  "raw": 3.39,
-  "image": "scores/1270.png?v=3",
-  "pdf": "scores/1270.pdf?v=3",
-  "thumb": "scores/thumb/1270.jpg?v=3",
+  "raw": 3.49,
+  "image": "scores/1270.png?v=4",
+  "pdf": "scores/1270.pdf?v=4",
+  "thumb": "scores/thumb/1270.jpg?v=4",
   "starText": "★★★☆☆",
-  "diff": "중간 이상",
-  "eb": true
+  "diff": "중간 이상"
  },
  {
   "no": 1271,
@@ -14304,13 +14028,12 @@
    58,
    87
   ],
-  "raw": 3.58,
-  "image": "scores/1271.png?v=3",
-  "pdf": "scores/1271.pdf?v=3",
-  "thumb": "scores/thumb/1271.jpg?v=3",
+  "raw": 3.574,
+  "image": "scores/1271.png?v=4",
+  "pdf": "scores/1271.pdf?v=4",
+  "thumb": "scores/thumb/1271.jpg?v=4",
   "starText": "★★★★☆",
-  "diff": "어려움",
-  "eb": true
+  "diff": "어려움"
  },
  {
   "no": 1272,
@@ -14356,13 +14079,12 @@
    58,
    87
   ],
-  "raw": 3.869,
-  "image": "scores/1272.png?v=3",
-  "pdf": "scores/1272.pdf?v=3",
-  "thumb": "scores/thumb/1272.jpg?v=3",
+  "raw": 3.873,
+  "image": "scores/1272.png?v=4",
+  "pdf": "scores/1272.pdf?v=4",
+  "thumb": "scores/thumb/1272.jpg?v=4",
   "starText": "★★★★☆",
-  "diff": "매우 어려움",
-  "eb": true
+  "diff": "매우 어려움"
  },
  {
   "no": 1273,
@@ -14415,13 +14137,12 @@
    59,
    87
   ],
-  "raw": 3.831,
-  "image": "scores/1273.png?v=3",
-  "pdf": "scores/1273.pdf?v=3",
-  "thumb": "scores/thumb/1273.jpg?v=3",
+  "raw": 3.822,
+  "image": "scores/1273.png?v=4",
+  "pdf": "scores/1273.pdf?v=4",
+  "thumb": "scores/thumb/1273.jpg?v=4",
   "starText": "★★★★☆",
-  "diff": "매우 어려움",
-  "eb": true
+  "diff": "매우 어려움"
  },
  {
   "no": 1274,
@@ -14528,13 +14249,12 @@
    58,
    87
   ],
-  "raw": 3.453,
-  "image": "scores/1275.png?v=3",
-  "pdf": "scores/1275.pdf?v=3",
-  "thumb": "scores/thumb/1275.jpg?v=3",
+  "raw": 3.459,
+  "image": "scores/1275.png?v=4",
+  "pdf": "scores/1275.pdf?v=4",
+  "thumb": "scores/thumb/1275.jpg?v=4",
   "starText": "★★★☆☆",
-  "diff": "중간 이상",
-  "eb": true
+  "diff": "중간 이상"
  },
  {
   "no": 1276,
@@ -14639,13 +14359,12 @@
    58,
    87
   ],
-  "raw": 3.78,
-  "image": "scores/1277.png?v=3",
-  "pdf": "scores/1277.pdf?v=3",
-  "thumb": "scores/thumb/1277.jpg?v=3",
+  "raw": 3.783,
+  "image": "scores/1277.png?v=4",
+  "pdf": "scores/1277.pdf?v=4",
+  "thumb": "scores/thumb/1277.jpg?v=4",
   "starText": "★★★★☆",
-  "diff": "어려움",
-  "eb": true
+  "diff": "어려움"
  },
  {
   "no": 1278,
@@ -14750,13 +14469,12 @@
    58,
    87
   ],
-  "raw": 3.83,
-  "image": "scores/1279.png?v=3",
-  "pdf": "scores/1279.pdf?v=3",
-  "thumb": "scores/thumb/1279.jpg?v=3",
+  "raw": 3.833,
+  "image": "scores/1279.png?v=4",
+  "pdf": "scores/1279.pdf?v=4",
+  "thumb": "scores/thumb/1279.jpg?v=4",
   "starText": "★★★★☆",
-  "diff": "매우 어려움",
-  "eb": true
+  "diff": "매우 어려움"
  },
  {
   "no": 1280,
@@ -14861,13 +14579,12 @@
    58,
    87
   ],
-  "raw": 3.69,
-  "image": "scores/1281.png?v=3",
-  "pdf": "scores/1281.pdf?v=3",
-  "thumb": "scores/thumb/1281.jpg?v=3",
+  "raw": 3.68,
+  "image": "scores/1281.png?v=4",
+  "pdf": "scores/1281.pdf?v=4",
+  "thumb": "scores/thumb/1281.jpg?v=4",
   "starText": "★★★★☆",
-  "diff": "어려움",
-  "eb": true
+  "diff": "어려움"
  },
  {
   "no": 1282,
@@ -14955,7 +14672,7 @@
    7
   ],
   "focus": "B♭3~E♭6 · 변박 4회 · 역취 13%",
-  "evaluation": "변박 4회 · 5·6·7잇단 1마디 · 역취 13% · 당김·붙임 12%",
+  "evaluation": "변박 4회 · 5·6·7잇단 1마디 · 역취 13% · 당김·붙임 9%",
   "tags": [
    "5/8/7/8/4/4/7/8/3/4",
    "복합 출제",
@@ -14967,13 +14684,12 @@
    58,
    87
   ],
-  "raw": 3.495,
-  "image": "scores/1283.png?v=3",
-  "pdf": "scores/1283.pdf?v=3",
-  "thumb": "scores/thumb/1283.jpg?v=3",
+  "raw": 3.377,
+  "image": "scores/1283.png?v=4",
+  "pdf": "scores/1283.pdf?v=4",
+  "thumb": "scores/thumb/1283.jpg?v=4",
   "starText": "★★★☆☆",
-  "diff": "중간 이상",
-  "eb": true
+  "diff": "중간 이상"
  },
  {
   "no": 1284,
@@ -15020,13 +14736,12 @@
    58,
    87
   ],
-  "raw": 3.691,
-  "image": "scores/1284.png?v=3",
-  "pdf": "scores/1284.pdf?v=3",
-  "thumb": "scores/thumb/1284.jpg?v=3",
+  "raw": 3.693,
+  "image": "scores/1284.png?v=4",
+  "pdf": "scores/1284.pdf?v=4",
+  "thumb": "scores/thumb/1284.jpg?v=4",
   "starText": "★★★★☆",
-  "diff": "어려움",
-  "eb": true
+  "diff": "어려움"
  },
  {
   "no": 1285,
@@ -15060,7 +14775,7 @@
    6
   ],
   "focus": "B♭3~E♭6 · 변박 4회 · 역취 11%",
-  "evaluation": "변박 4회 · 5·6·7잇단 4마디 · 역취 11% · 당김·붙임 7%",
+  "evaluation": "변박 4회 · 5·6·7잇단 4마디 · 역취 11% · 당김·붙임 8%",
   "tags": [
    "3/4/6/8/3/4/5/8/4/4",
    "복합 출제",
@@ -15072,13 +14787,12 @@
    58,
    87
   ],
-  "raw": 3.443,
-  "image": "scores/1285.png?v=3",
-  "pdf": "scores/1285.pdf?v=3",
-  "thumb": "scores/thumb/1285.jpg?v=3",
+  "raw": 3.44,
+  "image": "scores/1285.png?v=4",
+  "pdf": "scores/1285.pdf?v=4",
+  "thumb": "scores/thumb/1285.jpg?v=4",
   "starText": "★★★☆☆",
-  "diff": "중간 이상",
-  "eb": true
+  "diff": "중간 이상"
  },
  {
   "no": 1286,
@@ -15288,12 +15002,11 @@
    87
   ],
   "raw": 3.169,
-  "image": "scores/1289.png?v=3",
-  "pdf": "scores/1289.pdf?v=3",
-  "thumb": "scores/thumb/1289.jpg?v=3",
+  "image": "scores/1289.png?v=4",
+  "pdf": "scores/1289.pdf?v=4",
+  "thumb": "scores/thumb/1289.jpg?v=4",
   "starText": "★★★☆☆",
-  "diff": "중간 이상",
-  "eb": true
+  "diff": "중간 이상"
  },
  {
   "no": 1290,
@@ -15343,13 +15056,12 @@
    58,
    87
   ],
-  "raw": 3.622,
-  "image": "scores/1290.png?v=3",
-  "pdf": "scores/1290.pdf?v=3",
-  "thumb": "scores/thumb/1290.jpg?v=3",
+  "raw": 3.611,
+  "image": "scores/1290.png?v=4",
+  "pdf": "scores/1290.pdf?v=4",
+  "thumb": "scores/thumb/1290.jpg?v=4",
   "starText": "★★★★☆",
-  "diff": "어려움",
-  "eb": true
+  "diff": "어려움"
  },
  {
   "no": 1291,
@@ -15507,13 +15219,12 @@
    58,
    87
   ],
-  "raw": 4.027,
-  "image": "scores/1293.png?v=3",
-  "pdf": "scores/1293.pdf?v=3",
-  "thumb": "scores/thumb/1293.jpg?v=3",
+  "raw": 4.03,
+  "image": "scores/1293.png?v=4",
+  "pdf": "scores/1293.pdf?v=4",
+  "thumb": "scores/thumb/1293.jpg?v=4",
   "starText": "★★★★★",
-  "diff": "최상급",
-  "eb": true
+  "diff": "최상급"
  },
  {
   "no": 1294,
@@ -15552,7 +15263,7 @@
    8
   ],
   "focus": "C4~E♭6 · 변박 6회 · 역취 18%",
-  "evaluation": "변박 6회 · 5·6·7잇단 1마디 · 역취 18% · 당김·붙임 7%",
+  "evaluation": "변박 6회 · 5·6·7잇단 1마디 · 역취 18% · 당김·붙임 6%",
   "tags": [
    "2/4/4/4/5/8/7/8/2/4/7/8/4/4",
    "복합 출제",
@@ -15564,13 +15275,12 @@
    60,
    87
   ],
-  "raw": 3.673,
-  "image": "scores/1294.png?v=3",
-  "pdf": "scores/1294.pdf?v=3",
-  "thumb": "scores/thumb/1294.jpg?v=3",
+  "raw": 3.667,
+  "image": "scores/1294.png?v=4",
+  "pdf": "scores/1294.pdf?v=4",
+  "thumb": "scores/thumb/1294.jpg?v=4",
   "starText": "★★★★★",
-  "diff": "최상급",
-  "eb": true
+  "diff": "최상급"
  },
  {
   "no": 1295,
@@ -15728,13 +15438,12 @@
    58,
    87
   ],
-  "raw": 3.613,
-  "image": "scores/1297.png?v=3",
-  "pdf": "scores/1297.pdf?v=3",
-  "thumb": "scores/thumb/1297.jpg?v=3",
+  "raw": 3.615,
+  "image": "scores/1297.png?v=4",
+  "pdf": "scores/1297.pdf?v=4",
+  "thumb": "scores/thumb/1297.jpg?v=4",
   "starText": "★★★★☆",
-  "diff": "매우 어려움",
-  "eb": true
+  "diff": "매우 어려움"
  },
  {
   "no": 1298,
@@ -15768,7 +15477,7 @@
    6
   ],
   "focus": "B♭3~E♭6 · 변박 5회 · 역취 16%",
-  "evaluation": "변박 5회 · 5·6·7잇단 1마디 · 역취 16% · 당김·붙임 8%",
+  "evaluation": "변박 5회 · 5·6·7잇단 1마디 · 역취 16% · 당김·붙임 9%",
   "tags": [
    "4/4/7/8/9/8/6/8/3/4/4/4",
    "복합 출제",
@@ -15780,13 +15489,12 @@
    58,
    87
   ],
-  "raw": 3.348,
-  "image": "scores/1298.png?v=3",
-  "pdf": "scores/1298.pdf?v=3",
-  "thumb": "scores/thumb/1298.jpg?v=3",
+  "raw": 3.355,
+  "image": "scores/1298.png?v=4",
+  "pdf": "scores/1298.pdf?v=4",
+  "thumb": "scores/thumb/1298.jpg?v=4",
   "starText": "★★★★☆",
-  "diff": "매우 어려움",
-  "eb": true
+  "diff": "매우 어려움"
  },
  {
   "no": 1299,

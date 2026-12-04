@@ -1110,6 +1110,9 @@ class PieceBuilder:
         self._mtargets = list(cfg.get('mordent_measures') or ()) if cfg['level'] == '기초' else []
         self._mi = 0
         self.in_yeok = False        # 이 마디가 역취 프레이즈인가 (악보에 시 B♮5 가 나오게)
+        # 16분쉼표 리듬 다양화 — 곡마다 다른 자리에서 시작하도록 seed 로 어긋낸다
+        self._restvar = {'A': cfg['seed'] % 4, 'B': (cfg['seed'] // 4) % 4,
+                         'Bt': cfg['seed'] % 2}
 
     def set_key(self, key):
         self.fifths = KEY_FIFTHS[key]
@@ -1420,6 +1423,8 @@ class PieceBuilder:
         # --- 빔 ---
         apply_beams(items, meter, groups)
         enforce_slur_starts(items, meter, groups)
+        # --- 16분쉼표 리듬 다양화 (2026-12-04 승철 님 지시) ---
+        diversify_rest16(items, meter, groups, self._restvar)
         return items
 
     def add_graces(self, items, lv, meter, groups=None, mnum=0):
@@ -1699,6 +1704,174 @@ def apply_beams(items, meter, beat_groups=None):
                     for pos, i in enumerate(run):
                         val = 'begin' if pos == 0 else ('end' if pos == len(run) - 1 else 'continue')
                         items[i]['beams'].append((level, val))
+
+
+# ----------------------------------------------------------------------------
+# 16분쉼표 리듬 다양화 (2026-12-04 승철 님 지시)
+# ----------------------------------------------------------------------------
+# "16분쉼표+16분음표+8분음표 패턴이 다 이렇게 똑같다. 여러 가지로 엮어야 된다."
+#   (A) 16분쉼표 1 + 16분음표 1 + 8분음표 1 (한 박)
+#         R s e · s R e · e R s · e s R   — 네 가지를 곡마다 돌려 쓴다
+#   (B) 16분음표 네 개 (한 박)
+#         두 번에 한 번, 한 자리를 16분쉼표로 바꾼다
+#         R s s s · s R s s · s s R s · s s s R
+# 마디를 다 만든 뒤(빔·슬러까지 끝난 뒤) 기보만 손보므로 선율과 난수 소비는
+# 그대로다 — 같은 곡의 다른 마디는 예전과 한 음도 다르지 않다.
+RESTVAR_ON = True
+REST16_ORDERS = ('Rse', 'sRe', 'eRs', 'esR')   # 쉼표 자리 × 음표 차례
+REST16_RUN_EVERY = 2                            # 16분 네 개 중 몇 번마다 쉼표를 넣나
+REST16_GUARD = True                             # 뒤 음의 꾸밈표 '앞 음'은 건드리지 않는다
+
+
+def _fix_slur_pairs(items):
+    """리듬을 옮긴 뒤 슬러 짝을 바로잡는다.
+
+    쉼표를 가로지르게 된 슬러, 짝이 없어진 start/stop 을 지운다.
+    """
+    open_i = None
+    for i, it in enumerate(items):
+        if it.get('grace'):
+            continue
+        sl = it.get('slur') or []
+        if 'stop' in sl:
+            if open_i is None:
+                it['slur'] = [x for x in sl if x != 'stop'] or None
+            else:
+                if any(items[k]['rest'] for k in range(open_i + 1, i)):
+                    items[open_i]['slur'] = [x for x in (items[open_i].get('slur') or [])
+                                             if x != 'start'] or None
+                    it['slur'] = [x for x in sl if x != 'stop'] or None
+                open_i = None
+        if 'start' in (it.get('slur') or []):
+            if open_i is not None:            # 앞 start 에 stop 이 없었다
+                items[open_i]['slur'] = [x for x in (items[open_i].get('slur') or [])
+                                         if x != 'start'] or None
+            open_i = i
+    if open_i is not None:
+        items[open_i]['slur'] = [x for x in (items[open_i].get('slur') or [])
+                                 if x != 'start'] or None
+
+
+def diversify_rest16(items, meter, groups, state):
+    """한 박 안의 16분쉼표 리듬을 네 가지 꼴로 돌려 쓴다. 반환: 바꾼 박 수.
+
+    state 는 곡 하나가 쓰는 이어지는 자리표 {'A': (A) 차례, 'B': (B) 쉼표 자리,
+    'Bt': (B) 후보 수}. 곡마다 다른 자리에서 시작하도록 seed 로 어긋나게 둔다.
+    """
+    if not RESTVAR_ON:
+        return 0
+    bounds = beat_bounds(meter, groups)
+    starts, t = [], 0
+    for it in items:
+        if it.get('grace'):
+            starts.append(None)
+            continue
+        starts.append(t)
+        t += it['dur']
+
+    def beat_of(st):
+        for b in range(len(bounds) - 1):
+            if bounds[b] <= st < bounds[b + 1]:
+                return b
+        return len(bounds) - 2
+
+    beats = {}
+    for i, it in enumerate(items):
+        if it.get('grace'):
+            continue
+        beats.setdefault(beat_of(starts[i]), []).append(i)
+    plain = [i for i, it in enumerate(items) if not it.get('grace')]
+    last_note = plain[-1]
+
+    def moveable(i):
+        """그 자리를 옮기거나 쉼표로 바꿔도 되는 음인가."""
+        it = items[i]
+        if it['rest'] or it.get('tup'):
+            return False
+        if i > 0 and items[i - 1].get('grace'):
+            return False                     # 장식음이 붙은 음은 그대로 둔다
+        if i == last_note:
+            return False                     # 마디 끝 음(다음 마디 타이)은 그대로
+        # 슬러는 옮겨도 된다 — 쉼표를 가로지르게 되면 아래에서 그 슬러만 지운다.
+        if any(it.get(k) for k in ('tie', 'mordent', 'mordent_low', 'trill',
+                                   'stacc', 'accent', 'tenuto', 'bow')):
+            return False
+        if REST16_GUARD:
+            # 바로 뒤(쉼표는 건너뛰고) 음에 꾸밈표가 붙어 있으면, 이 음이 그 꾸밈표의
+            # '앞 음'이라 지우면 모르덴트 방향이 어긋난다 → 건드리지 않는다.
+            for j in range(i + 1, len(items)):
+                nxt = items[j]
+                if nxt.get('grace') or nxt['rest']:
+                    continue
+                if any(nxt.get(k) for k in ('mordent', 'mordent_low', 'trill')):
+                    return False
+                break
+        return True
+
+    def as_rest(it):
+        out = dict(it)
+        out.update(dur=3, ntype='16th', dot=False, rest=True, pitch=None)
+        for k in ('beams', 'slur', 'gslur', 'tie', 'acc', 'stacc', 'accent',
+                  'tenuto', 'mordent', 'mordent_low', 'trill', 'bow'):
+            out.pop(k, None)
+        return out
+
+    changed = 0
+    for b in sorted(beats):
+        idxs = beats[b]
+        # (A) 16분쉼표 + 16분음표 + 8분음표 — 쉼표 자리와 음표 차례를 돌린다
+        if len(idxs) == 3:
+            r16 = [i for i in idxs if items[i]['rest']
+                   and items[i]['ntype'] == '16th' and not items[i]['dot']]
+            s16 = [i for i in idxs if not items[i]['rest']
+                   and items[i]['ntype'] == '16th' and not items[i]['dot']]
+            e8 = [i for i in idxs if not items[i]['rest']
+                  and items[i]['ntype'] == 'eighth' and not items[i]['dot']]
+            if len(r16) == 1 and len(s16) == 1 and len(e8) == 1 \
+                    and moveable(s16[0]) and moveable(e8[0]):
+                want = REST16_ORDERS[state['A'] % 4]
+                state['A'] = state['A'] + 1
+                notes = [items[s16[0]], items[e8[0]]]      # 음높이 차례는 그대로
+                seq = []
+                for ch in want:
+                    if ch == 'R':
+                        seq.append(as_rest(items[r16[0]]))
+                    else:
+                        src = notes.pop(0)
+                        out = dict(src)
+                        out.update(dur=(6 if ch == 'e' else 3),
+                                   ntype=('eighth' if ch == 'e' else '16th'))
+                        out.pop('beams', None)
+                        seq.append(out)
+                for k, i in enumerate(idxs):
+                    items[i] = seq[k]
+                changed += 1
+        # (B) 16분음표 네 개 — 두 번에 한 번, 한 자리를 16분쉼표로
+        elif len(idxs) == 4 \
+                and all(not items[i]['rest'] and items[i]['ntype'] == '16th'
+                        and not items[i]['dot'] for i in idxs):
+            state['Bt'] = state['Bt'] + 1
+            if state['Bt'] % REST16_RUN_EVERY == 0:
+                pos = state['B'] % 4
+                target = None
+                for off in range(4):
+                    i = idxs[(pos + off) % 4]
+                    if moveable(i):
+                        target = i
+                        break
+                if target is not None:
+                    state['B'] = state['B'] + 1
+                    items[target] = as_rest(items[target])
+                    changed += 1
+
+    if changed:
+        _fix_slur_pairs(items)
+        for it in items:
+            if not it.get('grace'):
+                it.pop('beams', None)
+        apply_beams(items, meter, groups)
+        enforce_slur_starts(items, meter, groups)
+    return changed
 
 
 # ----------------------------------------------------------------------------
