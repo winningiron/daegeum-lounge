@@ -7,7 +7,7 @@
 <meta name="description" content="대금 초견 교본 460곡과 실전·모의고사 250곡(실전 연습 P001~P100 · 플랫 셋 모의고사 — E♭ 216곡 86%). 한 곡 안에 예측 없이 섞인 리듬·박자·음역을 별점 난이도로 골라 랜덤 출제합니다. 준비 시간 뒤 실전 테스트(무음) · 예비박+메트로놈 · 시작음만 듣기 가운데 골라 이어지고, 악보마다 예습 칩·완료/복습 표시·템포 배속·피아노 가이드·마디 하이라이트·마이크 음정 체크를 씁니다.">
 <meta name="theme-color" content="#f7f3ea">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎋</text></svg>">
-<link rel="stylesheet" href="assets/style.css?v=37">
+<link rel="stylesheet" href="assets/style.css?v=38">
 </head>
 <body>
 <header class="hero">
@@ -458,7 +458,6 @@
         <button class="pc-btn" id="pAB" aria-pressed="false">A–B</button>
         <button class="pc-btn" id="pCursorBtn" aria-pressed="true">마디 표시 켬</button>
         <button class="pc-btn" id="pBreath" aria-pressed="false">호흡 표시</button>
-        <button class="pc-btn more" id="pMore" aria-expanded="false" aria-controls="pbMore">더 보기 ▾</button>
       </div>
       <div class="pb-row pb-more" id="pbMore">
         <div class="pc-seg" id="pModeSeg" role="group" aria-label="재생 모드">
@@ -480,16 +479,18 @@
       </div>
       <span class="ptime" id="pTotal">0:00</span>
     </div>
-    <div class="zoom">
-      <button id="zOut" aria-label="축소">−</button>
-      <span id="zLevel">100%</span>
-      <button id="zIn" aria-label="확대">＋</button>
-      <button id="zFit" class="wide">화면 맞춤</button>
-    </div>
-    <div class="acts">
-      <button id="fsBtn" class="btn ghost" aria-pressed="false">전체 화면</button>
-      <a id="mPdf" class="btn" href="#" target="_blank" rel="noopener">PDF 열기</a>
-      <a id="mPrint" class="btn ghost" href="#" target="_blank" rel="noopener">인쇄</a>
+    <div class="bar-tools">
+      <div class="zoom">
+        <button id="zOut" aria-label="축소">−</button>
+        <span id="zLevel">100%</span>
+        <button id="zIn" aria-label="확대">＋</button>
+        <button id="zFit" class="wide">화면 맞춤</button>
+      </div>
+      <div class="acts">
+        <button id="fsBtn" class="btn ghost" aria-pressed="false">전체 화면</button>
+        <a id="mPdf" class="btn" href="#" target="_blank" rel="noopener">PDF 열기</a>
+        <a id="mPrint" class="btn ghost" href="#" target="_blank" rel="noopener">인쇄</a>
+      </div>
     </div>
     <button id="pFocusExit" class="pc-btn focus-exit">집중 연습 끝내기</button>
   </div>
@@ -539,6 +540,6 @@
 <script src="data/pieces.js?v=34"></script>
 <script src="data/practice.js?v=4"></script>
 <script src="assets/player.js?v=19"></script>
-<script src="assets/app.js?v=38"></script>
+<script src="assets/app.js?v=39"></script>
 </body>
 </html>

@@ -1413,19 +1413,11 @@
     });
   }
 
-  /* 초견연습 탭 ★ 다시 보기 필터 · 하단 도구 '더 보기' */
+  /* 초견연습 탭 ★ 다시 보기 필터 */
   const fReview = $('#fReview');
   if (fReview) fReview.addEventListener('click', () => {
     state.reviewOnly = !state.reviewOnly;
     render();
-  });
-  const pMore = $('#pMore');
-  if (pMore) pMore.addEventListener('click', () => {
-    const bar = document.querySelector('.modal-bar');
-    const open = bar.classList.toggle('bar-open');
-    pMore.setAttribute('aria-expanded', open ? 'true' : 'false');
-    pMore.textContent = open ? '접기 ▴' : '더 보기 ▾';
-    if (window.LoungePlayer && window.LoungePlayer.syncGeometry) setTimeout(() => window.LoungePlayer.syncGeometry(), 120);
   });
 
   /* 다른 화면·도구에서 쓰는 최소 인터페이스 */

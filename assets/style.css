@@ -474,10 +474,11 @@ details[open] summary::before{transform:rotate(90deg)}
 .zoom button.wide{width:auto;padding:0 12px;font-size:13px;font-weight:700}
 .zoom button:hover{background:#37332c}
 #zLevel{font-size:13px;min-width:52px;text-align:center;color:#cfc8ba;font-variant-numeric:tabular-nums}
-.acts{display:flex;gap:8px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
 .acts .btn{flex:0 0 auto;padding:9px 14px;border-radius:9px}
 .acts .btn.ghost{background:transparent;color:#f5f1e8;border-color:#3a362f}
 .acts .btn.ghost:hover{border-color:#6a6355}
+.bar-tools{flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
 .m-top-right{display:flex;align-items:center;gap:10px;flex:0 0 auto}
 /* 곡 이동 (헤더) — 악보 위를 가리지 않도록 도구 줄에만 둔다 */
 .m-nav{display:inline-flex;align-items:center;gap:2px;background:#2b2823;border:1px solid #3a362f;border-radius:10px;padding:2px}
@@ -603,7 +604,7 @@ details[open] summary::before{transform:rotate(90deg)}
 .modal.is-focus .modal-top{display:none}
 .modal.is-focus .stage{align-items:flex-start}
 .modal.is-focus .stage img{margin-top:0}
-.modal.is-focus .zoom,.modal.is-focus .acts{display:none}
+.modal.is-focus .zoom,.modal.is-focus .acts,.modal.is-focus .bar-tools{display:none}
 .modal.is-focus .modal-bar{justify-content:center}
 .modal.is-focus .bar-nav{display:inline-flex;margin-right:2px}
 .focus-exit{display:none;background:#9c3d2e;border-color:#b1543f}
@@ -818,8 +819,8 @@ main.mock{max-width:1180px;margin:0 auto;padding:22px 22px 46px}
 .m-eval .stars{color:#e8b95e;letter-spacing:1px}
 .m-eval[hidden]{display:none!important}
 @media(max-width:480px){
-  .m-eval{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .modal-top .m-meta{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  .m-eval{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
+  .modal-top .m-meta{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;line-height:1.35}
   main.mock{padding:18px 14px 38px}
   .mp-label{flex:0 0 100%}
   .mock-legend{padding:14px 14px}
@@ -921,37 +922,42 @@ details.mock-legend summary{
 /* ============================================================
    2026-12-03 v3 — 교차 검수 반영 (모바일 도구줄·칩·리포트·약점)
    ============================================================ */
-/* 하단 도구: 기본 줄 + 더 보기 줄 */
+/* 하단 도구: 연주 줄 + 보조 도구 줄 (모두 그대로 보이게) */
 .player-bar{flex:1 1 100%;display:flex;flex-direction:column;gap:6px;min-width:0}
 .pb-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0}
-.pb-more{flex:1 1 100%}
-.pc-btn.more{display:none;background:#211f1a;border-style:dashed;color:#cfc8ba}
-.modal-bar.bar-open .pc-btn.more{color:#fff;border-color:#6a6355}
-@media(min-width:721px){.pb-more{flex:0 1 auto}}
 
-/* 모바일: 2줄 컴팩트 (연주·A–B·마디·호흡·더 보기 / 배속) + 접힌 보조 도구 */
+/* 모바일: 연주·A–B·마디·호흡 한 줄 → 배속 한 줄 → 재생 모드 한 줄 → 나머지 도구 한 줄.
+   어느 것도 '더 보기' 뒤에 감추지 않는다(2026-12-03 v3에서 감춘 것을 되돌림). */
 @media(max-width:720px){
   .player-bar{gap:5px}
-  .pb-row{gap:5px;flex-wrap:wrap}
-  .pb-main .pc-btn{height:30px;padding:0 8px;font-size:11px}
+  .pb-row{gap:5px}
+  .pb-main .pc-btn{height:30px;padding:0 8px;font-size:11.5px}
   .pb-main .pc-btn.play{min-width:64px}
-  #pMore{display:inline-flex;margin-left:auto}
-  .pc-seg.small{flex:1 1 100%;order:6}
-  .pc-seg.small button{flex:1 1 0;padding:0 1px;font-size:10.5px}
-  .pb-more{display:none}
-  .modal-bar.bar-open .pb-more{display:flex}
-  .modal-bar .zoom,.modal-bar .acts{display:none}
-  .modal-bar.bar-open .zoom,.modal-bar.bar-open .acts{display:flex}
-  .modal-bar.bar-open{align-items:center}
+  #pSpeed{flex:1 1 100%;order:2}
+  #pSpeed button{flex:1 1 0;min-width:0;height:30px;padding:0 1px;font-size:10.5px}
+  .pb-more{flex:1 1 100%}
+  .pb-more .pc-seg{flex:1 1 100%}
+  .pb-more .pc-seg button{flex:1 1 auto;height:30px;padding:0 4px;font-size:11px}
+  .pb-more .pc-btn{height:30px;padding:0 8px;font-size:11.5px}
   .modal-bar{padding:7px 8px calc(8px + env(safe-area-inset-bottom))}
   .modal-bar .pbar{order:9}
+  .bar-tools{gap:5px;justify-content:flex-start}
+  /* 좁은 화면에서는 묶음을 풀어 버튼 하나씩 줄바꿈 — 겹치거나 잘리지 않게 */
+  .bar-tools .zoom,.bar-tools .acts{display:contents}
+  .bar-tools .zoom button{height:30px;border-radius:8px;flex:0 0 auto}
+  .bar-tools .zoom button:not(.wide){width:30px;font-size:16px}
+  .bar-tools .zoom button.wide{width:auto;padding:0 9px;font-size:11.5px;white-space:nowrap}
+  .bar-tools #zLevel{min-width:38px;font-size:11.5px}
+  .bar-tools .acts .btn{padding:6px 9px;font-size:11.5px;border-radius:8px;white-space:nowrap}
+  /* 악보 한 장이 화면에 조금 더 들어오도록 위아래 여백만 줄인다 */
+  .stage img{margin:10px auto}
 }
 
 /* 예습 칩: 390px에서도 '포인트'가 잘리지 않게 2줄까지 늘어나고 최소 12px */
 @media(max-width:640px){
   .m-strip{flex-wrap:wrap;align-items:flex-start}
   .m-chips{flex:1 1 100%;flex-wrap:wrap;overflow:visible;gap:4px}
-  .m-chip{max-width:100%;font-size:12px;padding:4px 9px;white-space:normal;line-height:1.35}
+  .m-chip{max-width:100%;font-size:11.5px;padding:3px 9px;white-space:normal;line-height:1.3}
   .m-chip b{font-size:10.5px}
   .m-chip span{white-space:normal;overflow:visible;text-overflow:clip}
   .m-marks{flex:0 0 auto;margin-left:auto}
@@ -971,7 +977,7 @@ details.mock-legend summary{
 }
 .hc-chip i{font-style:normal;font-size:10px;color:#e0a98a}
 .hc-chip:hover{background:#463026;border-color:#a3614c}
-@media(max-width:640px){.hc-chip{height:24px;font-size:11px;padding:0 8px}.m-hard{padding:4px 8px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none}.m-hard::-webkit-scrollbar{display:none}}
+@media(max-width:640px){.hc-chip{height:24px;font-size:11px;padding:0 8px}.m-hard{padding:4px 8px;gap:5px;flex-wrap:wrap;overflow:visible;white-space:normal}}
 
 /* 호흡 자리 표시 */
 .breath-layer{position:absolute;left:0;top:0;pointer-events:none;z-index:4}
