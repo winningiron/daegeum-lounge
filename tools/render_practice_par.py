@@ -55,7 +55,7 @@ def job(cfg):
     return row, f"{row.get('m') or row.get('p')} {row['bars']}마디 {mt['notes']}음 raw {row['raw']}"
 
 
-def main(procs=2):
+def main(procs=2, rng=None):
     t0 = time.time()
     keep = set(keep_numbers())
     mock_rows = {r['no']: r for r in json.load(open(os.path.join(REPO, 'tools', 'source', 'mock.json'),
@@ -64,11 +64,11 @@ def main(procs=2):
                                                    encoding='utf-8'))}
     todo = []
     for cfg in gm.MOCK_PIECES:
-        if cfg['no'] in keep:
+        if cfg['no'] in keep and (not rng or rng[0] <= cfg['no'] <= rng[1]):
             cfg['_stars'] = mock_rows.get(cfg['no'], {}).get('stars', 0.0)
             todo.append(cfg)
     for cfg in gr.real_pieces():
-        if cfg['no'] in keep:
+        if cfg['no'] in keep and (not rng or rng[0] <= cfg['no'] <= rng[1]):
             cfg['_stars'] = real_rows.get(cfg['no'], {}).get('stars', 0.0)
             todo.append(cfg)
     with Pool(procs) as pool:
@@ -90,4 +90,8 @@ if __name__ == '__main__':
     procs = 2
     if '--procs' in args:
         procs = int(args[args.index('--procs') + 1])
-    main(procs)
+    rng = None
+    if '--range' in args:                    # 300초 제한에 맞춰 나눠 돌릴 때
+        i = args.index('--range')
+        rng = (int(args[i + 1]), int(args[i + 2]))
+    main(procs, rng)
