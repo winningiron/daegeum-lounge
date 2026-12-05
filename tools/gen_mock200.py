@@ -38,7 +38,7 @@ import gen_scores as g
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 SCORES = os.path.join(REPO, 'scores')
 THUMBS = os.path.join(SCORES, 'thumb')
-MOCK_VER = 5                      # 악보를 다시 조판하면 올린다 (브라우저 캐시)
+MOCK_VER = 6                      # 악보를 다시 조판하면 올린다 (브라우저 캐시)
                                   # 4: 2026-12-04 16분쉼표 리듬 패턴 다양화
                                   # 5: 2026-12-04 리듬·박자·선율 다양화
 BASE_NO = 1000                    # M001 = 1001 (기존 1~460 과 파일 이름이 겹치지 않게)
@@ -378,7 +378,7 @@ def build_configs():
                 subito=([] if tier < 3 else [m for m in peaks[:1]]),
                 sf=([] if tier < 3 else pick_measure(rng, total, lambda m: True, set(peaks), 2)),
                 words=words, mix=recipe, gid=101 + (i % 200),
-                yeok_top=(84 if tier == 1 else 88), no_yeok=(tier == 1),
+                yeok_top=(84 if tier == 1 else 89), no_yeok=(tier == 1),
                 title='', tags=[])
             problems = g.check_line_plan(cfg)
             if problems:
@@ -513,7 +513,7 @@ def build_eb_configs():
                 subito=([] if tier < 4 else peaks[:1]),
                 sf=([] if tier < 3 else pick_measure(rng, total, lambda m: True, set(peaks), 2)),
                 words=words, mix=recipe, gid=301 + i,
-                yeok_top=88, no_yeok=(tier == 0), yeok_natural=True,
+                yeok_top=89, no_yeok=(tier == 0), yeok_natural=True,
                 yeok_phrases=((1, 2) if tier >= 3 else (1, 1)),
                 stem_fix=True, title='', tags=[])
             problems = g.check_line_plan(cfg)

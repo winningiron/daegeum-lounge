@@ -62,7 +62,11 @@ LOW_MIDI, HIGH_MIDI = 58, 89          # 대금 B♭3 ~ F6
 LOW_REG_MAX = 62                       # D4
 HIGH_REG_MIN = 83                      # B5(시) — 역취의 첫 음
 YEOK_LO, YEOK_HI = 83, 87              # 역취 핵심 음역: 시5 B5 · 도6 C6 · 레6 D6 · 미♭6 E♭6
-YEOK_TOP = 88                          # 역취 구간에서 E6 까지 지나갈 수 있게 (F6 은 곡의 꼭짓점)
+YEOK_TOP = 89                          # 역취 상한 = 파6 F6 (MIDI 89, 대금 최고음). 2026-12-05 승철 님 지시:
+                                       # "역취 F까지 있는데 악보에는 F가 장식음에만 쓰이고 메인음에 잘 안 나온다."
+YEOK_WALK = 88                         # 평소 역취 프레이즈 선율이 오르내리는 상한 (미6 E6).
+                                       # 상한을 통째로 파6까지 열면 선율이 반사벽에 붙어 파6만 남발하므로,
+                                       # 파6은 프레이즈마다 한 번 정한 꼭짓점(place_crest)에서만 쓴다.
 
 # 한 곡 = 7단, A4 세로 한 페이지.
 # 12/8 마디가 들어간 줄은 한 줄 5마디까지만 (음표가 빽빽해지지 않게),
@@ -1250,6 +1254,7 @@ class PieceBuilder:
         self._mtargets = list(cfg.get('mordent_measures') or ()) if cfg['level'] == '기초' else []
         self._mi = 0
         self.in_yeok = False        # 이 마디가 역취 프레이즈인가 (악보에 시 B♮5 가 나오게)
+        self.crest_done = False     # 이 곡에서 역취 꼭짓점 파6을 이미 찍었는가 (프레이즈마다 한 번)
         # 16분쉼표 리듬 다양화 — 곡마다 다른 자리에서 시작하도록 seed 로 어긋낸다
         self._restvar = {'A': cfg['seed'] % 4, 'B': (cfg['seed'] // 4) % 4,
                          'Bt': cfg['seed'] % 2}
@@ -1382,7 +1387,7 @@ class PieceBuilder:
         return m.center
 
     def make_measure(self, meter, pattern_txt, mnum, is_phrase_end, is_final,
-                     tie_ok_next=True, groups=None, seq=None):
+                     tie_ok_next=True, groups=None, seq=None, crest=False):
         items, total = expand(pattern_txt)
         assert total == METER_TOTAL[meter], (meter, pattern_txt, total)
         lv = self.cfg['level']
@@ -1443,6 +1448,10 @@ class PieceBuilder:
                 last['dpos'] = self.mel.dpos
                 last['pitch'] = self.mel.pitch_of(self.mel.dpos)
 
+        # --- 역취 꼭짓점: 이 프레이즈에서 한 번, 선율이 이미 높은 자리를 파6으로 올린다 ---
+        if crest:
+            self.place_crest(note_items)
+
         # --- 장식음 ---
         # 임시표 계산보다 먼저 넣어, 같은 마디 앞 음의 임시표 영향을 장식음에도 반영한다.
         self.add_graces(items, lv, meter, groups, mnum=mnum)
@@ -1464,6 +1473,8 @@ class PieceBuilder:
         for it in items:
             if it['rest']:
                 continue
+            if it.get('crest'):
+                continue                 # 꼭짓점 파6은 조표 그대로 — 반음 변화를 덧씌우지 않는다
             letter, octv, base_alter = it['pitch']
             alt = base_alter
             # 역취 프레이즈에서는 시(B♮5)를 실제로 지나가게 한다. 플랫 조표에서는
@@ -1513,11 +1524,16 @@ class PieceBuilder:
                     it['tenuto'] = True
             # 트릴 → 모르덴트 순서로 정한다. 한 음에 트릴과 모르덴트를 겹쳐 붙이지 않는다
             # (두 꾸밈표가 같은 자리에 포개져 읽을 수 없게 된다).
+            # 파6(F6)은 대금 최고음이라 위음(G6)이 음역 밖이다 — 윗모르덴트·트릴을 얹지 않는다.
+            at_top = midi_of(*it['pitch']) >= HIGH_MIDI
             if lv == '고급' and it['dur'] >= 18 and r.random() < 0.30:
-                it['trill'] = True
-                self.features.add('트릴')
+                if not at_top:
+                    it['trill'] = True
+                    self.features.add('트릴')
             if it['dur'] >= 12 and not it.get('acc_note') and not it.get('trill'):
-                if lv in ('중급',) and r.random() < 0.16:
+                if at_top:
+                    pass                 # 파6은 위음이 음역 밖 — 모르덴트를 얹지 않는다
+                elif lv in ('중급',) and r.random() < 0.16:
                     self.set_mordent(items, it)
                 elif lv == '고급' and r.random() < 0.16:
                     self.set_mordent(items, it)
@@ -1571,6 +1587,51 @@ class PieceBuilder:
         # --- 16분쉼표 리듬 다양화 (2026-12-04 승철 님 지시) ---
         diversify_rest16(items, meter, groups, self._restvar)
         return items
+
+    def place_crest(self, note_items):
+        """역취 프레이즈의 꼭짓점 한 곳을 파6(F6, MIDI 89)으로 올린다.
+
+        2026-12-05 승철 님: "역취 F까지 있는데 악보에는 F가 장식음에만 쓰이고 메인음에
+        잘 안 나온다." 역취 상한만 통째로 열면 선율이 상한(반사벽)에 붙어 파6이 남발하므로,
+        프레이즈마다 한 번만 — 선율이 이미 높은 자리(앞뒤가 도6~미6 안)를 골라 오르내림이
+        장3도(4반음) 안쪽으로 자연스럽게 파6을 놓는다. 붙임줄·짧은 음·첫음·끝음·음역 밖 자리는 건넌다.
+        """
+        if (self.cfg.get('yeok_top') or 0) < HIGH_MIDI:
+            return False                 # 이 곡은 역취 상한이 파6까지 열려 있지 않다
+        if self.mel.alters.get('F', 0) != 0:
+            return False                 # 샵 조에서는 '파'가 F♯6(90)이라 대금 음역 밖이다
+        dpos_f6 = None
+        for dp in range(40, 60):
+            if self.mel.midi(dp) == HIGH_MIDI:
+                dpos_f6 = dp
+                break
+        if dpos_f6 is None:
+            return False                 # 이 조에 파6 자리가 없다 (F♭ 조 등)
+        best = None
+        for i in range(1, len(note_items) - 1):
+            it = note_items[i]
+            if it['dur'] < 6 or it.get('tie') or 'dpos' not in it:
+                continue                 # 8분음표 이상·붙임줄 아님·음높이가 정해진 음만
+            pv, nx = note_items[i - 1], note_items[i + 1]
+            if 'dpos' not in pv or 'dpos' not in nx:
+                continue                 # 앞 마디에서 붙임줄로 이어진 음은 자리가 없다
+            pvm, nxm = self.mel.midi(pv['dpos']), self.mel.midi(nx['dpos'])
+            # 앞뒤가 도6(84)~미6(88) 안이라야 파6으로 오르내림이 장3도(4반음) 안쪽이다
+            if not (85 <= pvm <= YEOK_WALK and 85 <= nxm <= YEOK_WALK):
+                continue
+            # 오르내림이 작은 자리 먼저, 그다음 긴 음 — 꼭짓점으로 자연스럽게 읽히도록
+            score = (-max(HIGH_MIDI - pvm, HIGH_MIDI - nxm), min(it['dur'], 18), -abs(i - 2))
+            if best is None or score > best[0]:
+                best = (score, i)
+        if best is None:
+            return False
+        it = note_items[best[1]]
+        it['dpos'] = dpos_f6
+        it['pitch'] = self.mel.pitch_of(dpos_f6)
+        it['alter'] = it['pitch'][2]
+        it['crest'] = True
+        self.crest_done = True
+        return True
 
     def add_graces(self, items, lv, meter, groups=None, mnum=0):
         if self.cfg.get('no_grace'):
@@ -2220,25 +2281,25 @@ def tier_high_ok(cfg):
     return cfg.get('tier', cfg['level']) in ('중급', '고급')
 
 
-def yeokchwi_plan(cfg, total):
-    """{마디번호: 'high'|'approach'} — 역취 프레이즈 계획.
+def _yeok_plan(cfg, total):
+    """(계획, 고른 프레이즈 목록, 프레이즈 길이) — 역취 프레이즈 계획의 본체.
 
     피하는 자리: 곡의 마지막 마디, 조가 바뀌는 마디, peak/low 로 저취·꼭짓점을
     찍는 마디(그 마디는 지정한 음높이를 실제로 지나야 한다), 한 옥타브 위
     시퀀스를 이미 쓰는 마디(그 자체가 역취 시퀀스다).
     """
     if cfg.get('no_yeok'):
-        return {}
+        return {}, [], 0
     tier = cfg.get('tier', cfg['level'])
     if cfg['level'] == '기초':
-        return {}
+        return {}, [], 0
     lo, hi = cfg.get('midi_range', (LOW_MIDI, HIGH_MIDI))
     top = cfg.get('yeok_top') or hi
     if top < YEOK_LO:                  # 역취에 닿지 않는 곡 (기초)
-        return {}
+        return {}, [], 0
     nphrases = total // 4
     if nphrases < 4:
-        return {}
+        return {}, [], 0
     rmin, rmax = cfg.get('yeok_phrases') or YEOK_PHRASES.get(tier, (1, 1))
     rng = random.Random(cfg.get('seed', 1) * 97 + 31)
     want = rng.randint(rmin, rmax)
@@ -2259,7 +2320,7 @@ def yeokchwi_plan(cfg, total):
     late = [p for p in cands if p >= max(1, int(nphrases * (0.55 if tier != '초급' else 0.65)))]
     pool = late or cands
     if not pool:
-        return {}
+        return {}, [], 0
     picks = []
     while len(picks) < want and pool:
         p = rng.choice(pool)
@@ -2275,7 +2336,33 @@ def yeokchwi_plan(cfg, total):
             plan[m] = 'high'
         if p * 4 >= 1 and (p * 4) not in plan:     # 올라가는 다리 한 마디
             plan[p * 4] = 'approach'
-    return plan
+    return plan, picks, run
+
+
+def yeokchwi_plan(cfg, total):
+    """{마디번호: 'high'|'approach'} — 역취 프레이즈 계획."""
+    return _yeok_plan(cfg, total)[0]
+
+
+def yeok_plan(cfg, total):
+    """({마디번호: 'high'|'approach'}, {꼭짓점 마디}) — 역취 프레이즈 계획과 파6 꼭짓점 자리.
+
+    2026-12-05 — 역취 상한을 파6(F6)까지 열면서, 파6이 장식음이 아니라 메인음으로
+    한 번은 또렷이 나오게 한다. 프레이즈마다 한 마디를 꼭짓점으로 정하고, 그 마디에서
+    선율이 이미 파6 근처(도6~미6)를 지나가는 자리를 골라 파6으로 올린다(place_crest).
+    꼭짓점은 곡의 뒤쪽 프레이즈에 둔다 — 중급은 마지막 한 프레이즈, 고급은 마지막 두 프레이즈.
+    """
+    plan, picks, run = _yeok_plan(cfg, total)
+    if (cfg.get('yeok_top') or cfg['midi_range'][1]) < YEOK_TOP:
+        return plan, set()             # 역취 상한이 파6까지 열린 곡만 (초급·중간 단계 실전곡 제외)
+    tier = cfg.get('tier', cfg['level'])
+    want = 2 if tier == '고급' else 1
+    crest = set()
+    for p in picks[-want:]:
+        for m in range(p * 4 + 1, min(total - 1, p * 4 + run) + 1):
+            if plan.get(m) == 'high':
+                crest.add(m)
+    return plan, crest
 
 
 # ----------------------------------------------------------------------------
@@ -2410,7 +2497,7 @@ def _build_piece(cfg, per_system, breaks_at, slur_place):
 
     # 1) 마디별 리듬 패턴을 먼저 정한다 (타이 여부를 다음 마디로 판단하기 위해)
     gplan = grouping_plan(cfg)             # 변형 박 묶음을 쓰는 마디 {마디번호: 묶음}
-    yplan = yeokchwi_plan(cfg, total)      # 역취 프레이즈 {마디번호: 'high'|'approach'}
+    yplan, ycrest = yeok_plan(cfg, total)  # 역취 프레이즈 {마디: 'high'|'approach'} + 파6 꼭짓점 마디
     plans = []
     _n = 0
     for _si, (_count, _meter) in enumerate(sections):
@@ -2485,13 +2572,15 @@ def _build_piece(cfg, per_system, breaks_at, slur_place):
                 zone = None                # 지정한 꼭짓점·저취를 그대로 지나가게 둔다
             _ycap = cfg.get('yeok_top') or cfg['midi_range'][1]
             if zone == 'high':
-                b.mel.set_window(YEOK_LO - 2, YEOK_TOP,
+                b.mel.set_window(YEOK_LO - 2, YEOK_WALK,
                                  (YEOK_LO + YEOK_HI) / 2.0 + 0.5, cap=_ycap)
             elif zone == 'approach':
-                b.mel.set_window(YEOK_APPROACH_LO, max(YEOK_HI, _ycap - 1),
+                b.mel.set_window(YEOK_APPROACH_LO, max(YEOK_HI, min(_ycap, YEOK_WALK) - 1),
                                  (YEOK_APPROACH_LO + YEOK_HI) / 2.0, cap=_ycap)
             else:
                 b.mel.reset_window()
+            # 이 마디에서 역취 꼭짓점(파6)을 찍을 수 있는가 — 프레이즈마다 한 번만
+            crest_here = (zone == 'high' and mnum in ycrest and not b.crest_done)
             b.in_yeok = (zone == 'high' and tier_high_ok(cfg))
             if mnum % 4 == 1 and mnum > 1:
                 b.mel.phrase_start(near=bool(cfg.get('phrase_near')))
@@ -2537,7 +2626,8 @@ def _build_piece(cfg, per_system, breaks_at, slur_place):
                 if plans[_idx + 1]['mnum'] in key_changes:
                     tie_ok_next = False      # 조표가 바뀌는 마디로는 타이를 넘기지 않는다
             items = b.make_measure(meter, pat, mnum, is_phrase_end, is_final,
-                                   tie_ok_next=tie_ok_next, groups=groups, seq=seq)
+                                   tie_ok_next=tie_ok_next, groups=groups, seq=seq,
+                                   crest=crest_here)
 
             # --- 방향 요소 ---
             dirs = []
