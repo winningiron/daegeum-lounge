@@ -73,7 +73,7 @@ def main():
         mids = [n[2] for n in tl['notes'] if n[4] != 1]
         main += len(mids)
         low += sum(1 for m in mids if m <= 62)
-        high += sum(1 for m in mids if 83 <= m <= 87)
+        high += sum(1 for m in mids if 82 <= m <= 89)
         leaps += sum(1 for a, b in zip(mids, mids[1:]) if abs(b - a) >= 7)
         minms = min(minms, min(n[1] for n in tl['notes'] if n[4] != 1))
     want(main == 97462, '본음 97,462 (실제 %d)' % main)

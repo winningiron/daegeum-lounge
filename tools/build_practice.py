@@ -17,6 +17,7 @@
 import json
 import os
 import re
+import sys
 import collections
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -142,14 +143,14 @@ def enrich(p, kind):
         'point': point,
         'lo': lo,
         'hi': hi,
-        'yoechwi': bool(hi_midi and hi_midi >= 83),     # 역취 프레이즈 B5 이상
+        'yoechwi': bool(hi_midi and hi_midi >= 82),     # 역취 프레이즈 B♭5 이상
         'cats': cats,
         'band': band_of(p['stars']),
-        # 파일 내용이 바뀌면 캐시를 새로 받게 버전을 올린다
-        # v5: 2026-12-04 16분쉼표 리듬 패턴 다양화로 악보를 다시 조판했다
-        'image': p['image'].split('?')[0] + '?v=5',
-        'pdf': p['pdf'].split('?')[0] + '?v=5',
-        'thumb': p['thumb'].split('?')[0] + '?v=5',
+        # 파일 내용이 바뀌면 캐시를 새로 받게 버전을 올린다 — 조판기가 쓴 버전(mock.json 의 ?v=)을
+        # 그대로 넘긴다 (2026-12-05: 여기서 ?v=5 로 고정해 두어 새 조판이 캐시에 가려졌다).
+        'image': p['image'],
+        'pdf': p['pdf'],
+        'thumb': p['thumb'],
     }
 
 
@@ -161,8 +162,15 @@ def main():
 
     old = [p for p in mocks if int(p['code'][1:]) <= 200]
     new = [p for p in mocks if int(p['code'][1:]) > 200]
-    keep_old = pick_old_mocks(old)
-    keep_mock = sorted(new + keep_old, key=lambda p: int(p['code'][1:]))
+    if '--keep' in sys.argv:
+        # 이미 정해 둔 250곡(tools/practice_keep.json)을 그대로 다시 쓴다 — 악보만 새로 조판했을 때
+        keep_path = os.path.join(ROOT, 'tools', 'practice_keep.json')
+        keep_no = set(json.load(open(keep_path, encoding='utf-8'))['keep'])
+        keep_mock = sorted([p for p in mocks if p['no'] in keep_no], key=lambda p: int(p['code'][1:]))
+        reals = [p for p in reals if p['no'] in keep_no]
+    else:
+        keep_old = pick_old_mocks(old)
+        keep_mock = sorted(new + keep_old, key=lambda p: int(p['code'][1:]))
 
     items = [enrich(p, 'real') for p in reals] + [enrich(p, 'mock') for p in keep_mock]
 

@@ -2,7 +2,7 @@
 """곡 난이도 지표·별점 산식 (실전·모의고사 250곡 공용).
 
 타임라인(data/tl/NNN.json)과 곡 메타(조표·박자)만 보고 다음을 센다.
-  - 역취 비중(%)            : B5 이상 음 / 본음
+  - 역취 비중(%)            : B♭5(역취의 첫 음) 이상 음 / 본음
   - 5도 이상 도약(%)        : 이웃 본음 사이 7반음 이상
   - 잇단음표 마디 수        : 한 박을 5·6·7·9로 나눈 음이 있는 마디
   - 당김·붙임 비중(%)       : 점8분(0.75박)·16분(0.25박) 음 / 본음
@@ -72,7 +72,7 @@ def features(tl, meters):
     main = [n for n in notes if n[4] != 1]
     mids = [n[2] for n in main]
     n_main = max(1, len(main))
-    yo = sum(1 for m in mids if m >= 83) / n_main * 100
+    yo = sum(1 for m in mids if m >= 82) / n_main * 100      # 역취 B♭5(82)부터
     leaps = sum(1 for a, b in zip(mids, mids[1:]) if abs(b - a) >= 7) / max(1, len(mids) - 1) * 100
     tup_bars = set()
     odd_bars = 0

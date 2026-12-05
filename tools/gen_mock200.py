@@ -38,7 +38,7 @@ import gen_scores as g
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 SCORES = os.path.join(REPO, 'scores')
 THUMBS = os.path.join(SCORES, 'thumb')
-MOCK_VER = 7                      # 악보를 다시 조판하면 올린다 (브라우저 캐시) · 7: 파6 90%
+MOCK_VER = 8                      # 악보를 다시 조판하면 올린다 (브라우저 캐시) · 7: 파6 90% · 8: 파6 60%+전 구간 역취
                                   # 4: 2026-12-04 16분쉼표 리듬 패턴 다양화
                                   # 5: 2026-12-04 리듬·박자·선율 다양화
 BASE_NO = 1000                    # M001 = 1001 (기존 1~460 과 파일 이름이 겹치지 않게)
@@ -513,7 +513,9 @@ def build_eb_configs():
                 subito=([] if tier < 4 else peaks[:1]),
                 sf=([] if tier < 3 else pick_measure(rng, total, lambda m: True, set(peaks), 2)),
                 words=words, mix=recipe, gid=301 + i,
-                yeok_top=89, no_yeok=(tier == 0), yeok_natural=True,
+                # 2026-12-05 — M201~208(tier 0 입문)도 역취를 소량 허용(B♭5~C6 한 구간).
+                # 입문 곡의 기본 음역(60~80)은 그대로 두고 역취 프레이즈에서만 올라간다.
+                yeok_top=(84 if tier == 0 else 89), no_yeok=False, yeok_natural=True,
                 yeok_phrases=((1, 2) if tier >= 3 else (1, 1)),
                 stem_fix=True, title='', tags=[])
             problems = g.check_line_plan(cfg)

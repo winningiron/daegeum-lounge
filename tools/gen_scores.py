@@ -5,7 +5,7 @@
 Verovio(Leland) + resvg_py + PyMuPDF. 해금 라운지의 200곡 조판 파이프라인을 대금에 맞게 고쳤다.
 
 대금 차이 (해금과 다른 점)
-  - 음역 B♭3(MIDI 58) ~ F6(MIDI 89). 저취(B♭3~D4)·평취·역취(C6~F6)를 한 악보 안에서 오간다.
+  - 음역 B♭3(MIDI 58) ~ F6(MIDI 89). 저취(B♭3~A4)·평취(B♭4~A5)·역취(B♭5~F6)를 한 악보 안에서 오간다.
   - 관악기이므로 활 기호(내림활/올림활)를 쓰지 않는다. 대신 호흡 쉼표·테누토·스타카토·
     악센트·슬러·모르덴트·트릴·다이내믹(p~f, subito p, sf, 헤어핀)으로 표현한다.
   - 조표는 대금에 자연스러운 B♭·E♭·A♭·D♭·F·C·G·D.
@@ -57,11 +57,12 @@ def midi_of(letter, octv, alter):
 
 
 LOW_MIDI, HIGH_MIDI = 58, 89          # 대금 B♭3 ~ F6
-# 대금 세 자리(register): 저취 ~D4 · 평취 E♭4~B♭5 · 역취 B5(시)~F6
-# 2026-12-02 승철 님 지시: "위에 시·도·레·미(E♭)까지가 역취" — 역취를 B5 부터로 본다.
-LOW_REG_MAX = 62                       # D4
-HIGH_REG_MIN = 83                      # B5(시) — 역취의 첫 음
-YEOK_LO, YEOK_HI = 83, 87              # 역취 핵심 음역: 시5 B5 · 도6 C6 · 레6 D6 · 미♭6 E♭6
+# 대금 세 자리(register) — 2026-12-05 승철 님 확정 기준
+#   저취 B♭3~A4 (58~69) · 평취 B♭4~A5 (70~81) · 역취 B♭5~F6 (82~89)
+# 역취의 첫 음은 지공을 모두 막은 자리의 한 옥타브 위 B♭5(82)다. 이 아래 A5(81)까지가 평취.
+LOW_REG_MAX = 69                       # A4 — 저취의 마지막 음
+HIGH_REG_MIN = 82                      # B♭5 — 역취의 첫 음
+YEOK_LO, YEOK_HI = 82, 87              # 역취 B♭5·B5·C6·D6·E♭6 (E♭6=YEOK_HI 는 promote_f6 의 기준음)
 YEOK_TOP = 89                          # 역취 상한 = 파6 F6 (MIDI 89, 대금 최고음). 2026-12-05 승철 님 지시:
                                        # "역취 F까지 있는데 악보에는 F가 장식음에만 쓰이고 메인음에 잘 안 나온다."
 F6_RATIO = 0.60                        # 역취 파6 메인음 목표량 — 같은 곡 E♭6 메인음의 60%
@@ -1593,7 +1594,7 @@ class PieceBuilder:
         enforce_slur_starts(items, meter, groups)
         # --- 16분쉼표 리듬 다양화 (2026-12-04 승철 님 지시) ---
         diversify_rest16(items, meter, groups, self._restvar)
-        # --- 역취 파6 메인음: 같은 곡 E♭6의 90%만큼 파6이 나오게 (2026-12-05) ---
+        # --- 역취 파6 메인음: 같은 곡 E♭6의 60%만큼 파6이 나오게 (2026-12-05) ---
         self.promote_f6(items)
         return items
 
@@ -2313,14 +2314,15 @@ def mnum_of_section(cfg, si):
 #
 # 역취를 꼭짓점 한 음(peak)으로만 지나가면 악보에 '역취'라고 적혀 있어도 연주자는
 # 역취를 익히지 못한다. 그래서 4마디 프레이즈 하나를 통째로 역취 음역
-# (YEOK_LO~YEOK_TOP = B5~E6)에 올려, 그 안에서 선율이 시·도·레·미♭을 실제로
+# (YEOK_LO~YEOK_WALK = B♭5~E6)에 올려, 그 안에서 선율이 시·도·레·미♭을 실제로
 # 오가게 한다. 프레이즈 앞 마디는 한 단계 올라가는 다리(approach)로 둔다.
 #
-#   초급 1~50 (기초)  : 역취 없음 — 음역 자체가 F4~F5 둘레다
-#   초급 51~120       : 프레이즈 1개 (곡 뒤쪽)
-#   중급 121~340      : 프레이즈 1~2개 (가운데·뒤)
-#   고급 341~460      : 프레이즈 2~3개 (가운데·뒤)
-YEOK_PHRASES = {'초급': (1, 1), '중급': (1, 2), '고급': (2, 3)}
+#   초급 1~50 (기초)  : 역취 입구(B♭5~C6)로 부드럽게 오르는 한 구간, 3마디만
+#                        — 2026-12-05 승철 님: "전 구간 역취 연습"(계단식 난이도는 그대로)
+#   초급 51~120       : 프레이즈 2개 (앞·뒤)
+#   중급 121~340      : 프레이즈 2개 (앞·뒤)
+#   고급 341~460      : 프레이즈 2~3개 (앞·가운데·뒤)
+YEOK_PHRASES = {'초급': (2, 2), '중급': (2, 2), '고급': (2, 3)}
 YEOK_APPROACH_LO = 76          # 다리 마디의 아래쪽 (E5)
 
 
@@ -2345,16 +2347,18 @@ def _yeok_plan(cfg, total):
     if cfg.get('no_yeok'):
         return {}, [], 0
     tier = cfg.get('tier', cfg['level'])
-    if cfg['level'] == '기초':
-        return {}, [], 0
+    basic = cfg['level'] == '기초'
     lo, hi = cfg.get('midi_range', (LOW_MIDI, HIGH_MIDI))
     top = cfg.get('yeok_top') or hi
-    if top < YEOK_LO:                  # 역취에 닿지 않는 곡 (기초)
+    if top < YEOK_LO:                  # 역취에 닿지 않는 곡
         return {}, [], 0
     nphrases = total // 4
     if nphrases < 4:
         return {}, [], 0
-    rmin, rmax = cfg.get('yeok_phrases') or YEOK_PHRASES.get(tier, (1, 1))
+    if basic:
+        rmin, rmax = 1, 1              # 초급 1~50 — 한 구간만, 소량
+    else:
+        rmin, rmax = cfg.get('yeok_phrases') or YEOK_PHRASES.get(tier, (2, 2))
     rng = random.Random(cfg.get('seed', 1) * 97 + 31)
     want = rng.randint(rmin, rmax)
     # 들어갈 수 없는 프레이즈
@@ -2370,21 +2374,40 @@ def _yeok_plan(cfg, total):
     cands = [p for p in range(1, nphrases - 1) if p not in banned]
     if len(cands) < want:
         want = len(cands)
-    # 곡 앞쪽은 남기고 뒤쪽 60%에서 고른다 (초급은 더 뒤에서)
-    late = [p for p in cands if p >= max(1, int(nphrases * (0.55 if tier != '초급' else 0.65)))]
-    pool = late or cands
-    if not pool:
+    if not cands:
         return {}, [], 0
+    # 프레이즈 배치 — 역취가 곡 뒤쪽에만 몰리지 않게 앞 절반에도 한 구간을 둔다.
+    # (2026-12-05 — 예전에는 뒤쪽 45% 안에서만 골라 역취 음의 73%가 뒤 절반에 쌓였다.)
+    # 한 구간뿐인 곡(초급 1~50·모의고사 입문)은 곡 가운데에서 뒤쪽 사이에 둔다.
+    mid = max(1, int(round(nphrases * 0.5)))
+    late = [p for p in cands if p >= mid]
+    floor_p = max(1, int(round(nphrases * (0.35 if basic else 0.25))))
+    early = [p for p in cands if p < mid and p >= floor_p]
     picks = []
-    while len(picks) < want and pool:
-        p = rng.choice(pool)
-        picks.append(p)
-        # 이웃 프레이즈는 이어서 한 구간처럼 쓰므로 다시 고르지 않는다
-        pool = [q for q in pool if abs(q - p) >= 2]
+
+    def take(pool):
+        pool = [q for q in pool if all(abs(q - p) >= 2 for p in picks)]
+        if not pool:
+            return False
+        picks.append(rng.choice(pool))
+        return True
+
+    if want == 1:
+        take([p for p in cands if p >= floor_p] or cands)
+    else:
+        take(early)                    # 앞 절반에서 하나
+        while len(picks) < want:
+            if not take(late) and not take(cands):
+                break
+    if not picks:
+        return {}, [], 0
     plan = {}
-    # 한 구간만 올리는 곡(초급·한 구간 중급)은 5마디로 두어, 음이 성긴 3/4·2/4 곡에서도
-    # 역취 음이 8개 아래로 떨어지지 않게 한다.
-    run = 5 if len(picks) == 1 else 4
+    # 한 구간만 올리는 곡은 5마디로 두어, 음이 성긴 3/4·2/4 곡에서도
+    # 역취 음이 8개 아래로 떨어지지 않게 한다. (초급 1~50은 3마디만 — 소량)
+    if basic:
+        run = 3
+    else:
+        run = 5 if len(picks) == 1 else 4
     for p in picks:
         for m in range(p * 4 + 1, min(total - 1, p * 4 + run) + 1):
             plan[m] = 'high'
@@ -2408,7 +2431,7 @@ def yeok_plan(cfg, total):
     """
     plan, picks, run = _yeok_plan(cfg, total)
     # 2026-12-05 승철 님 지시로 꼭짓점 횟수 제한을 풀었다 — 이제 역취 프레이즈의 선율이
-    # 파6까지 자연스럽게 오르내리므로(YEOK_WALK=89), 프레이즈마다 한 번 찍던 꼭짓점은 두지 않는다.
+    # 파6까지 자연스럽게 오르내리므로(YEOK_WALK=88), 프레이즈마다 한 번 찍던 꼭짓점은 두지 않는다.
     return plan, set()
 
 
@@ -2621,6 +2644,12 @@ def _build_piece(cfg, per_system, breaks_at, slur_place):
             if zone == 'high':
                 b.mel.set_window(YEOK_LO - 2, YEOK_WALK,
                                  (YEOK_LO + YEOK_HI) / 2.0 + 0.5, cap=_ycap)
+                if cfg['level'] == '기초':
+                    # 초급 1~50 — 역취 입구(B♭5~C6)까지만 열고 그 안에서 순차로만 머물게 한다
+                    # (계단식 난이도 곡의 취지를 지키면서 역취를 한 번은 지나가게)
+                    b.mel.hi = min(b.mel.hi, YEOK_LO + 2)
+                    b.mel.lo = max(b.mel.lo, YEOK_LO - 2)
+                    b.mel.center = b.mel.dpos_near(float(min(b.mel.hi, YEOK_LO + 1)))
             elif zone == 'approach':
                 b.mel.set_window(YEOK_APPROACH_LO, max(YEOK_HI, min(_ycap, YEOK_WALK) - 1),
                                  (YEOK_APPROACH_LO + YEOK_HI) / 2.0, cap=_ycap)
@@ -2671,8 +2700,13 @@ def _build_piece(cfg, per_system, breaks_at, slur_place):
                 tie_ok_next = len(_nxt) > 0 and not _nxt[0]['rest']
                 if plans[_idx + 1]['mnum'] in key_changes:
                     tie_ok_next = False      # 조표가 바뀌는 마디로는 타이를 넘기지 않는다
+            # 초급 1~50 의 역취 구간은 순차 진행(1~2도)만 — 소량·부드럽게
+            _mi_save = b.mel.max_interval
+            if zone == 'high' and cfg['level'] == '기초':
+                b.mel.max_interval = 2
             items = b.make_measure(meter, pat, mnum, is_phrase_end, is_final,
                                    tie_ok_next=tie_ok_next, groups=groups, seq=seq)
+            b.mel.max_interval = _mi_save
 
             # --- 방향 요소 ---
             dirs = []

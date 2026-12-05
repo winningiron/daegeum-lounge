@@ -56,7 +56,9 @@ import extract_timeline as et
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 SCORES = os.path.join(REPO, 'scores')
 THUMBS = os.path.join(SCORES, 'thumb')
-REAL_VER = 6      # 3: 16분쉼표 다변화 · 5: 역취 꼭짓점 파6 · 6: 파6을 E♭6의 90% 수준으로
+REAL_VER = 7      # 3: 16분쉼표 다변화 · 5: 역취 꼭짓점 파6 · 6: 파6을 E♭6의 90% ·
+                  # 7: 파6 60% + 전 구간 역취(B♭5~)·역취 프레이즈 두세 구간·앞뒤 분산
+YEOK_MIN_TOP = 82  # 역취 상한이 B♭5 아래면 역취 프레이즈를 넣지 않는다
 BASE_NO = 1300
 
 
@@ -78,7 +80,7 @@ STAGES = [
          bpm=(60, 80), star=(1.0, 1.5),
          segs=[1, 1, 1, 1, 2, 2, 2, 3, 3, 3],
          grace=[0.05, 0.06, 0.08, 0.10, 0.12, 0.14, 0.16, 0.20, 0.24, 0.28],
-         hi=[79, 79, 79, 79, 80, 80, 80, 81, 81, 82], yeok=0,
+         hi=[79, 79, 79, 79, 80, 80, 80, 81, 81, 82], yeok=84,
          sig_scale=[1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
          meters=pool(((4, 4), 5), ((3, 4), 2), ((6, 8), 2), ((2, 4), 1)),
          sig=[('dot16', 3), ('rest_mid', 3), ('rest_start', 2), ('trip', 2)],
@@ -87,7 +89,7 @@ STAGES = [
          bpm=(66, 88), star=(1.5, 2.0),
          segs=[2, 2, 2, 3, 3, 3, 4, 4, 5, 5],
          grace=[0.08, 0.10, 0.12, 0.14, 0.16, 0.18, 0.20, 0.24, 0.30, 0.36],
-         hi=[80, 80, 81, 81, 82, 82, 83, 83, 84, 84], yeok=0,
+         hi=[80, 80, 81, 81, 82, 82, 83, 83, 84, 84], yeok=84,
          sig_scale=[1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
          meters=pool(((6, 8), 3), ((9, 8), 2), ((12, 8), 2), ((3, 4), 2)),
          sig=[('dot16', 4), ('trip', 3), ('rest_mid', 2)],
@@ -96,7 +98,7 @@ STAGES = [
          bpm=(96, 118), star=(2.0, 2.5),
          segs=[2, 3, 3, 3, 4, 4, 4, 5, 5, 6],
          grace=[0.16, 0.18, 0.20, 0.22, 0.24, 0.26, 0.30, 0.32, 0.36, 0.40],
-         hi=[81, 82, 82, 83, 83, 84, 84, 85, 85, 86], yeok=84,
+         hi=[81, 82, 82, 83, 83, 84, 84, 85, 85, 86], yeok=86,
          sig_scale=[0.8, 0.9, 0.9, 1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.4],
          meters=pool(((12, 8), 4), ((6, 8), 2), ((9, 8), 1), ((4, 4), 1)),
          sig=[('tup5', 3), ('dot16', 3), ('rest_mid', 2)],
@@ -105,7 +107,7 @@ STAGES = [
          bpm=(68, 90), star=(2.5, 3.0),
          segs=[3, 3, 4, 4, 4, 5, 5, 6, 6, 7],
          grace=[0.14, 0.16, 0.18, 0.20, 0.22, 0.24, 0.28, 0.30, 0.34, 0.38],
-         hi=[81, 82, 82, 83, 83, 84, 85, 85, 86, 86], yeok=84,
+         hi=[81, 82, 82, 83, 83, 84, 85, 85, 86, 86], yeok=86,
          sig_scale=[0.8, 0.9, 0.9, 1.0, 1.0, 1.0, 1.1, 1.1, 1.2, 1.2],
          meters=pool(((5, 8), 3), ((7, 8), 3), ((4, 4), 2), ((3, 4), 1)),
          sig=[('dot16', 3), ('rest_mid', 3), ('', 2)],
@@ -114,7 +116,7 @@ STAGES = [
          bpm=(66, 84), star=(2.5, 3.0),
          segs=[2, 3, 3, 4, 4, 4, 5, 5, 6, 6],
          grace=[0.18, 0.20, 0.22, 0.24, 0.26, 0.28, 0.32, 0.34, 0.38, 0.42],
-         hi=[82, 82, 83, 84, 84, 85, 85, 86, 86, 87], yeok=86,
+         hi=[82, 82, 83, 84, 84, 85, 85, 86, 86, 87], yeok=89,
          sig_scale=[0.7, 0.7, 0.8, 0.9, 1.0, 1.0, 1.1, 1.2, 1.3, 1.4],
          meters=pool(((4, 4), 3), ((3, 4), 2), ((6, 8), 2), ((12, 8), 1)),
          sig=[('tup5', 3), ('tup5b', 2), ('dot16', 2)],
@@ -350,9 +352,11 @@ def build_one_config(stage_i, k, attempt):
             if spec['tier'] >= 4 else []),
         words=words, mix=recipe, gid=501 + n,
         grace_p=spec['grace'][k],
-        yeok_top=spec.get('yeok', 88), no_yeok=basic or spec.get('yeok', 88) < 83,
+        yeok_top=spec.get('yeok', 88), no_yeok=spec.get('yeok', 88) < YEOK_MIN_TOP,
         yeok_natural=True,
-        yeok_phrases=((2, 3) if spec['key'] == 'yeokchwi' else (1, 2)),
+        # 실전 입문(basic·gutgeori)은 한두 구간만 — 역취를 처음 만나는 단계라 소량.
+        # 나머지 단계는 두세 구간(2026-12-05 승철 님 "전 구간 역취 연습").
+        yeok_phrases=((1, 2) if spec['key'] in ('basic', 'gutgeori') else (2, 3)),
         stem_fix=True, p_chrom=(0.22 if spec['key'] == 'chromatic' else None),
         title=f"{spec['name']} {k + 1:02d}", tags=[])
     problems = g.check_line_plan(cfg)

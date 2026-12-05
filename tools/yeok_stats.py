@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""역취(시·도·레·미♭ = B5·C6·D6·E♭6, MIDI 83~87) 사용 빈도를 실측한다.
+"""역취(B♭5~F6, MIDI 82~89) 사용 빈도를 실측한다.
 
 `data/tl/NNN.json` 의 실제 음표(장식음 포함)에서 센다. `data/pieces.js` 의
 제목·태그·설명(focus)에 '역취'가 적힌 곡이 실제로 역취 음을 갖는지도 함께 본다.
@@ -13,7 +13,7 @@ import sys
 import collections
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-YEOK_LO, YEOK_HI = 83, 87          # 시5 B5 ~ 미♭6 E♭6
+YEOK_LO, YEOK_HI = 82, 89          # 역취 B♭5 ~ 파6 F6
 
 
 def load_pieces():
@@ -39,7 +39,7 @@ def main():
             title=d['title'], notes=len(pitches),
             yeok=sum(1 for m in pitches if YEOK_LO <= m <= YEOK_HI),
             hi=sum(1 for m in pitches if m >= YEOK_LO),
-            low=sum(1 for m in pitches if m <= 62),
+            low=sum(1 for m in pitches if m <= 69),
             c84=sum(1 for m in pitches if m >= 84),
             measures_yeok=sum(1 for b in d.get('bars', [])
                               if any(YEOK_LO <= n[2] <= YEOK_HI for n in main_notes

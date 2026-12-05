@@ -135,7 +135,7 @@ def main():
         it['band'] = band_of(st)
         it['lo'] = R.note_name(f['lo'])
         it['hi'] = R.note_name(f['hi'])
-        it['yoechwi'] = f['hi'] >= 83
+        it['yoechwi'] = f['hi'] >= 82        # 역취 프레이즈 — B♭5 이상
         it['focus'] = focus
         it['evaluation'] = ev
         it['point'] = point
