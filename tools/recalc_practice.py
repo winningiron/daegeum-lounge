@@ -25,6 +25,8 @@ import collections
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rate_lib as R
+from gen_mock200 import MOCK_VER
+from gen_real100 import REAL_VER
 
 ROOT = R.ROOT
 STAGE_ORDER = ['basic', 'gutgeori', 'jajinmori', 'byeonbak', 'five',
@@ -194,6 +196,8 @@ def build_texts(it, f, sp):
     bits.append('당김·붙임 %s%%' % fmt_pct(f['sync']))
     if f['grace']:
         bits.append('장식음 %d음' % f['grace'])
+    if f.get('halfhole'):
+        bits.append('조표 밖 음 %d곳' % f['halfhole'])
     ev = ' · '.join(bits)
     return focus, ev, ' · '.join(bits[:3])
 
@@ -205,7 +209,7 @@ def main():
     SP = load_spellings()
     feats = {}
     for it in items:
-        feats[it['code']] = R.features(R.load_tl(it['no']), it['meters'])
+        feats[it['code']] = R.features(R.load_tl(it['no']), it['meters'], it['key'])
     index = {it['code']: R.abs_index(feats[it['code']], it['meters'], it['key'])
              for it in items}
     for it in items:
@@ -233,10 +237,17 @@ def main():
         it['point'] = point
         it['cats'] = cats_of(it, f)
         it['byeon'] = f['byeon']
+        # 악보를 다시 조판했으니 카드 이미지·PDF·썸네일의 캐시 버전을 맞춘다
+        _v = REAL_VER if it.get('kind') == 'real' else MOCK_VER
+        for _k in ('image', 'pdf', 'thumb'):
+            _u = it.get(_k)
+            if _u and '?v=' in _u:
+                it[_k] = _u.split('?v=')[0] + f'?v={_v}'
         it['metrics'] = {
             'yo': round(f['yo'], 1), 'tup': f['tup'], 'leap': round(f['leap'], 1),
             'sync': round(f['sync'], 1), 'grace': f['grace'], 'minMs': f['minMs'],
             'tempoMax': f['tempoMax'], 'tempoMin': f['tempoMin'],
+            'halfhole': f.get('halfhole', 0),
         }
 
     # 목록 순서 — 실전은 단계 순·P 번호 순, 모의고사는 별점이 낮은 곡부터

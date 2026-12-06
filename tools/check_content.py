@@ -49,7 +49,7 @@ def main():
     bad_lo = []
     for p in items:
         tl = R.load_tl(p['no'])
-        f = R.features(tl, p['meters'])
+        f = R.features(tl, p['meters'], p.get('key', 'E♭'))
         if p['lo'] != R.note_name(f['lo']) or p['hi'] != R.note_name(f['hi']):
             bad_lo.append(p['code'])
     want(not bad_lo, 'lo/hi가 타임라인과 같음 (%s)' % (bad_lo[:5] or '0건'))

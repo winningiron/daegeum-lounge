@@ -464,3 +464,48 @@ for _p in PIECES:
         continue
     _p['yeok_top'] = 89 if _p.get('tier', _p['level']) in ('중급', '고급') else 87
 
+
+# 2026-12-06 승철 님 #495 "역취가 너무 초급 후반부터 나오는데... 좀 일찍 나오게 해줘"
+#  · 1~20   : 역취 없음 (평취 끝 A5 까지) — 첫 곡부터 한 옥타브 위로 튀지 않게
+#  · 21~30  : 역취 입구 B♭5~C6, 한 구간 3마디 (기초 직후 첫 역취)
+#  · 31~40  : B♭5~D6, 한 구간 4마디
+#  · 41~50  : B♭5~E♭6, 앞·뒤 두 구간 3마디씩 (E♭6은 파6 바로 아래)
+#  · 51~120 : 예전 그대로 두 구간
+# 키링 #499 — 초급 역취 구간은 순차 진행만, 조표 밖(반규법) 임시표·파6 없이 완만하게.
+_YEOK_EARLY = {}
+for _p in PIECES:
+    _n = _p['no']
+    if _p['level'] != '기초':
+        continue
+    if _n <= 20:
+        _p['yeok_top'] = 81            # YEOK_LO(82) 아래 — 역취 프레이즈 없음
+        _YEOK_EARLY[_n] = 'none'
+    elif _n <= 30:
+        _p.update(yeok_top=84, yeok_phrases=(1, 1), yeok_run=3, yeok_span=2,
+                  yeok_max_interval=2, yeok_floor=0.22)
+        _YEOK_EARLY[_n] = '21~30'
+    elif _n <= 40:
+        _p.update(yeok_top=86, yeok_phrases=(1, 1), yeok_run=4, yeok_span=4,
+                  yeok_max_interval=2, yeok_floor=0.22)
+        _YEOK_EARLY[_n] = '31~40'
+    else:
+        _p.update(yeok_top=87, yeok_phrases=(2, 2), yeok_run=3, yeok_span=5,
+                  yeok_max_interval=3, yeok_floor=0.22)
+        _YEOK_EARLY[_n] = '41~50'
+
+
+# 2026-12-06 — 조바꿈 목록에 '같은 조로 바뀌는' 항목이 5곡 남아 있었다(365·370·375·382·393).
+# 악보에 같은 조표를 한 번 더 찍고 필터(조바꿈)에도 잡혔다. 실제로 조가 바뀌는 곳만 남겨
+# 필터·문구·악보를 94곡 151곳으로 맞춘다.
+for _p in PIECES:
+    _kc = _p.get('key_changes') or {}
+    if not _kc:
+        continue
+    _cur, _clean = _p['key'], {}
+    for _m in sorted(_kc):
+        if _kc[_m] != _cur:
+            _clean[_m] = _kc[_m]
+            _cur = _kc[_m]
+    if _clean != _kc:
+        _p['key_changes'] = _clean
+

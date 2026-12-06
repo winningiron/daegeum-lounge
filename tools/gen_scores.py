@@ -752,7 +752,7 @@ def note_xml(p, dur, ntype, dot=False, rest=False, beams=None, slurs=None, ties=
              acc=None, mordent=False, trill=False, stacc=False, accent=False,
              tenuto=False, grace=False, grace_slash=True, tuplet=None, fermata=False,
              bow=None, tie_place=None, place=None, mordent_low=False, tup_ratio=None,
-             stem=None, dur_add=0):
+             stem=None, dur_add=0, caesura=False):
     out = ["      <note>"]
     if grace:
         out.append('        <grace slash="yes"/>' if grace_slash else '        <grace/>')
@@ -812,6 +812,8 @@ def note_xml(p, dur, ntype, dot=False, rest=False, beams=None, slurs=None, ties=
         nots.append("          <articulations>\n" + "\n".join(arts) + "\n          </articulations>")
     if fermata:
         nots.append("          <fermata/>")
+    if caesura:
+        nots.append("          <caesura/>")
     if bow:
         nots.append(f"          <technical><{bow}-bow/></technical>")
     orns = []
@@ -838,6 +840,20 @@ def words_below(w, italic=True):
     st = ' font-style="italic"' if italic else ''
     return (f'      <direction placement="below"><direction-type>'
             f'<words{st} font-size="9">{w}</words></direction-type></direction>')
+
+
+def words_above(w, size=8):
+    """음표 위에 붙는 글자 — 표4 격음표 `c`, 혀치기 `tounguing`."""
+    return (f'      <direction placement="above"><direction-type>'
+            f'<words font-style="italic" font-size="{size}" '
+            f'font-family="Noto Sans CJK KR, DejaVu Sans, sans-serif">{w}</words>'
+            f'</direction-type></direction>')
+
+
+def dyn_before(d):
+    """그 음 자리에서 바로 나오는 셈표 — 표4 `sf`."""
+    return (f'      <direction placement="below"><direction-type><dynamics><{d}/>'
+            f'</dynamics></direction-type></direction>')
 
 
 def tempo_xml(unit, bpm):
@@ -1171,64 +1187,100 @@ def enforce_slur_starts(items, meter, groups=None):
 
 
 # ----------------------------------------------------------------------------
-# 장식음 모양
+# 장식음 9종 — 국립국악원 『창작을 위한 국악기 이해와 활용 1』 4장 23쪽 [표3]
 # ----------------------------------------------------------------------------
-# 주음 앞에 놓는 계이름 자리 오프셋과 뽑힐 가중치(합 100).
-# 2026-11-29 승철 님 지시: 3음짜리 일방향 상·하행만 되풀이되면 눈으로 읽지 않고
-# 손이 따라가므로, 꺾임(주음으로 돌아오기)·산/골짜기·도약을 섞는다.
-# 2026-11-29 추가 지시: 장식음의 **마지막 음이 본음과 같은 음이 되면 안 된다**.
-#   (예전 패턴은 모두 끝이 0 = 본음과 같은 음이었다. 이제 모든 패턴의 끝은 0 이 아니다.)
-#   순차상행/하행  2음 52% · 3음 28%
-#   꺾임·산·골짜기 3음 28% · 2음 24%
-#   도약(3도)      2음 24% · 3음 20%
-GRACE_PATTERNS = {
-    2: (((-2, -1), 26),      # 순차 상행 (두 음 아래에서 한 음씩 올라 본음으로)
-        ((2, 1), 26),        # 순차 하행 (위에서 한 음씩 내려와 본음으로)
-        ((-4, -1), 12),      # 3도 아래에서 도약한 뒤 순차 상행
-        ((4, 1), 12),        # 3도 위에서 도약한 뒤 순차 하행
-        ((0, -1), 12),       # 꺾임 아래 (본음–아래 음으로 떨고 본음)
-        ((0, 1), 12)),       # 꺾임 위 (본음–위 음으로 떨고 본음)
-    3: (((-3, -2, -1), 14),  # 순차 상행 3음
-        ((3, 2, 1), 14),     # 순차 하행 3음
-        ((-2, 1, -1), 12),   # 산형 (아래–위–아래)
-        ((2, -1, 1), 12),    # 골짜기형 (위–아래–위)
-        ((-4, -2, -1), 10),  # 도약 뒤 순차 상행
-        ((4, 2, 1), 10),     # 도약 뒤 순차 하행
-        ((0, 1, -1), 14),    # 꺾임 위 3음
-        ((0, -1, 1), 14)),   # 꺾임 아래 3음
+# 2026-12-06 승철 님 지시(셋톡 #482·#484·#488·#491): 표3의 장식음 9종을 그대로 쓰고,
+# 초급은 한음 앞꾸밈음 위주로 시작해 중급·고급·실전·모의고사로 갈수록 9종을 전면 적용한다.
+#   종류                    계이름 자리 오프셋(본음=0)   표3 기호
+#   1 한음 위음, 본음              (1)                     ∧
+#   2 두음 위음, 본음              (2, 1)                  ㅅ
+#   3 한음 아래음, 본음            (-1)                    7
+#   4 두음 아래음, 본음            (-2, -1)                ㄱ
+#   5 본음, 한음 위음, 본음        (0, 1)                  ∧(겹)
+#   6 본음, 한음 아래음, 본음      (0, -1)                 ㅂ
+#   7 아래음, 위음, 본음           (-1, 1)                 ㄷ
+#   8 본음, 아래음, 위음, 본음     (0, -1, 1)              ㄴ
+#   9 S 강조(턴)                   (1, 0, -1)              S — 본음에 악센트
+# 모든 종류의 마지막 장식음은 본음과 다른 음이다(2026-11-29 규칙 유지).
+GRACE_KINDS = {
+    1: dict(offs=(1,), accented=False),
+    2: dict(offs=(2, 1), accented=False),
+    3: dict(offs=(-1,), accented=False),
+    4: dict(offs=(-2, -1), accented=False),
+    5: dict(offs=(0, 1), accented=False),
+    6: dict(offs=(0, -1), accented=False),
+    7: dict(offs=(-1, 1), accented=False),
+    8: dict(offs=(0, -1, 1), accented=False),
+    9: dict(offs=(1, 0, -1), accented=True),
+}
+
+# 단계별로 쓰는 종류와 무게 — 초급은 한음 앞꾸밈음만, 위로 갈수록 9종이 모두 들어온다.
+GRACE_KIND_WEIGHTS = {
+    '초급': {1: 50, 3: 50},
+    '중급': {1: 16, 3: 16, 2: 12, 4: 12, 5: 20, 6: 20, 7: 4},
+    '고급': {1: 8, 3: 8, 2: 10, 4: 10, 5: 21, 6: 21, 7: 13, 8: 6, 9: 3},
+    '실전': {1: 6, 3: 6, 2: 9, 4: 9, 5: 22, 6: 22, 7: 14, 8: 8, 9: 4},
 }
 
 
-def pick_grace_offsets(rr, size, fits, flip_first=False):
-    """장식음 모양 하나를 뽑는다. fits(offsets) 가 False 면 모양을 위아래로 뒤집어 보고,
-    8번 모두 안 되면 순차 상행 → 순차 하행 순으로 되는 쪽을 쓴다 (음역 A3~C6 유지)."""
-    pats = GRACE_PATTERNS[size]
-    total = sum(w for _o, w in pats)
-    for _try in range(8):
-        x = rr.random() * total
-        acc = 0
-        offs = pats[-1][0]
-        for o, w in pats:
-            acc += w
-            if x <= acc:
-                offs = o
-                break
-        flip = tuple(-o for o in offs)
-        if flip_first:
-            if fits(flip):
-                return flip
-            if fits(offs):
-                return offs
-        else:
-            if fits(offs):
-                return offs
-            if fits(flip):
-                return flip
-    for offs in (((-2, -1) if size == 2 else (-3, -2, -1)),
-                 ((2, 1) if size == 2 else (3, 2, 1))):
-        if fits(offs):
-            return offs
-    return None                  # 어떤 모양도 음역에 안 들어가면 장식음을 붙이지 않는다
+def stage_of(cfg):
+    """곡의 단계 이름 — 초견은 tier(초급·중급·고급), 실전·모의고사는 '실전'."""
+    if cfg.get('no', 0) >= 1000 or cfg.get('mock') or cfg.get('stage'):
+        return '실전'
+    t = cfg.get('tier')
+    if isinstance(t, str) and t in ('초급', '중급', '고급'):
+        return t
+    return {'기초': '초급', '중급': '중급', '고급': '고급'}.get(cfg.get('level'), '중급')
+
+
+def pick_grace_kind(rr, stage, direction):
+    """그 단계에서 쓰는 장식음 종류 하나를 뽑는다."""
+    w = GRACE_KIND_WEIGHTS.get(stage) or GRACE_KIND_WEIGHTS['중급']
+    total = sum(w.values())
+    x = rr.random() * total
+    acc = 0
+    kind = sorted(w)[-1]
+    for k in sorted(w):
+        acc += w[k]
+        if x <= acc:
+            kind = k
+            break
+    # 기초(초급 1~50)는 앞 음에서 올라온 자리(direction=1)라 한음 위음만 쓴다.
+    # 중급 위로는 위·아래를 가리지 않고 뽑은 종류를 그대로 쓴다.
+    if stage == '초급':
+        if kind == 1 and direction < 0:
+            kind = 3
+        elif kind == 3 and direction > 0:
+            kind = 1
+    return kind
+
+
+def grace_offsets(kind, base, fits, flip_first=False):
+    """종류의 계이름 자리 오프셋. 음역을 벗어나면 쓸 수 있는 다른 종류로 내려간다.
+
+    · 1~4(한음·두음 위/아래)는 위아래를 뒤집어도 표3의 다른 종류(3·4·1·2)가 되므로
+      뒤집어 쓰고, 쓴 종류를 그대로 돌려준다.
+    · 5~9(본음이 섞이는 겹꾸밈음·S)는 뒤집으면 표3에 없는 모양이 된다 — 뒤집지 않는다.
+    · 어떤 모양도 음역에 안 들어가면 None — 장식음을 붙이지 않는다.
+      (파6 위로 올라가는 위음 장식음은 만들지 않는다 — 2026-12-06 부이 #488.)
+    """
+    MIRROR = {1: 3, 3: 1, 2: 4, 4: 2}
+    offs = GRACE_KINDS[kind]['offs']
+    acc = GRACE_KINDS[kind]['accented']
+    if kind in MIRROR:
+        mk = MIRROR[kind]
+        moffs = GRACE_KINDS[mk]['offs']
+        order = [(moffs, mk), (offs, kind)] if flip_first else [(offs, kind), (moffs, mk)]
+        for o, k in order:
+            if fits(o):
+                return o, False, k
+    elif fits(offs):
+        return offs, acc, kind
+    for k2 in (1, 3, 2, 4):
+        o2 = GRACE_KINDS[k2]['offs']
+        if fits(o2):
+            return o2, False, k2
+    return None, False, None
 
 
 # ----------------------------------------------------------------------------
@@ -1467,6 +1519,10 @@ class PieceBuilder:
         # --- 임시표 ---
         p_chrom = 0.0 if self.cfg.get('no_acc') else (
             self.cfg.get('p_chrom') or {'기초': 0.03, '중급': 0.09, '고급': 0.14}[lv])
+        # 2026-12-06 키링 #499 — 초급의 역취 구간에는 반규법(조표 밖 임시표) 음을 넣지 않는다.
+        # 역취를 앞당겨도 초급에서는 순차 진행만 지나가게 해, 반규법 음이 연속으로 놓이지 않게 한다.
+        if self.in_yeok and self.cfg['level'] == '기초':
+            p_chrom = 0.0
         # 조성의 으뜸음 letter
         t_pc = tonic_pc(self.fifths)
         _ka = key_alters(self.fifths)
@@ -1577,6 +1633,8 @@ class PieceBuilder:
 
         # --- 슬러 ---
         self.add_slurs(items, lv, meter, groups)
+        # --- 악상기호·표현 (표4) — 슬러를 피해 놓는다 ---
+        self.add_phrasing(items, meter, mnum, is_phrase_end, is_final, groups)
 
         # --- 마디 사이 타이 ---
         if not self.cfg.get('no_tie') and note_items and not is_final and tie_ok_next:
@@ -1651,10 +1709,15 @@ class PieceBuilder:
             if midi_of_item(it) != YEOK_HI:
                 continue
             if i > 0 and items[i - 1].get('grace'):
-                # 장식음 무리가 앞에 붙은 음은, 무리의 끝음이 파6이 될 때만 건너뛴다
-                # (장식음 끝음 = 본음 중복 금지). 그 밖에는 장식음이 파6으로 들어가는
-                # 앞꾸밈음이 되어 자연스럽다.
-                if midi_of_item(items[i - 1]) == HIGH_MIDI:
+                # 앞에 장식음 무리가 붙은 음: 무리가 모두 본음 아래에 있으면 무리째 한 계이름
+                # 올려도 표3의 모양이 그대로다. 위음(0 이상)이 섞인 무리는 올리지 않는다
+                # (올리면 위음이 파6 위로 나가거나 본음과 같은 음이 된다).
+                jj = i - 1
+                goffs = []
+                while jj >= 0 and items[jj].get('grace'):
+                    goffs.append(items[jj]['dpos'] - it['dpos'])
+                    jj -= 1
+                if not goffs or any(o > 0 for o in goffs) or not any(o < 0 for o in goffs):
                     continue
             pv = nxt = None
             for j in range(i - 1, -1, -1):
@@ -1676,6 +1739,13 @@ class PieceBuilder:
         k = 0
         for _s, _d, _p, i in cands[:want]:
             it = items[i]
+            # 앞 장식음 무리가 본음 아래에 있으면 무리째 한 계이름 올려 모양을 지킨다.
+            jj = i - 1
+            while jj >= 0 and items[jj].get('grace'):
+                items[jj]['dpos'] = items[jj]['dpos'] + 1
+                items[jj]['pitch'] = self.mel.pitch_of(items[jj]['dpos'])
+                items[jj].pop('acc', None)
+                jj -= 1
             it['dpos'] = dpos_f6
             it['pitch'] = self.mel.pitch_of(dpos_f6)
             it['alter'] = it['pitch'][2]
@@ -1747,38 +1817,32 @@ class PieceBuilder:
         # 뒤집힌 모양을 먼저 볼지 정하는 데만 쓴다.
         rr = random.Random((self.cfg.get('seed', 0) * 100003 + mnum * 997
                             + pos * 31 + len(items)) & 0xFFFFFFFF)
-        if lv == '기초':
-            size = 1
-        elif lv == '중급':
-            # 2음 60% : 3음 40% (1음 사선 꾸밈음은 기존처럼 소량)
-            x = rr.random()
-            size = 1 if x < 0.15 else (2 if x < 0.15 + 0.85 * 0.6 else 3)
-        else:
-            # 고급도 2음 60% : 3음 40% (2026-11-29 지시)
-            size = 2 if rr.random() < 0.6 else 3
-        if size == 1:
-            # 1음 장식음(사선 깃발): 이웃음 한 개. 음역을 벗어나면 반대쪽,
-            # 그것도 안 되면 장식음을 붙이지 않는다 (본음과 같은 음은 쓰지 않는다).
-            gd = base + direction
-            if not self.mel.in_range(gd):
-                gd = base - direction
-            if not self.mel.in_range(gd) or gd == base:
-                return
-            gs = [gd]
-        else:
-            offs = pick_grace_offsets(
-                rr, size, lambda o: all(self.mel.in_range(base + x) for x in o),
-                flip_first=(direction < 0))
-            if not offs:
-                return
-            gs = [base + o for o in offs]
+        stage = stage_of(self.cfg)
+        # 2026-12-06 — 종류(표3 9종)는 단계별 가중치로 따로 뽑는다. 예전처럼 2음·3음
+        # 크기를 먼저 고르지 않고, 종류가 음수(1~3음)를 정한다.
+        rk = random.Random((self.cfg.get('seed', 0) * 2654435761 + mnum * 7919
+                            + pos * 131 + 17) & 0xFFFFFFFF)
+        kind = pick_grace_kind(rk, stage, direction)
+        offs, accented, kind = grace_offsets(
+            kind, base, lambda o: all(self.mel.in_range(base + x) for x in o),
+            flip_first=(direction < 0))
+        if not offs:
+            return
+        gs = [base + o for o in offs]
+        # 본음과 같은 음이 마지막에 오는 모양은 쓰지 않는다 (2026-11-29 규칙)
+        if gs and gs[-1] == base:
+            return
         size = len(gs)
         for j, gd in enumerate(gs):
             gi = dict(dur=0, ntype=('eighth' if size == 1 else '16th'),
                       rest=False, grace=True, dpos=gd,
                       pitch=self.mel.pitch_of(gd),
-                      grace_slash=(size == 1))
+                      grace_slash=(size == 1), grace_kind=kind)
             items.insert(pos + j, gi)
+        target['grace_kind'] = kind
+        if accented:                                  # 9번 S — 본음을 강조한다
+            target['accent'] = True
+            self.features.add('S 강조')
         # 2~3음 무리는 16분음표로 잇는다 (1음은 사선 깃발 그대로).
         # 장식음은 graceFactor(0.56) 만큼 작게 그려지므로 빔으로 묶어도
         # 음두끼리 닿지 않는다. GRACE_BEAM=False 로 두면 빔 없이 비교할 수 있다.
@@ -1787,6 +1851,72 @@ class PieceBuilder:
                 val = 'begin' if j == 0 else ('end' if j == size - 1 else 'continue')
                 items[pos + j]['beams'] = [(1, val), (2, val)]
         self.features.add('장식음')
+
+    # --- 악상기호·표현 (표4) ------------------------------------------------
+    def add_phrasing(self, items, meter, mnum, is_phrase_end, is_final, groups=None):
+        """표4 악상기호를 악보에 놓는다 (2026-12-06 승철 님 지시·셋톡 #483·#484).
+
+        · 숨표 — 악구 끝(줄 끝 마디)의 긴 음 위에 쉼표(,)를 둔다. Verovio 는 이를
+          `caesura` 로 그리며 오선 위에 반점 모양이 찍힌다.
+        · 격음표 c — 악구를 여는 긴 첫 음 위에 작은 `c` (지공을 순간 열어 경쾌하게).
+        · sf — 그 마디 가장 높은 긴 음 아래에 `sf`.
+        · 혀치기 tounguing — 같은 음이 붙임줄 없이 연속할 때 둘째 음 위에.
+        · 페르마타 — 느린 곡(♩≤72) 악구 끝 긴 음에 하나 (마지막 음은 항상).
+        난수는 마디별로 따로 고정해, 선율·리듬을 만드는 난수 흐름을 건드리지 않는다.
+        """
+        cfg = self.cfg
+        stage = stage_of(cfg)
+        if cfg.get('plain') and stage == '초급' and not cfg.get('mordent_measures'):
+            return                       # 기초 1~20: 꾸밈표 없이 소리만
+        ra = random.Random((cfg.get('seed', 0) * 104729 + mnum * 8191 + 991) & 0xFFFFFFFF)
+        notes = [i for i, it in enumerate(items) if not it['rest'] and not it.get('grace')]
+        if not notes:
+            return
+        tempos = [bpm for m, bpm in sorted((cfg.get('tempos') or {}).items()) if m <= mnum]
+        bpm = tempos[-1] if tempos else 80
+        # 1) 숨표 — 악구 끝 마디의 마지막 긴 음
+        last = items[notes[-1]]
+        if stage in ('중급', '고급', '실전') and last['dur'] >= 12 \
+                and not last.get('tie') and ra.random() < (0.55 if is_phrase_end else 0.18):
+            last['caesura'] = True
+            self.features.add('숨표')
+        # 2) 격음표 c — 마디 첫 긴 음 (꾸밈표·장식음이 붙은 음은 피한다 — 기호가 겹친다)
+        first = items[notes[0]]
+        first_has_grace = notes[0] > 0 and items[notes[0] - 1].get('grace')
+        if stage in ('중급', '고급', '실전') and first['dur'] >= 12 \
+                and not first.get('caesura') and not first.get('words') \
+                and not first.get('mordent') and not first.get('mordent_low') \
+                and not first.get('trill') and not first_has_grace \
+                and not first.get('slur') and ra.random() < 0.14:
+            first['words'] = 'c'
+            self.features.add('격음표')
+        # 3) sf — 그 마디에서 가장 높은 긴 음
+        if stage in ('중급', '고급', '실전') and len(notes) >= 3:
+            top = max(notes, key=lambda i: midi_of(*items[i]['pitch']))
+            it = items[top]
+            if it['dur'] >= 12 and not it.get('dyn_before') and ra.random() < 0.12:
+                it['dyn_before'] = 'sf'
+                self.features.add('sf')
+        # 4) 혀치기 — 같은 음이 붙임줄 없이 연속할 때 (표4: 동일음 연속에만)
+        if stage in ('고급', '실전'):
+            for a, b in zip(notes, notes[1:]):
+                ia, ib = items[a], items[b]
+                if ia['pitch'] != ib['pitch'] or ia.get('tie'):
+                    continue
+                # 둘째 음 위에 붙이는 것이 원칙이고, 둘째 음이 슬러·붙임에 걸렸으면 첫 음 위에 둔다
+                for tgt in (ib, ia):
+                    if tgt.get('words') or tgt.get('slur') or tgt.get('gslur') \
+                            or tgt.get('caesura') or tgt['dur'] > 12:
+                        continue
+                    if ra.random() < 0.5:
+                        tgt['words'] = 'tounguing'
+                        self.features.add('혀치기')
+                    break
+        # 5) 페르마타 — 느린 곡의 악구 끝 (곡 마지막 음은 조판에서 항상 붙는다)
+        if not is_final and is_phrase_end and bpm <= 72 and last['dur'] >= 12 \
+                and not last.get('fermata') and not last.get('caesura') and ra.random() < 0.30:
+            last['fermata'] = True
+            self.features.add('페르마타')
 
     # --- 모르덴트 ---------------------------------------------------------
     def set_mordent(self, items, it):
@@ -2138,6 +2268,33 @@ def diversify_rest16(items, meter, groups, state):
 # ----------------------------------------------------------------------------
 # 곡 구성
 # ----------------------------------------------------------------------------
+def cap_measure(items, cfg, mnum=0):
+    """한 마디의 모든 음(장식음 포함)이 B♭3~F6 안에 있게 마지막으로 조인다.
+
+    2026-12-06 승철 님 #492 "위에 F음까지야!" — 시퀀스 이동·옥타브 시퀀스가 음역을
+    넘겨도 파6 위로 올라가지 않게 한다. 보통은 여기에 걸리지 않고, 걸리면 한 옥타브
+    내려 악보를 깨지 않게 한다(걸린 횟수는 F6_CLAMPS 에 기록한다).
+    """
+    for it in items:
+        if it['rest'] or 'pitch' not in it:
+            continue
+        step, octv, alter = it['pitch']
+        m = midi_of(step, octv, alter)
+        if LOW_MIDI <= m <= HIGH_MIDI:
+            continue
+        while m > HIGH_MIDI:
+            octv -= 1
+            m -= 12
+        while m < LOW_MIDI:
+            octv += 1
+            m += 12
+        it['pitch'] = (step, octv, alter)
+        F6_CLAMPS.append((cfg.get('no'), mnum, step, octv, alter))
+
+
+F6_CLAMPS = []
+
+
 def line_spans(total, breaks_at):
     """줄 나눔 지점 -> [(첫 마디, 끝 마디), ...]"""
     starts = [1] + sorted(breaks_at)
@@ -2356,7 +2513,9 @@ def _yeok_plan(cfg, total):
     if nphrases < 4:
         return {}, [], 0
     if basic:
-        rmin, rmax = 1, 1              # 초급 1~50 — 한 구간만, 소량
+        # 2026-12-06 승철 님 #495 — 역취를 초급 앞 단계(21번~)로 앞당긴다.
+        # 곡별 cfg(yeok_phrases)가 있으면 그 값을 쓴다.
+        rmin, rmax = cfg.get('yeok_phrases') or (1, 1)
     else:
         rmin, rmax = cfg.get('yeok_phrases') or YEOK_PHRASES.get(tier, (2, 2))
     rng = random.Random(cfg.get('seed', 1) * 97 + 31)
@@ -2381,7 +2540,7 @@ def _yeok_plan(cfg, total):
     # 한 구간뿐인 곡(초급 1~50·모의고사 입문)은 곡 가운데에서 뒤쪽 사이에 둔다.
     mid = max(1, int(round(nphrases * 0.5)))
     late = [p for p in cands if p >= mid]
-    floor_p = max(1, int(round(nphrases * (0.35 if basic else 0.25))))
+    floor_p = max(1, int(round(nphrases * (cfg.get('yeok_floor') or (0.3 if basic else 0.25)))))
     early = [p for p in cands if p < mid and p >= floor_p]
     picks = []
 
@@ -2405,7 +2564,7 @@ def _yeok_plan(cfg, total):
     # 한 구간만 올리는 곡은 5마디로 두어, 음이 성긴 3/4·2/4 곡에서도
     # 역취 음이 8개 아래로 떨어지지 않게 한다. (초급 1~50은 3마디만 — 소량)
     if basic:
-        run = 3
+        run = cfg.get('yeok_run') or 3
     else:
         run = 5 if len(picks) == 1 else 4
     for p in picks:
@@ -2645,9 +2804,10 @@ def _build_piece(cfg, per_system, breaks_at, slur_place):
                 b.mel.set_window(YEOK_LO - 2, YEOK_WALK,
                                  (YEOK_LO + YEOK_HI) / 2.0 + 0.5, cap=_ycap)
                 if cfg['level'] == '기초':
-                    # 초급 1~50 — 역취 입구(B♭5~C6)까지만 열고 그 안에서 순차로만 머물게 한다
-                    # (계단식 난이도 곡의 취지를 지키면서 역취를 한 번은 지나가게)
-                    b.mel.hi = min(b.mel.hi, YEOK_LO + 2)
+                    # 초급 1~50 — 역취 입구(B♭5~)에서 몇 계이름 위까지 순차로만 머물게 한다.
+                    # 2026-12-06: 21번부터 역취를 앞당기며 곡별로 창을 넓힌다(cfg['yeok_span']).
+                    _span = cfg.get('yeok_span', 2)
+                    b.mel.hi = min(b.mel.hi, YEOK_LO + _span)
                     b.mel.lo = max(b.mel.lo, YEOK_LO - 2)
                     b.mel.center = b.mel.dpos_near(float(min(b.mel.hi, YEOK_LO + 1)))
             elif zone == 'approach':
@@ -2703,10 +2863,11 @@ def _build_piece(cfg, per_system, breaks_at, slur_place):
             # 초급 1~50 의 역취 구간은 순차 진행(1~2도)만 — 소량·부드럽게
             _mi_save = b.mel.max_interval
             if zone == 'high' and cfg['level'] == '기초':
-                b.mel.max_interval = 2
+                b.mel.max_interval = cfg.get('yeok_max_interval', 2)
             items = b.make_measure(meter, pat, mnum, is_phrase_end, is_final,
                                    tie_ok_next=tie_ok_next, groups=groups, seq=seq)
             b.mel.max_interval = _mi_save
+            cap_measure(items, cfg, mnum)
 
             # --- 방향 요소 ---
             dirs = []
@@ -2801,6 +2962,10 @@ def _build_piece(cfg, per_system, breaks_at, slur_place):
                     sl = [(t, 1, sp.get((mnum, _i))) for t in (it.get('slur') or [])] + \
                          [(t, 2, sp.get((mnum, _i))) for t in (it.get('gslur') or [])]
                     tp = 'below' if sdirs.get(_i) == 'up' else 'above'
+                    if it.get('words'):
+                        body.append(words_above(it['words']))
+                    if it.get('dyn_before'):
+                        body.append(dyn_before(it['dyn_before']))
                     body.append(note_xml(it['pitch'], it['dur'], it['ntype'], dot=it['dot'],
                                          beams=it.get('beams'),
                                          slurs=sl or None, ties=it.get('tie'), tie_place=tp, place=tp,
@@ -2808,7 +2973,9 @@ def _build_piece(cfg, per_system, breaks_at, slur_place):
                                          mordent_low=it.get('mordent_low', False),
                                          trill=it.get('trill', False), stacc=it.get('stacc', False),
                                          accent=it.get('accent', False), tenuto=it.get('tenuto', False),
-                                         tuplet=it.get('tuplet'), fermata=is_final and it is items[-1],
+                                         tuplet=it.get('tuplet'),
+                                         fermata=(is_final and it is items[-1]) or it.get('fermata', False),
+                                         caesura=it.get('caesura', False),
                                          bow=it.get('bow'), tup_ratio=it.get('tup'),
                                          dur_add=(_fix if _i == _last else 0),
                                          stem=(sdirs.get(_i) if cfg.get('stem_fix') else None)))
@@ -3288,6 +3455,17 @@ def validate_xml(xml, cfg):
         total = 0
         for note in m.findall('note'):
             if note.find('grace') is not None:
+                # 장식음도 음역 안이어야 한다 — 특히 파6(F6, 89)을 넘지 않게 (2026-12-06 승철 님).
+                p = note.find('pitch')
+                if p is not None:
+                    step = p.find('step').text
+                    octv = int(p.find('octave').text)
+                    alter = int(p.find('alter').text) if p.find('alter') is not None else 0
+                    midi = midi_of(step, octv, alter)
+                    if midi > HIGH_MIDI:
+                        problems.append(f"m{idx} grace over F6 {step}{octv}x{alter} midi{midi}")
+                    elif midi < LOW_MIDI:
+                        problems.append(f"m{idx} grace under B♭3 {step}{octv}x{alter} midi{midi}")
                 continue
             d = int(note.find('duration').text)
             total += d
@@ -3299,6 +3477,8 @@ def validate_xml(xml, cfg):
                 midi = midi_of(step, octv, alter)
                 if not (LOW_MIDI <= midi <= HIGH_MIDI):
                     problems.append(f"m{idx} out of range {step}{octv}x{alter} midi{midi}")
+                elif midi > HIGH_MIDI:
+                    problems.append(f"m{idx} over F6 {step}{octv}x{alter} midi{midi}")
                 elif not (lo_cfg <= midi <= hi_cfg):
                     problems.append(f"m{idx} outside practice range {step}{octv}x{alter} midi{midi}"
                                     f" ({lo_cfg}~{hi_cfg})")

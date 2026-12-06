@@ -28,9 +28,11 @@ KEY_DIFF = {'E♭': 0.0, 'B♭': 0.2, 'A♭': 0.4, 'D♭': 0.7, 'F': 0.9, 'C': 1
 KEY_DIFF_MAX = 1.7
 # 2026-12-03 v3 — 변박(byeon)을 0.20 으로 크게 넣고, 5/8·7/8·9/8 불균등 박자 몫(odd)을
 # 따로 두었다. 잇단(tup)은 길이만 보고 세는 값이라 3연음이 섞여 0.10 으로 낮춘다.
-WEIGHTS = {'byeon': 0.20, 'odd': 0.10, 'meter': 0.06, 'tup': 0.10, 'yo': 0.15,
+# 2026-12-06 v5 — 반규법(조표 밖 음)이 빠른 리듬·꾸밈음에 겹칠 때의 몫(halfhole)을 더했다
+# (셋톡 #481 부이 · #487 뮤즈 · #491 제미나이). 느린 곳의 단발은 감점하지 않는다.
+WEIGHTS = {'byeon': 0.19, 'odd': 0.10, 'meter': 0.06, 'tup': 0.09, 'yo': 0.15,
            'leap': 0.06, 'sync': 0.05, 'tempo': 0.09, 'grace': 0.06, 'key': 0.07,
-           'short': 0.06}
+           'short': 0.06, 'halfhole': 0.05}
 STAR_DIFF = [(1.0, '가장 낮음'), (1.5, '낮은 편'), (2.5, '기초'), (3.5, '중간'),
              (4.5, '높은 편'), (5.0, '가장 높음')]
 
@@ -66,11 +68,48 @@ def load_tl(no):
         return json.load(f)
 
 
-def features(tl, meters):
+# 반규법(조표 밖 음) 판별 — B♭관 대금은 조표의 7음이 기본 운지이고, 그 밖의 반음은
+# 지공을 반만 막는(반규법) 음이거나 교차운지다. 둘 다 대금에서는 어긋난 운지다.
+KEY_FIFTHS = {'C': 0, 'F': -1, 'B♭': -2, 'E♭': -3, 'A♭': -4, 'D♭': -5, 'G♭': -6,
+              'G': 1, 'D': 2}
+LETTER_SEMI = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
+FLAT_ORDER = 'BEADGCF'
+SHARP_ORDER = 'FCGDAEB'
+
+
+def scale_pcs(key):
+    """그 조표의 7음(피치클래스) 집합."""
+    f = KEY_FIFTHS.get(key, 0)
+    alters = {c: 0 for c in 'CDEFGAB'}
+    if f < 0:
+        for c in FLAT_ORDER[:-f]:
+            alters[c] = -1
+    elif f > 0:
+        for c in SHARP_ORDER[:f]:
+            alters[c] = 1
+    return {(LETTER_SEMI[c] + alters[c]) % 12 for c in 'CDEFGAB'}
+
+
+def features(tl, meters, key='E♭'):
     bars, notes = tl['bars'], tl['notes']
     main = [n for n in notes if n[4] != 1]
     mids = [n[2] for n in main]
     n_main = max(1, len(main))
+    pcs = scale_pcs(key)
+    # 반규법·어긋난 운지 — 조표 밖 음. 빠른 음(8분음표 이하)에 오거나 장식음이 붙은
+    # 자리에 오면 손이 더 걸린다. 느린 곳의 한두 번은 감점하지 않는다(부이 #481).
+    halfhole_fast = 0
+    chrom_notes = 0
+    grace_bars = {n[3] for n in notes if n[4] == 1}
+    for n in main:
+        if n[2] % 12 in pcs:
+            continue
+        chrom_notes += 1
+        bi = min(max(n[3] - 1, 0), len(bars) - 1)
+        q = bars[bi]['q']
+        dq = n[1] * q / 60000.0                     # 그 음의 길이(4분음표 단위)
+        if dq <= 0.5 or n[3] in grace_bars:
+            halfhole_fast += 1
     yo = sum(1 for m in mids if m >= 82) / n_main * 100      # 역취 B♭5(82)부터
     leaps = sum(1 for a, b in zip(mids, mids[1:]) if abs(b - a) >= 7) / max(1, len(mids) - 1) * 100
     tup_bars = set()
@@ -110,6 +149,8 @@ def features(tl, meters):
         'tup': len(tup_bars),
         'sync': (sixteenth + dotted) / n_main * 100,
         'grace': sum(1 for n in notes if n[4] == 1),
+        'halfhole': halfhole_fast,
+        'chrom': chrom_notes,
         'minMs': min(n[1] for n in main) if main else 0,
         'tempoMax': max(tempos),
         'tempoMin': min(tempos),
@@ -168,6 +209,7 @@ def abs_index(f, meters, key):
         'grace': c01(f['grace'] / 60.0),
         'key': KEY_DIFF.get(key, 0.5) / KEY_DIFF_MAX,
         'short': c01(1.0 - f['minMs'] / 400.0),
+        'halfhole': c01(f.get('halfhole', 0) / 12.0),
     }
     return round(100 * sum(WEIGHTS[k] * parts[k] for k in WEIGHTS), 1)
 

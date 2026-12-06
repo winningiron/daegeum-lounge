@@ -255,6 +255,8 @@ def build_timeline(cfg, total, mxs, boxes, systems, page_h):
             tick += it['dur'] or 0
 
         # 장식음 묶음: 본음 박 직전에 짧게 선행 타격 (본음 박은 그대로)
+        _flat = [x for x in mx['items'] if not x['rest'] and not x.get('grace')]
+        _final_note = _flat[-1] if (n == total and _flat) else None
         gi = 0
         while gi < len(pos):
             off, it = pos[gi]
@@ -286,6 +288,11 @@ def build_timeline(cfg, total, mxs, boxes, systems, page_h):
                 continue
             pitch = midi_of(it['pitch'])
             dur_t = it['dur'] * sec_per_tick
+            # 표4 악상기호의 재생 — 페르마타는 2배 가까이 늘린다. 스타카토는 악보에 적힌
+            # 시가 그대로 두고(피아노 샘플이 자연히 줄어든다) 타임라인 길이를 바꾸지 않는다 —
+            # 길이를 줄이면 짧은 음으로 잘못 세어져 난이도·박 비율이 틀어진다.
+            if it.get('fermata') or it is _final_note:
+                dur_t *= 1.8
             tie = it.get('tie') or []
             if 'stop' in tie:
                 if pending is None:

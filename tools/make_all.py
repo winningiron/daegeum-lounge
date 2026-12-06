@@ -15,7 +15,7 @@ THUMBS = os.path.join(REPO, 'scores', 'thumb')
 os.makedirs(SCORES, exist_ok=True)
 os.makedirs(THUMBS, exist_ok=True)
 
-ASSET_VER = 12      # 악보를 다시 조판할 때 올린다 (브라우저 캐시 무효화)
+ASSET_VER = 13      # 악보를 다시 조판할 때 올린다 (브라우저 캐시 무효화)
                     # v4: 2026-11-29 번호 재세팅 (151~240 은 같은 파일 이름에 다른 곡이 들어갔다)
                     # v5: 2026-11-30 360곡 확장 — 121번부터 번호가 밀려 같은 파일 이름에 다른 곡이 들어갔다
                     # v6: 2026-12-02 460곡 확장 — 중급 100곡이 121~340 에 끼어 고급이 341~460 으로 밀렸다
