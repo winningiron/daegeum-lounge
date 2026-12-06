@@ -90,7 +90,7 @@ def main():
         ymidi = {names.midi(p) for p in yeok}
         lab = re.search(r'역취 ([^0-9]+?) (\d+)음/(\d+)마디', meta['focus'])
         if ymidi:
-            if len(yeok) >= 8 and meta.get('yeokDegrees'):
+            if len(yeok) >= 8:
                 if not lab:
                     fail(f"#{cfg['no']} 역취 라벨 없음 (역취 {len(yeok)}음)")
                 else:

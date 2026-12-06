@@ -134,7 +134,6 @@ def main(only=None, meta_only=False):
                     midline=bool(cfg.get('midline')),
                     focus=focus_text(cfg, st),
                     loName=names.spell(st['loP']), hiName=names.spell(st['hiP']),
-                    yeokDegrees=st['yeok_names'],
                     tags=cfg.get('tags', []),
                     mod=bool(cfg.get('key_changes')),   # 곡 중간 조바꿈이 있는 곡 (필터용)
                     rng=[st['lo'], st['hi']],
