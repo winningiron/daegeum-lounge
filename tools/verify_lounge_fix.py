@@ -25,6 +25,9 @@ from pieces import PIECES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 YEOK_LO, YEOK_HI = 82, 89
+STAGE_FLOOR = {'basic': 1.0, 'gutgeori': 1.5, 'jajinmori': 2.0, 'byeonbak': 2.5,
+               'five': 2.5, 'sixseven': 3.0, 'nine': 3.0, 'yeokchwi': 3.5,
+               'chromatic': 3.5, 'final': 4.0}
 fails = []
 
 
@@ -158,6 +161,8 @@ def main():
             floor = max(floor, 2.5)
         if yo >= 25:
             floor = max(floor, 3.5)
+        if it['kind'] == 'real':
+            floor = max(floor, STAGE_FLOOR.get(it['stage'], 1.0))
         if it['stars'] < floor:
             fail(f"{it['code']} 바닥 위반 ★{it['stars']} < {floor} (역취 {yo:.1f}% · 변박 {it['byeon']})")
         if sum(1 for _ in it['meters']) == 0:
