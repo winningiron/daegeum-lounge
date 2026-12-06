@@ -15,10 +15,9 @@
 난이도 지수(0~100) = 위 지표를 고정 눈금으로 0~1 로 나눠 가중 합한다
 (2026-12-03 v3 — 곡 집합에 따라 눈금이 흔들리던 순위 정규화를 없애고,
  변박(박자가 바뀌는 횟수)을 정식 지표로 넣었다).
-별점 = 단계(stage) 안에서 지수 순으로 매기는 사다리(gen_real100.finalize)와
-       모의고사용 지수 대응표(recalc_practice)로 붙이고,
-       변박 3회 이상 최소 2.0 · 5회 이상 2.5 · 7회 이상 3.0,
-       불균등 박자 곡 최소 2.5, 역취 25% 이상 곡 최소 4.0 바닥을 적용.
+별점 = 250곡 전체를 지수 순으로 1.0~5.0 에 고르게 나눈 칸(한 칸 14~32곡, recalc_practice).
+       바닥: 변박 3회 이상 최소 2.0 · 5회 이상 2.5 · 7회 이상 3.0,
+       불균등 박자 곡 최소 2.5, 역취 25% 이상 곡 최소 3.5.
 """
 import json
 import os
@@ -227,7 +226,7 @@ def apply_floors(stars, items, feats):
         if any(m in ('5/8', '7/8') for m in it['meters']):
             stars[code] = max(stars[code], 2.5)     # 불균등 박자
         if f['yo'] >= 25:
-            stars[code] = max(stars[code], 4.0)     # 역취 25% 이상
+            stars[code] = max(stars[code], 3.5)     # 역취 25% 이상 (2026-12-06 4.0 → 3.5 로 통일)
     return stars
 
 

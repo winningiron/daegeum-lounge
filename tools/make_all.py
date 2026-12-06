@@ -6,6 +6,7 @@ usage: python3 tools/make_all.py [곡번호 ...]
 import os, json, sys, time, collections
 from PIL import Image
 import gen_scores as g
+import names
 from pieces import PIECES
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -43,8 +44,12 @@ def meters_label(sections):
 
 
 def register_stats(mxs):
-    """실제로 찍힌 음표로 저취·평취·역취 사용과 도약·시퀀스를 센다."""
-    notes = []
+    """실제로 찍힌 음표로 저취·평취·역취 사용과 도약·시퀀스를 센다.
+
+    역취는 B♭5~F6(82~89) 전체다 — 예전에는 E♭6(87)까지만 세어 파6(F6)이 역취
+    라벨에서 빠졌다(2026-12-06 교차 검수 #281 지적).
+    """
+    pitches = []
     seq = 0
     oct_seq = 0
     for mx in mxs:
@@ -55,28 +60,32 @@ def register_stats(mxs):
         for it in mx['items']:
             if it['rest'] or it.get('grace'):
                 continue
-            notes.append(g.midi_of(*it['pitch']))
-    mid = [n for n in notes]
+            pitches.append(it['pitch'])
+    mid = [names.midi(p) for p in pitches]
     leaps = sum(1 for a, b in zip(mid, mid[1:]) if abs(b - a) >= 7)
-    yeok = [n for n in mid if g.YEOK_LO <= n <= g.YEOK_HI]
+    yeok = [p for p in pitches if g.YEOK_LO <= names.midi(p) <= g.YEOK_TOP]
+    yeok_m = [names.midi(p) for p in yeok]
     yeok_bars = sum(1 for mx in mxs
-                    if any(g.YEOK_LO <= g.midi_of(*it['pitch']) <= g.YEOK_HI
+                    if any(g.YEOK_LO <= names.midi(it['pitch']) <= g.YEOK_TOP
                            for it in mx['items'] if not it['rest'] and not it.get('grace')))
+    loP, hiP = names.range_names(pitches)
     return dict(
-        lo=min(mid), hi=max(mid),
+        lo=min(mid), hi=max(mid), loP=loP, hiP=hiP,
         low=sum(1 for n in mid if n <= g.LOW_REG_MAX),
         high=sum(1 for n in mid if n >= g.HIGH_REG_MIN),
         yeok=len(yeok), yeok_bars=yeok_bars,
-        yeok_lo=(min(yeok) if yeok else None), yeok_hi=(max(yeok) if yeok else None),
+        yeok_lo=(min(yeok_m) if yeok_m else None), yeok_hi=(max(yeok_m) if yeok_m else None),
+        yeok_names=names.yeok_degrees(yeok),
         leaps=leaps, seq=seq, oct_seq=oct_seq, notes=len(mid))
 
 
 def focus_text(cfg, st):
-    bits = [f"{note_name(st['lo'])}~{note_name(st['hi'])}"]
+    bits = [f"{names.spell(st['loP'])}~{names.spell(st['hiP'])}"]
     if st['low']:
-        bits.append(f"저취 {note_name(st['lo'])}")
-    if st['yeok'] >= 8 and st['yeok_bars'] >= 4:
-        bits.append(f"역취 시·도·레·미♭ {st['yeok']}음/{st['yeok_bars']}마디")
+        bits.append(f"저취 {names.spell(st['loP'])}")
+    if st['yeok'] >= 8:
+        degs = '·'.join(st['yeok_names'])
+        bits.append(f"역취 {degs} {st['yeok']}음/{st['yeok_bars']}마디")
     if st['leaps']:
         bits.append(f"5도 이상 도약 {st['leaps']}회")
     if st['seq']:
@@ -124,6 +133,8 @@ def main(only=None, meta_only=False):
                     bars=total, lines=counts,
                     midline=bool(cfg.get('midline')),
                     focus=focus_text(cfg, st),
+                    loName=names.spell(st['loP']), hiName=names.spell(st['hiP']),
+                    yeokDegrees=st['yeok_names'],
                     tags=cfg.get('tags', []),
                     mod=bool(cfg.get('key_changes')),   # 곡 중간 조바꿈이 있는 곡 (필터용)
                     rng=[st['lo'], st['hi']],
