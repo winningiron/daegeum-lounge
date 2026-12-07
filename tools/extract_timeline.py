@@ -217,25 +217,135 @@ def midi_of(p):
     return 12 * (p[1] + 1) + g.LETTER_SEMI[p[0]] + p[2]
 
 
-def build_timeline(cfg, total, mxs, boxes, systems, page_h):
+GRACE_MIN_GAP = 0.025   # 초 — 장식음 사이·본음 앞 최소 간격
+GRACE_EPS = 0.008       # 초 — 직전 본음 시작과 같은 밀리초에 찍히지 않게
+
+
+def bar_clock(cfg, mxs):
+    """마디별 (번호, 시작 초, 길이 초, qpm, 초/틱). tempo·meter 로만 정해진다."""
     tempos = cfg['tempos']
     cur_bpm = None
     t = 0.0
-    bars, notes = [], []
-    pending = None
-    if len(boxes) != total:
-        raise RuntimeError(f"#{cfg['no']}: 좌표 {len(boxes)} != 마디 {total}")
-
-    for i, mx in enumerate(mxs):
-        n = mx['number']
-        meter = mx['meter']
+    out = []
+    for mx in mxs:
+        n, meter = mx['number'], mx['meter']
         if n in tempos:
             cur_bpm = tempos[n]
         qpm = cur_bpm * (1.5 if meter in COMPOUND else 1.0)
-        sec_per_tick = 60.0 / (qpm * TICKS_PER_QUARTER)
+        spt = 60.0 / (qpm * TICKS_PER_QUARTER)
         quarters = meter[0] * 4.0 / meter[1]
         dur = quarters * 60.0 / qpm
+        out.append((n, t, dur, qpm, spt))
+        t += dur
+    return out
 
+
+def score_notes(cfg, mxs, total):
+    """마디 items 를 악보 순서대로 훑어 연주 음표 목록을 만든다 (악보 좌표와 무관).
+
+    장식음은 본음 앞 짧은 선행 타격으로, 앞 음의 꼬리를 물고 들어가는 것은 그대로 두되
+    직전 본음이 시작하기 전으로는 거슬러 올라가지 않는다. 본음 시각에서 lead×음수로
+    계산한 시작이 직전 본음의 시작보다 앞서면, 시작 시각으로 정렬한 재생 타임라인에서
+    장식음 무리가 끊기고(다른 음이 무리 사이로 끼고) 같은 시각·같은 음의 중복 항목이
+    생긴다(예: 16분음표 둘 사이에 끼는 2음 장식). 그래서 직전 본음 시작 + GRACE_EPS 로
+    클램프하고, 그 자리가 본음에 너무 붙으면 최소 간격만큼만 남긴다.
+    """
+    notes = []
+    pending = None
+    last_start = 0.0               # 직전에 소리 난 음이 시작한 시각(초)
+    for (n, t, dur, qpm, sec_per_tick), mx in zip(bar_clock(cfg, mxs), mxs):
+        items = mx['items']
+        onsets, tick = [], 0
+        for it in items:
+            onsets.append(tick)
+            tick += it['dur'] or 0
+
+        _flat = [x for x in items if not x['rest'] and not x.get('grace')]
+        _final_note = _flat[-1] if (n == total and _flat) else None
+        i = 0
+        while i < len(items):
+            it = items[i]
+            if it.get('grace'):
+                gj = i
+                group = []
+                while gj < len(items) and items[gj].get('grace'):
+                    group.append(items[gj])
+                    gj += 1
+                main = items[gj] if gj < len(items) else None
+                if main is not None and not main.get('rest'):
+                    lead = min(0.085, 0.22 * ((main.get('dur') or 12) * sec_per_tick))
+                    lead = max(lead, 0.035)
+                    main_ms = int(round((t + onsets[gj] * sec_per_tick) * 1000))
+                    ng = len(group)
+                    start = main_ms - lead * 1000.0 * ng
+                    # 직전 본음의 시작보다 앞으로는 가지 않는다 — 무리가 끊기지 않는다
+                    floor = last_start * 1000.0 + GRACE_EPS * 1000.0
+                    if start < floor:
+                        start = min(floor, main_ms - GRACE_MIN_GAP * 1000.0 * ng)
+                    if start > main_ms - GRACE_MIN_GAP * 1000.0 * ng:
+                        start = main_ms - GRACE_MIN_GAP * 1000.0 * ng
+                    start = max(0.0, start)
+                    gap = (main_ms - start) / ng
+                    for k, gr in enumerate(group):
+                        gms = int(round(start + gap * k))
+                        if gms >= main_ms:
+                            gms = main_ms - 1
+                        if gms <= 0:
+                            warn(f"#{cfg['no']} m{n}: 첫 마디 장식음이 0초에 겹칩니다")
+                        notes.append(dict(t=gms, d=max(1, int(round(gap))),
+                                          midi=midi_of(gr['pitch']), m=n, v=1, last=n))
+                i = gj
+                continue
+
+            if not it['rest']:
+                off = onsets[i]
+                pitch = midi_of(it['pitch'])
+                dur_t = it['dur'] * sec_per_tick
+                # 표4 악상기호의 재생 — 페르마타는 2배 가까이 늘린다. 스타카토는 악보에 적힌
+                # 시가 그대로 두고(피아노 샘플이 자연히 줄어든다) 타임라인 길이를 바꾸지 않는다 —
+                # 길이를 줄이면 짧은 음으로 잘못 세어져 난이도·박 비율이 틀어진다.
+                if it.get('fermata') or it is _final_note:
+                    dur_t *= 1.8
+                tie = it.get('tie') or []
+                if 'stop' in tie:
+                    if pending is None:
+                        warn(f"#{cfg['no']} m{n}: 붙임줄 stop에 start가 없습니다")
+                    elif pending['midi'] != pitch:
+                        warn(f"#{cfg['no']} m{n}: 붙임줄 stop 음정 불일치 "
+                             f"(start {pending['midi']} / stop {pitch})")
+                if 'stop' in tie and pending is not None and pending['midi'] == pitch:
+                    pending['d'] += dur_t          # 마디줄을 넘는 붙임줄: 길이만 이어 붙인다
+                    pending['last'] = n
+                    if 'start' not in tie:
+                        notes.append(pending)
+                        last_start = pending['t'] / 1000.0
+                        pending = None
+                    i += 1
+                    continue
+                rec = dict(t=int(round((t + off * sec_per_tick) * 1000)),
+                           d=int(round(dur_t * 1000)), midi=pitch, m=n,
+                           v=3 if off == 0 else 2, last=n)
+                last_start = rec['t'] / 1000.0
+                if 'start' in tie:
+                    pending = rec                  # 마디 루프 밖에서 유지
+                else:
+                    notes.append(rec)
+                    pending = None
+            i += 1
+
+    if pending is not None:
+        notes.append(pending)
+    return notes
+
+
+def build_timeline(cfg, total, mxs, boxes, systems, page_h):
+    if len(boxes) != total:
+        raise RuntimeError(f"#{cfg['no']}: 좌표 {len(boxes)} != 마디 {total}")
+
+    bars = []
+    clock = bar_clock(cfg, mxs)
+    for i, (mx, (n, t, dur, qpm, sec_per_tick)) in enumerate(zip(mxs, clock)):
+        meter = mx['meter']
         box = boxes[i]
         bgroups = mx.get('groups') or g.DEFAULT_GROUPS.get(meter)
         bar = dict(n=n, t=round(t, 4), d=round(dur, 4), q=round(qpm, 3),
@@ -248,77 +358,7 @@ def build_timeline(cfg, total, mxs, boxes, systems, page_h):
             bar['g'] = list(bgroups)
         bars.append(bar)
 
-        pos, tick = [], 0
-        for it in mx['items']:
-            pos.append((tick, it))
-            tick += it['dur'] or 0
-
-        # 장식음 묶음: 본음 박 직전에 짧게 선행 타격 (본음 박은 그대로)
-        _flat = [x for x in mx['items'] if not x['rest'] and not x.get('grace')]
-        _final_note = _flat[-1] if (n == total and _flat) else None
-        gi = 0
-        while gi < len(pos):
-            off, it = pos[gi]
-            if not it.get('grace'):
-                gi += 1
-                continue
-            gj = gi
-            group = []
-            while gj < len(pos) and pos[gj][1].get('grace'):
-                group.append(pos[gj][1])
-                gj += 1
-            main = pos[gj][1] if gj < len(pos) else None
-            main_off = pos[gj][0] if gj < len(pos) else off
-            if main is not None and not main.get('rest'):
-                lead = min(0.085, 0.22 * ((main.get('dur') or 12) * sec_per_tick))
-                # 본음과 같은 밀리초로 반올림되지 않게 최소 폭을 둔다
-                lead = max(lead, 0.035)
-                for k, gr in enumerate(group):
-                    tt = max(0.0, t + main_off * sec_per_tick - lead * (len(group) - k))
-                    gms, mms = int(round(tt * 1000)), int(round((t + main_off * sec_per_tick) * 1000))
-                    if gms == mms:
-                        warn(f"#{cfg['no']} m{n}: 장식음과 본음이 같은 시각({gms}ms)에 겹칩니다")
-                    notes.append(dict(t=gms, d=int(round(lead * 1000)),
-                                      midi=midi_of(gr['pitch']), m=n, v=1, last=n))
-            gi = gj
-
-        for off, it in pos:
-            if it.get('grace') or it['rest']:
-                continue
-            pitch = midi_of(it['pitch'])
-            dur_t = it['dur'] * sec_per_tick
-            # 표4 악상기호의 재생 — 페르마타는 2배 가까이 늘린다. 스타카토는 악보에 적힌
-            # 시가 그대로 두고(피아노 샘플이 자연히 줄어든다) 타임라인 길이를 바꾸지 않는다 —
-            # 길이를 줄이면 짧은 음으로 잘못 세어져 난이도·박 비율이 틀어진다.
-            if it.get('fermata') or it is _final_note:
-                dur_t *= 1.8
-            tie = it.get('tie') or []
-            if 'stop' in tie:
-                if pending is None:
-                    warn(f"#{cfg['no']} m{n}: 붙임줄 stop에 start가 없습니다")
-                elif pending['midi'] != pitch:
-                    warn(f"#{cfg['no']} m{n}: 붙임줄 stop 음정 불일치 "
-                         f"(start {pending['midi']} / stop {pitch})")
-            if 'stop' in tie and pending is not None and pending['midi'] == pitch:
-                pending['d'] += dur_t          # 마디줄을 넘는 붙임줄: 길이만 이어 붙인다
-                pending['last'] = n
-                if 'start' not in tie:
-                    notes.append(pending)
-                    pending = None
-                continue
-            rec = dict(t=int(round((t + off * sec_per_tick) * 1000)),
-                       d=int(round(dur_t * 1000)), midi=pitch, m=n,
-                       v=3 if off == 0 else 2, last=n)
-            if 'start' in tie:
-                pending = rec                  # 마디 루프 밖에서 유지
-            else:
-                notes.append(rec)
-                pending = None
-
-        t += dur
-
-    if pending is not None:
-        notes.append(pending)
+    notes = score_notes(cfg, mxs, total)
     notes.sort(key=lambda r: (r['t'], -r['d']))
 
     # 첫 마디 0초에 장식음이 있으면 제한 시간 시작과 함께 들려 본음 판정을 흐린다
@@ -329,7 +369,7 @@ def build_timeline(cfg, total, mxs, boxes, systems, page_h):
     return dict(
         no=cfg['no'], level=cfg.get('tier', cfg['level']), title=cfg['title'],
         key=g.KEY_LABEL[cfg['key']], meters=[g.METER_LABEL[mm] for _, mm in cfg['sections']],
-        bpm=tempos[min(tempos)], total=total, dur=round(t, 3),
+        bpm=cfg['tempos'][min(cfg['tempos'])], total=total, dur=round(clock[-1][1] + clock[-1][2], 3),
         systems=[dict(y0=round(s['y0'] / page_h, 5), y1=round(s['y1'] / page_h, 5))
                  for s in systems],
         bars=bars, notes=[[r['t'], r['d'], r['midi'], r['m'], r['v'], r['last']] for r in notes],

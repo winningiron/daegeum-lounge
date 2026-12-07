@@ -213,7 +213,7 @@ window.LoungePlayer = (function () {
     if (S.tl && S.tl.no === no) return Promise.resolve(S.tl);
     if (S.reqNo === no && S.req) return S.req;
     S.reqNo = no;
-    S.req = fetch('data/tl/' + String(no).padStart(3, '0') + '.json?v=22')
+    S.req = fetch('data/tl/' + String(no).padStart(3, '0') + '.json?v=23')
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .catch(() => {
         // 실패한 약속을 캐시에 남기면 다시 눌러도 같은 실패만 돌려준다 → 지워서 재시도
