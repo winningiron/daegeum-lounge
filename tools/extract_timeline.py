@@ -217,7 +217,6 @@ def midi_of(p):
     return 12 * (p[1] + 1) + g.LETTER_SEMI[p[0]] + p[2]
 
 
-GRACE_MIN_GAP = 0.025   # 초 — 장식음 사이·본음 앞 최소 간격
 GRACE_EPS = 0.008       # 초 — 직전 본음 시작과 같은 밀리초에 찍히지 않게
 
 
@@ -278,12 +277,12 @@ def score_notes(cfg, mxs, total):
                     main_ms = int(round((t + onsets[gj] * sec_per_tick) * 1000))
                     ng = len(group)
                     start = main_ms - lead * 1000.0 * ng
-                    # 직전 본음의 시작보다 앞으로는 가지 않는다 — 무리가 끊기지 않는다
+                    # 직전 본음의 시작보다 앞으로는 가지 않는다 — 정렬해도 무리가 끊기지 않게
                     floor = last_start * 1000.0 + GRACE_EPS * 1000.0
                     if start < floor:
-                        start = min(floor, main_ms - GRACE_MIN_GAP * 1000.0 * ng)
-                    if start > main_ms - GRACE_MIN_GAP * 1000.0 * ng:
-                        start = main_ms - GRACE_MIN_GAP * 1000.0 * ng
+                        start = floor
+                    if main_ms - start < ng:          # 남는 자리가 음 수보다 작을 때만 최소 1ms
+                        start = max(0.0, main_ms - ng)
                     start = max(0.0, start)
                     gap = (main_ms - start) / ng
                     for k, gr in enumerate(group):
