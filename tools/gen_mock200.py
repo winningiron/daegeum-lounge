@@ -38,7 +38,7 @@ import gen_scores as g
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 SCORES = os.path.join(REPO, 'scores')
 THUMBS = os.path.join(SCORES, 'thumb')
-MOCK_VER = 9                      # 악보를 다시 조판하면 올린다 (브라우저 캐시) · 7: 파6 90% · 8: 파6 60%+전 구간 역취
+MOCK_VER = 10                     # 악보를 다시 조판하면 올린다 (브라우저 캐시) · 7: 파6 90% · 8: 파6 60%+전 구간 역취
                                   # 4: 2026-12-04 16분쉼표 리듬 패턴 다양화
                                   # 5: 2026-12-04 리듬·박자·선율 다양화
 BASE_NO = 1000                    # M001 = 1001 (기존 1~460 과 파일 이름이 겹치지 않게)

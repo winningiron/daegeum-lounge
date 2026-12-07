@@ -85,8 +85,7 @@ def svg_systems(cfg):
     xml, builder, mxs = g.build_piece(cfg, breaks_at=br)
     import verovio
     tk = verovio.toolkit()
-    opts = dict(g.LAYOUT)
-    opts.update(dict(breaks='encoded'))
+    opts = g.layout_for(xml, dict(breaks='encoded'))
     tk.setOptions(opts)
     tk.loadData(xml)
     svg = tk.renderToSVG(1)

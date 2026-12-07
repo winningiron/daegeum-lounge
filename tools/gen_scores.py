@@ -3205,6 +3205,111 @@ def fit_layout(xml, base=None):
     return dict(pageWidth=page_w, scale=scale), widths
 
 
+def notehead_points(svg):
+    """SVG 에서 음표 머리 좌표와 크기 배율을 문서 순서대로 뽑는다 (쉼표 제외).
+
+    장식음은 graceFactor(0.56) 만큼 작게 그려지므로 scale 로 구분한다.
+    """
+    ns = '{http://www.w3.org/2000/svg}'
+    root = ET.fromstring(svg)
+    pts = []
+    for g_el in root.iter(f'{ns}g'):
+        c = g_el.attrib.get('class')
+        if c not in ('note', 'rest'):
+            continue
+        x = y = sc = None
+        for el in g_el.iter(f'{ns}use'):
+            m = re.match(r'translate\(([-0-9.]+)[, ]+([-0-9.]+)\)\s*scale\(([-0-9.]+)',
+                         el.attrib.get('transform', ''))
+            if m:
+                x, y, sc = float(m.group(1)), float(m.group(2)), float(m.group(3))
+                break
+        if x is not None:
+            pts.append((x, y, c == 'rest', sc or 0.56))
+    return pts
+
+
+# 음두 글리프(Leland)의 가로 폭 — SVG 단위의 1em 기준값
+NOTEHEAD_W = 325.0
+
+
+def tightest_note_gap(svg, unit=None):
+    """같은 줄에서 이웃한 두 음두가 가장 많이 겹치는 정도 (음두 폭 - 중심 거리).
+
+    두 음두의 반지름(= 폭/2)을 더한 값보다 중심 거리가 가까우면 두 음두는
+    실제로 겹친다. 값이 클수록 심하게 겹치며, 0 이하면 떨어져 있다.
+    장식음은 작게 그려지므로 scale 로 폭을 따로 잡는다.
+    """
+    u = (unit or LAYOUT['unit']) * 10.0          # definition-scale 좌표 (한 칸의 1/2)
+    pts = notehead_points(svg)
+    worst = None
+    prev = None
+    for x, y, rest, sc in pts:
+        if prev is not None:
+            px, py, prest, psc = prev
+            if (not rest) and (not prest) and abs(y - py) < u * 6:
+                dx = x - px
+                if dx > 0:
+                    overlap = (NOTEHEAD_W * (sc + psc)) / 2.0 - dx
+                    if worst is None or overlap > worst:
+                        worst = overlap
+        prev = (x, y, rest, sc)
+    return worst
+
+
+def spacing_fit(xml, base=None, limit=6.0, tries=4):
+    """장식음이 앞 음과 겹치지 않을 만큼만 spacingLinear 를 낮춘다.
+
+    Verovio 는 한 줄이 페이지 폭보다 넓으면 정당화로 음 사이 간격을 눌러
+    맞춘다. 그 압축이 심한 줄에서는 음두끼리 겹쳐 보인다(2026-12-07 승철 님
+    제보: 장식음이 앞 음과 겹침). 그런 곡만 spacingLinear 를 낮춰 정당화
+    압축이 걸리지 않게 한다 — 음표 크기·음역·줄 나눔은 그대로다.
+    겹침이 없으면 None 을 돌려주어 조판이 예전과 한 픽셀도 달라지지 않는다.
+    limit 은 허용하는 겹침(음두 단위). 0 이면 닿지도 않게 맞춘다.
+    """
+    opts = dict(LAYOUT)
+    if base:
+        opts.update(base)
+    opts.update(dict(breaks='encoded'))
+    sl = opts.get('spacingLinear', 0.24)
+    inner = (opts['pageWidth'] - opts.get('pageMarginLeft', 0)
+             - opts.get('pageMarginRight', 0)) * 10.0
+    for _ in range(tries):
+        tk = verovio.toolkit()
+        tk.setOptions(dict(opts, spacingLinear=sl))
+        tk.loadData(xml)
+        svg = tk.renderToSVG(1)
+        overlap = tightest_note_gap(svg, opts['unit'])
+        if overlap is None or overlap <= limit:
+            return None if sl == opts.get('spacingLinear', 0.24) else round(sl, 4)
+        # 압축이 걸린 줄이 있으면 정당화 없이 조판해 가장 넓은 줄을 재고,
+        # 그 줄이 페이지 안쪽 폭에 들어오도록 spacingLinear 를 줄인다.
+        probe = dict(opts, spacingLinear=sl, noJustification=True,
+                     pageWidth=9000, pageHeight=9000, adjustPageHeight=False)
+        tk2 = verovio.toolkit()
+        tk2.setOptions(probe)
+        tk2.loadData(xml)
+        widest = max(system_ink_widths(tk2.renderToSVG(1)) or [inner])
+        sl = max(0.12, sl * inner / widest * 0.985)
+    return round(sl, 4)
+
+
+def layout_for(xml, base=None):
+    """한 곡의 최종 조판 옵션 — 장식음이 겹치는 곡만 spacingLinear 를 낮춘다.
+
+    render() 와 extract_timeline.py(svg_systems) 가 같은 옵션을 쓰도록 한 곳에 둔다.
+    겹침이 없는 곡은 LAYOUT 그대로라 조판·타임라인이 예전과 똑같다.
+    """
+    opts = dict(LAYOUT)
+    if base:
+        opts.update(base)
+    if 'spacingLinear' not in (base or {}):
+        fit = spacing_fit(xml, {k: v for k, v in opts.items() if k != 'spacingLinear'})
+        if fit:
+            opts['spacingLinear'] = fit
+    return opts
+
+
 def system_measure_counts(xml, layout=None):
     """한 페이지에서 줄(system)별 마디 수를 센다."""
     tk = verovio.toolkit()
@@ -3296,12 +3401,10 @@ def render(xml, number, outdir, credit='LEE SEUNG CHUL (with AI)',
            footer='무단 복제 및 배포를 절대 금합니다.', font=None,
            filename=None, layout=None, total=TOTAL_MEASURES, want_svg=False,
            label=None):
-    tk = verovio.toolkit()
-    opts = dict(LAYOUT)
-    if layout:
-        opts.update(layout)
+    opts = layout_for(xml, layout)
     if font:
         opts["font"] = font
+    tk = verovio.toolkit()
     tk.setOptions(opts)
     tk.loadData(xml)
     svg = tk.renderToSVG(1)

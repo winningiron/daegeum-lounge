@@ -56,7 +56,7 @@ import extract_timeline as et
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 SCORES = os.path.join(REPO, 'scores')
 THUMBS = os.path.join(SCORES, 'thumb')
-REAL_VER = 8      # 3: 16분쉼표 다변화 · 5: 역취 꼭짓점 파6 · 6: 파6을 E♭6의 90% ·
+REAL_VER = 9      # 3: 16분쉼표 다변화 · 5: 역취 꼭짓점 파6 · 6: 파6을 E♭6의 90% ·
                   # 7: 파6 60% + 전 구간 역취(B♭5~)·역취 프레이즈 두세 구간·앞뒤 분산
 YEOK_MIN_TOP = 82  # 역취 상한이 B♭5 아래면 역취 프레이즈를 넣지 않는다
 BASE_NO = 1300
