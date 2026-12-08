@@ -250,6 +250,8 @@
 
   function setLoopInputs() {
     loopA.max = loopB.max = data.measures.length;
+    if (Number(loopA.value) > data.measures.length) loopA.value = 1;
+    if (Number(loopB.value) > data.measures.length) loopB.value = data.measures.length;
     paintLoopMarks();
   }
 
