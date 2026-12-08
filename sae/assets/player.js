@@ -1,6 +1,7 @@
-/* 대금독주곡 새 — 연주 엔진
+/* 실전 곡 공통 연주 엔진
    Salamander 피아노 샘플(A3~C6)을 재생 속도로 늘려 전 음역을 덮는다.
-   점수 시간(ms)은 ♩=68 기준이고, 실제 재생은 rate(=bpm/68)로 나눈다. */
+   점수 시간(ms)은 각 곡의 인쇄 템포로 계산해 두었고(front matter 의 __BPM__),
+   속도 슬라이더 값 rate(0.5~1.5)를 곱해 재생한다. */
 window.Player = (function () {
   const SAMPLES = { 57: "A3", 60: "C4", 63: "Ds4", 66: "Fs4", 69: "A4", 72: "C5", 75: "Ds5", 78: "Fs5", 81: "A5", 84: "C6" };
   const BASE = Object.keys(SAMPLES).map(Number).sort((a, b) => a - b);
@@ -135,10 +136,19 @@ window.Player = (function () {
       const durSec = Math.max(0.05, (n[1] / 1000) / S.rate);
       // 장식음은 본음 바로 앞에 짧게 선타격하고, 본음은 박자 정각에 울린다
       const gs = n[4] || [];
-      gs.forEach((gm, k) => {
-        const off = (gs.length - k) * 0.075;
-        playNote(gm, Math.max(ctx.currentTime + 0.005, when - off), 0.18, 0.45);
-      });
+      if (gs.length) {
+        // 장식음은 본음 바로 앞에서 끝나야 한다. 간격·길이를 템포·속도에 비례해
+        // 좁히고(고정 75ms·180ms 는 3~4음 장식음이 앞 음을 덮었다),
+        // 마지막 장식음이 본음 시작 전에 끝나도록 자른다.
+        const gap = Math.min(0.09, 0.16 / Math.max(0.5, S.rate));
+        const gdur = Math.min(0.075, gap * 0.85);
+        gs.forEach((gm, k) => {
+          const off = (gs.length - k) * gap;
+          const t0 = Math.max(ctx.currentTime + 0.005, when - off);
+          const len = Math.max(0.035, Math.min(gdur, when - t0));
+          playNote(gm, t0, len, 0.45);
+        });
+      }
       playNote(n[2], when, durSec, 0.8);
       S.nextIdx++;
     }

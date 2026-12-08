@@ -267,7 +267,7 @@
     if (e.key === "Escape" && isFullscreen()) { exitFullscreen(); return; }
     if (e.target.matches("input")) return;
     if (e.code === "Space") { e.preventDefault(); Player.playing ? pause() : play(); }
-    if (e.code === "ArrowRight") { e.preventDefault(); seekBar(Math.min(96, curBar + 1)); }
+    if (e.code === "ArrowRight") { e.preventDefault(); seekBar(Math.min(data.measures.length, curBar + 1)); }
     if (e.code === "ArrowLeft") { e.preventDefault(); seekBar(Math.max(1, curBar - 1)); }
   });
 

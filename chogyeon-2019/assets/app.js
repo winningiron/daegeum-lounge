@@ -86,6 +86,15 @@
     setLoopInputs();
     updateNow(1);
     Player.onBar((bar) => { curBar = bar; updateNow(bar); });
+    // 스캔 악보(재생 데이터 없음) — 소리 없는 재생 버튼을 감춘다
+    if (!data.notes || !data.notes.length) {
+      const dock = document.getElementById("dock");
+      if (dock) {
+        ["btnPlay", "btnPause", "btnStop"].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = "none"; });
+        const hint = document.getElementById("hint");
+        if (hint) hint.textContent = "스캔 악보 — 마디 이동·구간 반복·메트로놈만 됩니다";
+      }
+    }
     // 미리 샘플을 받아 첫 재생을 빠르게
     try { await Player.load(); } catch (e) { console.warn(e); }
     hideHint();
