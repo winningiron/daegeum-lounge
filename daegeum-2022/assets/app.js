@@ -75,7 +75,35 @@
 
 
   function fmtRate(v) { return (v / 100).toFixed(2) + "×"; }
-  function bpmOf(v) { return Math.round((window.__BPM__||84) * v / 100); }
+  // 마디별 인쇄 템포(♩=… / 겹박은 ♩.=…) — 속도 슬라이더 라벨이 현재 마디 구간 템포를 따라간다
+  function meterUnit(ts) {
+    var num = ts ? ts[0] : 4, den = ts ? ts[1] : 4;
+    if (den === 8 && num > 3 && num % 3 === 0) return "♩.";
+    return "♩";
+  }
+  function barBpm(n) {
+    var ms = (data && data.measures) || [];
+    var m = ms[n - 1] || ms[ms.length - 1];
+    var b = (m && m.bpm) || (data && data.bpm) || window.__BPM__ || 84;
+    return { bpm: b, unit: meterUnit(m && m.ts) };
+  }
+  function printedTempo(n) {
+    var r = barBpm(n);
+    var v = r.unit === "♩." ? Math.round(r.bpm / 1.5) : Math.round(r.bpm);
+    return r.unit + "=" + v;
+  }
+  function tempoLabel(ratePct, bar) {
+    var r = barBpm(bar || curBar);
+    var unit = r.unit, bpm = r.bpm;
+    var v = ratePct == null ? bpm : bpm * ratePct / 100;
+    v = unit === "♩." ? Math.round(v / 1.5) : Math.round(v);
+    return (ratePct == null ? "" : fmtRate(ratePct) + " · ") + unit + "=" + v;
+  }
+  function refreshTempoLabel(bar) {
+    if (!tempoOut) return;
+    var pct = tempo ? Number(tempo.value) : 100;
+    tempoOut.textContent = tempoLabel(pct, bar);
+  }
 
   async function boot() {
     const res = await fetch("data/score.json", { cache: "no-cache" });
@@ -132,6 +160,7 @@
     const m = data.measures[n - 1];
     elCurBar.textContent = n;
     if (m) elCurMeter.textContent = m.ts[0] + "/" + m.ts[1];
+    refreshTempoLabel(n);
     BAR_ELEMS.forEach((el, k) => el.classList.toggle("on", k === n));
     if (follow && Player.playing) scrollToBar(n, false);
   }
@@ -222,7 +251,7 @@
 
   tempo.addEventListener("input", () => {
     rate = Number(tempo.value) / 100;
-    tempoOut.textContent = fmtRate(tempo.value) + " · ♩=" + bpmOf(tempo.value);
+    tempoOut.textContent = tempoLabel(Number(tempo.value));
     Player.setRate(rate);
   });
 

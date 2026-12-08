@@ -15,7 +15,7 @@ window.Player = (function () {
     playing: false,
     pos: 0,          // score ms
     t0: 0,           // ctx time at pos
-    rate: 1,         // bpm / 68
+    rate: 1,         // 속도 배율(1.00×)
     nextIdx: 0,
     active: [],
     notes: [],
@@ -133,7 +133,7 @@ window.Player = (function () {
       // 늦은 음도 버리지 않는다 — 이미 지난 시각이면 지금 바로 울려 선율을 지킨다.
       // (스톨로 밀린 구간은 조금 늦게 몰아 울리지만, 음이 통째로 사라지지는 않는다)
       const when = Math.max(ctx.currentTime + 0.005, when0);
-      const durSec = Math.max(0.05, (n[1] / 1000) / S.rate);
+      let durSec = Math.max(0.05, (n[1] / 1000) / S.rate);
       // 장식음은 본음 바로 앞에 짧게 선타격하고, 본음은 박자 정각에 울린다
       const gs = n[4] || [];
       if (gs.length) {
@@ -148,6 +148,20 @@ window.Player = (function () {
           const len = Math.max(0.035, Math.min(gdur, when - t0));
           playNote(gm, t0, len, 0.45);
         });
+      }
+      // 다음 음이 같은 음높이면 텅잉이 들리도록 살짝 끊고,
+      // 다음 음에 장식음이 있으면 그 장식음이 시작되기 전에 끝낸다(겹침·이중 지연 방지).
+      const nx = S.notes[S.nextIdx + 1];
+      if (nx) {
+        const nxWhen = S.t0 + (nx[0] - S.pos) / 1000 / S.rate;
+        const g2 = nx[4] || [];
+        const gapN = Math.min(0.09, 0.16 / Math.max(0.5, S.rate));
+        const endLimit = g2.length ? nxWhen - g2.length * gapN : nxWhen;
+        if (nx[2] === n[2] && nxWhen <= when + durSec + 0.002) {
+          durSec = Math.max(0.04, Math.min(durSec, endLimit - when) - 0.03 / S.rate);
+        } else if (g2.length && endLimit > when) {
+          durSec = Math.min(durSec, Math.max(0.04, endLimit - when - 0.01));
+        }
       }
       playNote(n[2], when, durSec, 0.8);
       S.nextIdx++;
