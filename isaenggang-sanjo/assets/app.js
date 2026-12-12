@@ -23,6 +23,14 @@
   let realReady = false;
   const SYNC_BASE = "sanjo.realsync.v1";
 
+  // ---------- 음높이(피치) ----------
+  let pitchSemis = 0;              // -2.0 ~ +2.0 반음
+  let audioCtx = null;             // 실제 음원을 감싸는 오디오 그래프
+  let mediaSrc = null;
+  let shiftNode = null;            // AudioWorklet 또는 ScriptProcessor
+  let shiftKind = "";              // "worklet" | "script" | ""
+  let graphTried = false;
+
   let stageOf = new Map();         // 마디번호 → stage 객체
   let stageEnd = new Map();        // 마디번호 → 그 장단의 마지막 마디번호
 
@@ -34,6 +42,10 @@
   const btnStop = $("#btnStop");
   const tempo = $("#tempo");
   const tempoOut = $("#tempoOut");
+  const btnTempoReset = $("#btnTempoReset");
+  const pitch = $("#pitch");
+  const pitchOut = $("#pitchOut");
+  const btnPitchReset = $("#btnPitchReset");
   const btnMetro = $("#btnMetro");
   const metroVol = $("#metroVol");
   const metroOut = $("#metroOut");
@@ -102,6 +114,89 @@
   function fmtRate(v) { return (v / 100).toFixed(2) + "×"; }
   function mOf(n) { return MEAS.get(n) || null; }
   function isPlaying() { return mode === "real" ? realPlaying : Player.playing; }
+
+  // ----- 음높이(피치) -----
+  function pitchRatio() { return Math.round(Math.pow(2, pitchSemis / 12) * 1e5) / 1e5; }
+  function pitchLabel(v) {
+    if (!v) return "0.0 반음";
+    return (v > 0 ? "+" : "") + v.toFixed(1) + " 반음";
+  }
+
+  function applyShiftRatio() {
+    const r = pitchRatio();
+    if (shiftKind === "worklet" && shiftNode) {
+      try { shiftNode.port.postMessage({ ratio: r }); } catch (e) {}
+    } else if (shiftKind === "script" && shiftNode && shiftNode.core) {
+      try { shiftNode.core.setRatio(r); } catch (e) {}
+    }
+  }
+
+  function resetShift() {
+    if (shiftKind === "worklet" && shiftNode) {
+      try { shiftNode.port.postMessage({ reset: true }); } catch (e) {}
+    } else if (shiftKind === "script" && shiftNode && shiftNode.core) {
+      try { shiftNode.core.reset(shiftNode.core.aTarget); } catch (e) {}
+    }
+  }
+
+  // 실제 음원을 오디오 그래프로 감싸고 음높이 시프터를 끼운다(한 번만)
+  async function ensureAudioGraph() {
+    if (graphTried) return audioCtx;
+    graphTried = true;
+    if (!realAudio) return null;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { if (srcHint) srcHint.textContent = "이 브라우저는 음높이 조절을 지원하지 않습니다"; return null; }
+    try {
+      audioCtx = new AC();
+      mediaSrc = audioCtx.createMediaElementSource(realAudio);
+    } catch (e) {
+      audioCtx = null; mediaSrc = null; shiftFail(); return null;
+    }
+    try {
+      await audioCtx.audioWorklet.addModule("assets/pitchshift.js?v=1");
+      shiftNode = new AudioWorkletNode(audioCtx, "pitch-shift", {
+        numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
+        processorOptions: { frame: 1024 }
+      });
+      shiftKind = "worklet";
+    } catch (e) {
+      try {
+        shiftNode = window.PitchShift.createFallback(audioCtx, pitchRatio(), 4096);
+        shiftKind = "script";
+      } catch (e2) { shiftNode = null; shiftKind = ""; }
+    }
+    if (shiftNode) {
+      mediaSrc.connect(shiftNode);
+      shiftNode.connect(audioCtx.destination);
+    } else {
+      mediaSrc.connect(audioCtx.destination);
+      shiftFail();
+    }
+    applyShiftRatio();
+    return audioCtx;
+  }
+
+  function shiftFail() {
+    if (pitch) { pitch.disabled = true; }
+    if (btnPitchReset) btnPitchReset.disabled = true;
+    if (srcHint) srcHint.textContent = "음높이 조절을 켜지 못했습니다(원음 그대로 재생)";
+  }
+
+  async function resumeAudio() {
+    const ctx = await ensureAudioGraph();
+    if (!ctx) return;
+    if (ctx.state === "suspended") { try { await ctx.resume(); } catch (e) {} }
+  }
+
+  function setPitch(v, quiet) {
+    v = Math.max(-2, Math.min(2, Math.round(Number(v) * 10) / 10));
+    pitchSemis = v;
+    if (pitch && !quiet) pitch.value = String(v);
+    if (pitchOut) pitchOut.textContent = pitchLabel(v);
+    if (btnPitchReset) btnPitchReset.disabled = (v === 0);
+    Player.setPitchCents(v * 100);
+    applyShiftRatio();
+  }
 
   function barBpm(n) {
     var m = mOf(n) || mOf(MAXBAR);
@@ -220,14 +315,21 @@
     else pendingSeek = ms;
   }
 
+  // 음높이 시프터가 미는 만큼(약 31ms)을 빼고 '지금 들리는 위치'를 돌려준다
+  function heardMs() {
+    const lat = shiftNode ? Math.round(31 * rate) : 0;
+    return Math.max(0, (realAudio.currentTime || 0) * 1000 - lat);
+  }
+
   function realTick() {
     if (!realPlaying || mode !== "real") return;
-    const t = (realAudio.currentTime || 0) * 1000;
+    const t = heardMs();
     const bar = audioBarAt(t);
     if (bar !== curBar) { curBar = bar; updateNow(bar); }
     if (loopOn && t >= audioEndOfBar(Number(loopB.value)) - 10) {
       const a = Number(loopA.value);
       setRealTime(AUD[a - 1] || 0);
+      resetShift();
     }
     requestAnimationFrame(realTick);
   }
@@ -240,6 +342,11 @@
       const t = (realAudio.currentTime || 0) * 1000;
       if (t < AUD[curBar - 1] || t > audioEndOfBar(curBar) + 400) setRealTime(startMs);
     }
+    // 속도는 요소가 맡고 음높이는 보존한다 — 피치 슬라이더와 서로 간섭하지 않는다
+    try {
+      if ("preservesPitch" in realAudio) realAudio.preservesPitch = true;
+      else if ("webkitPreservesPitch" in realAudio) realAudio.webkitPreservesPitch = true;
+    } catch (e) {}
     realAudio.playbackRate = rate;
     const p = realAudio.play();
     if (p && p.catch) p.catch(function () { realPause(); });
@@ -291,6 +398,7 @@
     if (syncRow) syncRow.hidden = mode !== "real";
     if (btnMetro) { btnMetro.disabled = mode === "real"; btnMetro.classList.toggle("on", mode !== "real" && Player.state.metroOn); }
     if (metroVol) metroVol.disabled = mode === "real";
+    if (mode === "real") resumeAudio();
     if (realAudio && realAudio.readyState >= 1) realReady = true;
     if (srcHint) srcHint.textContent = mode === "real" ? (realReady ? "" : "음원 불러오는 중…") : "";
     refreshTempoLabel(curBar);
@@ -299,7 +407,7 @@
 
   // ----- 재생 조작 -----
   async function play() {
-    if (mode === "real") return realPlay();
+    if (mode === "real") { await resumeAudio(); return realPlay(); }
     const m = mOf(curBar) || mOf(1);
     const at = Player.playing ? Player.now() : (Player.state.pos || m.start);
     await Player.start(at);
@@ -378,7 +486,7 @@
   function seekBar(n) {
     n = Math.max(1, Math.min(MAXBAR, n));
     curBar = n;
-    if (mode === "real") setRealTime(AUD[n - 1] || 0);
+    if (mode === "real") { setRealTime(AUD[n - 1] || 0); resetShift(); }
     else { const m = mOf(n); if (m) Player.seek(m.start); }
     updateNow(n);
     scrollToBar(n, true);
@@ -417,7 +525,7 @@
   function syncHere() {
     if (mode !== "real" || !realAudio) return;
     const n = Math.max(1, curBar);
-    const now = (realAudio.currentTime || 0) * 1000;
+    const now = heardMs();
     const delta = now - AUD[n - 1];
     if (!isFinite(delta) || Math.abs(delta) < 20) return;
     // 마디 중간에서 잘못 누르면 장단 전체가 크게 밀리므로 3초를 넘으면 적용하지 않는다
@@ -487,6 +595,15 @@
     curBar = 1;
     updateNow(1);
     Player.onBar((bar) => { if (mode === "synth") { curBar = bar; updateNow(bar); } });
+    if (pitch) pitch.value = "0";
+    setPitch(0, true);
+    // 속도를 바꿔도 음높이가 따라가지 않도록(브라우저 기본값이지만 명시해 둔다)
+    try {
+      if ("preservesPitch" in realAudio) realAudio.preservesPitch = true;
+      else if ("webkitPreservesPitch" in realAudio) realAudio.webkitPreservesPitch = true;
+    } catch (e) {}
+    if (btnTempoReset) btnTempoReset.disabled = (Number(tempo.value) === 100);
+    refreshTempoLabel(1);
     if (!data.notes || !data.notes.length) {
       const dock = document.getElementById("dock");
       if (dock) {
@@ -579,9 +696,22 @@
   tempo.addEventListener("input", () => {
     rate = Number(tempo.value) / 100;
     tempoOut.textContent = tempoLabel(Number(tempo.value), curBar);
+    if (btnTempoReset) btnTempoReset.disabled = (Number(tempo.value) === 100);
     if (mode === "real") { if (realAudio) realAudio.playbackRate = rate; }
     else Player.setRate(rate);
   });
+
+  if (btnTempoReset) btnTempoReset.addEventListener("click", () => {
+    tempo.value = "100";
+    tempo.dispatchEvent(new Event("input"));
+  });
+
+  if (pitch) pitch.addEventListener("input", () => {
+    setPitch(Number(pitch.value), true);
+    if (mode === "real" && !realPlaying) resumeAudio();
+  });
+
+  if (btnPitchReset) btnPitchReset.addEventListener("click", () => setPitch(0));
 
   btnMetro.addEventListener("click", () => {
     if (mode === "real") return;

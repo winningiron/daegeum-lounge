@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>이생강류 대금산조 · 다스름~자진모리 · 대금 연습</title>
-<meta name="description" content="이생강 연주 · 백대웅 채보 《이생강류 대금산조》 — 화면은 PDF 사보 38쪽 565마디. 소리는 ① 전자음(원보 MusicXML을 장단별 템포로 합성) 또는 ② 실제 음원(이생강 1997 뿌리깊은나무)으로 듣고, 실제 음원 모드에서는 악보 하이라이트가 음원을 따라갑니다. 마디 클릭 이동, 장단 이동, 구간 반복, 속도 조절, 싱크 보정.">
-<link rel="stylesheet" href="assets/style.css?v=22">
+<meta name="description" content="이생강 연주 · 백대웅 채보 《이생강류 대금산조》 — 화면은 PDF 사보 38쪽 565마디. 소리는 ① 전자음(원보 MusicXML을 장단별 템포로 합성) 또는 ② 실제 음원(이생강 1997 뿌리깊은나무)으로 듣고, 실제 음원 모드에서는 악보 하이라이트가 음원을 따라갑니다. 음높이는 내 악기에 맞춰 ±2반음, 속도는 0.60~1.40×로 조절하며, 마디 클릭 이동·장단 이동·구간 반복·싱크 보정을 쓸 수 있습니다.">
+<link rel="stylesheet" href="assets/style.css?v=23">
 </head>
 <body>
 
 <header class="top">
   <div class="tit">
     <h1>이생강류 대금산조</h1>
-    <p>이생강 연주 · 백대웅 채보 · 다스름~자진모리 565마디 · 실제 음원 자동 싱크</p>
+    <p>이생강 연주 · 백대웅 채보 · 다스름~자진모리 565마디 · 실제 음원 자동 싱크 · 음높이 ±2반음</p>
     <p class="sec-now" id="curSec">다스름</p>
   </div>
   <div class="now">
@@ -22,7 +22,7 @@
   <button class="fs-btn" id="btnFs" type="button" aria-label="악보 전체화면으로 보기" aria-expanded="false">⛶ 전체화면</button>
 </header>
 
-<p class="copyright" style="margin-bottom:6px">※ 화면 악보는 백대웅 채보 <b>PDF 사보(38쪽·565마디)</b>입니다. 소리는 두 가지 — <b>🎹 전자음</b>은 같은 채보의 원보 MusicXML(150320)을 장단별 템포(다스름 자유박 · 진양조 ♩.=40 · 중모리 ♩=84 · 중중모리 ♩.=80 · 자진모리 ♩.=100)로 합성한 것이고, <b>🎧 실제 음원</b>은 <b>이생강 대금산조 「뿌리깊은나무」(1997)</b> 실연 음원(44분 18초)입니다. 실제 음원 모드의 마디 시각은 장단 경계와 음높이 대조(DTW)로 자동 산출했고, 미세 오차는 <b>[지금 마디 싱크 맞추기]</b>로 들으면서 보정할 수 있습니다.</p>
+<p class="copyright" style="margin-bottom:6px">※ 화면 악보는 백대웅 채보 <b>PDF 사보(38쪽·565마디)</b>입니다. 소리는 두 가지 — <b>🎹 전자음</b>은 같은 채보의 원보 MusicXML(150320)을 장단별 템포(다스름 자유박 · 진양조 ♩.=40 · 중모리 ♩=84 · 중중모리 ♩.=80 · 자진모리 ♩.=100)로 합성한 것이고, <b>🎧 실제 음원</b>은 <b>이생강 대금산조 「뿌리깊은나무」(1997)</b> 실연 음원(44분 18초)입니다. 실제 음원 모드의 마디 시각은 장단 경계와 음높이 대조(DTW)로 자동 산출했고, 미세 오차는 <b>[지금 마디 싱크 맞추기]</b>로 들으면서 보정할 수 있습니다. <b>[음높이]</b>로 원음에서 ±2반음(위아래 한 음) 옮겨 내 대금에 맞추고, <b>[속도]</b>는 0.60~1.40×로 조절합니다 — 둘은 서로 간섭하지 않습니다.</p>
 
 <main id="score" aria-label="악보">
   <figure class="page" data-page="1">
@@ -208,9 +208,17 @@
   </div>
 
   <div class="row speed">
-    <label class="lab">속도</label>
-    <input type="range" id="tempo" min="40" max="150" step="5" value="100" aria-label="속도">
+    <label class="lab" for="tempo">속도</label>
+    <input type="range" id="tempo" min="60" max="140" step="5" value="100" aria-label="속도(재생 속도)">
     <output id="tempoOut" class="val">1.00× · ♩.=40</output>
+    <button id="btnTempoReset" class="chip ghost" type="button" title="속도를 1.00×로">1.00×</button>
+  </div>
+
+  <div class="row pitch">
+    <label class="lab" for="pitch">음높이</label>
+    <input type="range" id="pitch" min="-2" max="2" step="0.1" value="0" aria-label="음높이(반음, -2 ~ +2)">
+    <output id="pitchOut" class="val pitch-val">0.0 반음</output>
+    <button id="btnPitchReset" class="chip ghost" type="button" title="음높이를 원래대로(0.0 반음)">원래대로</button>
   </div>
 
   <div class="row metro">
@@ -244,7 +252,8 @@
 <button class="fs-exit" id="fsExit" type="button" aria-label="전체화면 나가기">✕ 전체화면 나가기</button>
 
 <audio id="realAudio" src="audio/sanjo-master.mp3" preload="metadata" playsinline></audio>
-<script src="assets/player.js?v=1"></script>
-<script src="assets/app.js?v=22"></script>
+<script src="assets/pitchshift.js?v=1"></script>
+<script src="assets/player.js?v=2"></script>
+<script src="assets/app.js?v=23"></script>
 </body>
 </html>

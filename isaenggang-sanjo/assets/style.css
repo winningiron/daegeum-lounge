@@ -335,16 +335,23 @@ body.mode-real .row.metro input { pointer-events: none; }
 /* 실제 음원 모드에서는 기준음 줄(전자음 전용)을 감춘다 */
 body.mode-real .row.refs { display: none; }
 
+/* 음높이(피치) 줄 */
+.row.pitch { gap: 8px; }
+.row.pitch .pitch-val { min-width: 74px; }
+#btnPitchReset { white-space: nowrap; font-size: 12px; padding: 6px 9px; }
+.row.pitch input[type="range"]:disabled { opacity: 0.4; }
+
 /* 도크 줄이 늘어난 만큼 여백을 다시 잡는다 */
-:root { --dock-h: 322px; }
+:root { --dock-h: 360px; }
 @media (min-width: 820px) {
-  :root { --dock-h: 292px; }
+  :root { --dock-h: 334px; }
   .dock .row.src { grid-column: 1 / -1; grid-row: 1; }
   .dock .row.transport { grid-row: 2; }
   .dock .row.metro { grid-row: 2; }
   .dock .row.speed { grid-row: 3; }
   .dock .row.loop { grid-row: 3; }
-  .dock .row.secs { grid-row: 4; }
-  .dock .row.syncer { grid-column: 1 / -1; grid-row: 5; }
-  .dock .row.refs { grid-row: 6; }
+  .dock .row.pitch { grid-column: 1 / -1; grid-row: 4; }
+  .dock .row.secs { grid-row: 5; }
+  .dock .row.syncer { grid-column: 1 / -1; grid-row: 6; }
+  .dock .row.refs { grid-row: 7; }
 }

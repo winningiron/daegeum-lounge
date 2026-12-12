@@ -16,6 +16,7 @@ window.Player = (function () {
     pos: 0,          // score ms
     t0: 0,           // ctx time at pos
     rate: 1,         // 속도 배율(1.00×)
+    cents: 0,        // 음높이 보정(센트, -200~+200)
     nextIdx: 0,
     active: [],
     notes: [],
@@ -100,7 +101,8 @@ window.Player = (function () {
     if (!buf) return;
     const src = S.ctx.createBufferSource();
     src.buffer = buf;
-    src.playbackRate.value = Math.pow(2, (midi - base) / 12);
+    // 음높이 슬라이더(센트)도 그대로 반영한다
+    src.playbackRate.value = Math.pow(2, (midi - base) / 12 + S.cents / 1200);
     const g = S.ctx.createGain();
     const v = (vel == null ? 0.8 : vel);
     g.gain.setValueAtTime(0.0001, when);
@@ -234,6 +236,8 @@ window.Player = (function () {
 
   function setMetro(on) { S.metroOn = on; }
   function setMetroVol(v) { S.metroVol = v; if (S.metroGain) S.metroGain.gain.value = v; }
+  // 전자음 전체의 음높이를 센트 단위로 옮긴다(피치 슬라이더 연동)
+  function setPitchCents(c) { S.cents = Number(c) || 0; }
 
   async function audition(midi) {
     ensureCtx();
@@ -244,6 +248,6 @@ window.Player = (function () {
 
   function onBar(fn) { S.onBar = fn; }
 
-  return { start, pause, seek, now, setScore, setRate, setMetro, setMetroVol, audition, onBar, load,
+  return { start, pause, seek, now, setScore, setRate, setMetro, setMetroVol, setPitchCents, audition, onBar, load,
            state: S, get ready() { return S.ready; }, get playing() { return S.playing; } };
 })();
