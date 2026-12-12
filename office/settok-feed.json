@@ -390,6 +390,7 @@
    "no": 8,
    "label": "안건 8",
    "title": "FC 온라인 미니리그 라운지",
+   "owner": "피망 1차 구현 · 피클 이어서 · 뮤즈 검수",
    "state": "v1.3.5 · 실시간 동기화",
    "progress": 88,
    "tone": "progress",
