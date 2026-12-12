@@ -5,6 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
+  var APP_VERSION = '1.2.1'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -131,7 +132,6 @@
   var scoreState = { matchId: null, a: null, b: null };
   var pendingCapture = null;
   var draftParticipants = null;
-  var rosterPromptAuto = false; // 참가자 선택 창을 첫 방문 때문에 자동으로 띄웠는지(서버 리그가 오면 닫아 준다)
   var hallMonth = kstMonth();
   var cache = { key: '', rows: null };
   var booted = false;
@@ -418,15 +418,6 @@
     cache = { key: '', rows: null };
     saveLocal();
     setDirty(false);
-    // 첫 방문이라 자동으로 떠 있던 참가자 선택 창은, 서버에서 실제 리그가 도착하면 닫아 준다
-    // (아무것도 고르지 않았을 때만 — 고르는 중이면 그대로 둔다).
-    if (rosterPromptAuto && next.league && !next.league.placeholder) {
-      var picking = (draftParticipants || []).some(function (p) { return p.checked; }) ||
-        String(($('#newParticipantName') || {}).value || '').trim() !== '';
-      var mEl = $('#modalNewLeague');
-      if (!picking && mEl && mEl.classList.contains('open')) closeModal('modalNewLeague');
-      rosterPromptAuto = false;
-    }
     renderAll();
     if (change) notifyResult(change, { ceremony: true });
     return change;
@@ -712,6 +703,8 @@
     $('#progressText').textContent = done + ' / ' + L.matches.length + '경기 완료';
     $('#progressBar').style.width = (L.matches.length ? (done / L.matches.length) * 100 : 0) + '%';
     $('#defendingChip').textContent = L.defendingChampion ? '디펜딩 챔피언 ' + L.defendingChampion : '디펜딩 챔피언 —';
+    var verEl = $('#verChip');
+    if (verEl) { verEl.textContent = 'v' + APP_VERSION; verEl.title = '앱 버전 ' + APP_VERSION; }
 
     var chip = $('#modeChip');
     if (fbStatus === 'live') { chip.className = 'mode-chip live'; chip.textContent = '📡 실시간 동기화'; }
@@ -950,7 +943,8 @@
     var foot = $('#settingsFoot');
     if (!foot) return;
     foot.textContent = '현재 모드: ' + (fbStatus === 'live' ? '실시간 동기화' : (fbStatus === 'err' ? '동기화 오류(로컬 저장)' : '로컬 테스트 모드')) +
-      ' · 보관된 리그 ' + ((state && state.history) || []).length + '개 · 모든 데이터는 이 브라우저와 Firebase에만 저장됩니다.';
+      ' · 보관된 리그 ' + ((state && state.history) || []).length + '개 · 모든 데이터는 이 브라우저와 Firebase에만 저장됩니다.' +
+      ' · 앱 v' + APP_VERSION;
   }
 
   function renderAll() {
@@ -1350,7 +1344,6 @@
 
   function openNewLeague(opts) {
     opts = opts || {};
-    rosterPromptAuto = !!opts.fresh; // 첫 방문에서 자동으로 띄운 참가자 선택 창인지
     var L = state.league;
     var today = kstDate();
     $('#newDate').value = today;
@@ -1784,10 +1777,10 @@
 
   // ─────────────────────────── 초기화
   function boot() {
-    // 구버전 캐시 HTML 방어: 1.2.0 이전 index.html이 캐시에 남아 있으면 새 기본 연결 안내·버튼이 없다.
+    // 구버전 캐시 HTML 방어: 1.2.1 이전 index.html이 캐시에 남아 있으면 새 기본 연결 안내·버튼·버전 표기가 없다.
     // 이 경우 1회만 강제 새로고침해서 새 HTML/JS를 받아오게 한다(무한 새로고침 방지 플래그).
-    if (!$('#rosterChips') || !$('#fbDefaultNote')) {
-      var RK = 'fcleague.reload.v120';
+    if (!$('#rosterChips') || !$('#fbDefaultNote') || !$('#verChip')) {
+      var RK = 'fcleague.reload.v121';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
@@ -1809,14 +1802,9 @@
     bindEvents();
     renderAll();
     var cfg = getFbCfg();
-    var promptRoster = function () {
-      // 첫 방문(임시 판 상태)이면 오늘 참가자를 고르게 한다
-      if (!state || !state.league || !state.league.placeholder) return;
-      if (document.querySelector('.modal.open')) return;
-      openNewLeague({ fresh: true });
-    };
-    if (cfg) initFirebase(cfg).then(function () { renderAll(); setTimeout(promptRoster, 700); });
-    else setTimeout(promptRoster, 700);
+    // 첫 화면은 언제나 중계/순위표/전체 일정이 그대로 보인다.
+    // '새 리그 만들기' 창은 사용자가 ➕ 버튼을 눌렀을 때만 연다(친구가 구경만 하다 실수로 시작하지 않게).
+    if (cfg) initFirebase(cfg).then(function () { renderAll(); });
     document.body.classList.add('is-admin');
     booted = true;
     setTimeout(function () { maybeCeremony(); }, 500);
@@ -2063,6 +2051,6 @@
     theme: currentTheme,
     get fbCfg() { return getFbCfg(); },
     get usingDefaultFb() { return !storedFbCfg() && !fbOff(); },
-    version: '1.2.0'
+    version: APP_VERSION
   };
 })();

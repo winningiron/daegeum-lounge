@@ -7,7 +7,7 @@
 <meta name="description" content="EA Sports FC 온라인 미니리그 실시간 순위·일정 라운지">
 <title>⚽ FC 미니리그 라운지</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=1.2.0">
+<link rel="stylesheet" href="style.css?v=1.2.1">
 <script>
 /* 저장된 테마를 첫 페인트 전에 적용해 깜빡임을 막는다 (기본: 라이트) */
 try{document.documentElement.setAttribute('data-theme',localStorage.getItem('fcleague.theme.v1')==='dark'?'dark':'light');}catch(e){}
@@ -34,7 +34,10 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
 
     <div class="hdr-sub">
       <span class="progress-text" id="progressText">0 / 0경기 완료</span>
-      <span class="defending" id="defendingChip">디펜딩 챔피언 —</span>
+      <span class="hdr-sub-right">
+        <span class="defending" id="defendingChip">디펜딩 챔피언 —</span>
+        <span class="ver-chip" id="verChip" title="앱 버전">v1.2.1</span>
+      </span>
     </div>
     <div class="progressbar"><i id="progressBar" style="width:0%"></i></div>
   </header>
@@ -368,6 +371,6 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   </div>
 </div>
 
-<script src="app.js?v=1.2.0"></script>
+<script src="app.js?v=1.2.1"></script>
 </body>
 </html>
