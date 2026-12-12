@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.3.2'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.3.3'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -1365,9 +1365,9 @@
   function setCapturePreview(src) {
     var img = $('#capturePreview'), empty = $('#captureEmpty');
     if (src) {
-      img.src = src; img.hidden = false; empty.style.display = 'none';
+      img.src = src; img.hidden = false; img.style.display = ''; empty.style.display = 'none';
     } else {
-      img.hidden = true; img.removeAttribute('src'); empty.style.display = 'grid';
+      img.hidden = true; img.style.display = 'none'; img.removeAttribute('src'); empty.style.display = 'grid';
     }
   }
 
@@ -2239,11 +2239,26 @@
     }).catch(function () { toast('이미지를 읽지 못했습니다'); });
   }
 
+  // Gemini 모델: 2.0-flash·1.5 계열은 Google API에서 제공 종료(404 "no longer available").
+  // 저장값이 구모델이거나 알 수 없는 값이면 최신 기본값(gemini-2.5-flash)으로 자동 마이그레이션한다.
+  var GEMINI_DEFAULT_MODEL = 'gemini-2.5-flash';
+  var GEMINI_MODELS = { 'gemini-2.5-flash': 1, 'gemini-2.5-flash-lite': 1, 'gemini-2.5-pro': 1 };
+  var GEMINI_RETIRED = { 'gemini-2.0-flash': 1, 'gemini-1.5-flash': 1, 'gemini-1.5-pro': 1 };
+  function normalizeGeminiModel(m) {
+    m = String(m || '').trim();
+    if (GEMINI_MODELS[m] && !GEMINI_RETIRED[m]) return m;
+    return GEMINI_DEFAULT_MODEL; // 구모델(2.0·1.5) 및 그 밖의 알 수 없는 값
+  }
   function geminiConfig() {
-    var key = '', model = 'gemini-2.0-flash';
+    var key = '', model = GEMINI_DEFAULT_MODEL;
     try {
-      var o = JSON.parse(localStorage.getItem(LS_GEMINI) || '{}');
-      key = o.key || ''; model = o.model || model;
+      var o = JSON.parse(localStorage.getItem(LS_GEMINI) || '{}') || {};
+      key = o.key || '';
+      model = normalizeGeminiModel(o.model);
+      // 키는 그대로 두고 모델만 새 값으로 저장 — 사용자가 키를 다시 넣지 않아도 바로 동작한다.
+      if (o.model && o.model !== model) {
+        try { localStorage.setItem(LS_GEMINI, JSON.stringify({ key: key, model: model })); } catch (e2) {}
+      }
     } catch (e) {}
     return { key: key, model: model };
   }
@@ -2251,7 +2266,7 @@
   function runOcr() {
     var cfg = geminiConfig();
     if (!cfg.key) { closeModal('modalScore'); openSettings(); toast('Gemini API 키를 먼저 저장해 주세요'); return; }
-    if (!pendingCapture) { toast('먼저 스크린샷을 올리거나 Ctrl+V로 붙여넣어 주세요'); return; }
+    if (!pendingCapture) { toast('먼저 Ctrl+V로 스크린샷을 붙여넣어 주세요'); return; }
     var mime = (pendingCapture.match(/^data:(image\/[a-z+]+);/) || [])[1] || 'image/jpeg';
     var b64 = pendingCapture.split(',')[1];
     var status = $('#ocrStatus');
@@ -2424,7 +2439,7 @@
     }
     var g = geminiConfig();
     $('#geminiKey').value = g.key || '';
-    $('#geminiModel').value = g.model || 'gemini-2.0-flash';
+    $('#geminiModel').value = normalizeGeminiModel(g.model);
     $('#adminName').value = localCfg().adminName || '';
     $('#shareUrl').value = shareUrlBuild();
     renderPlayerAdmin();
@@ -2504,7 +2519,9 @@
     renderAll();
   }
   function saveGemini() {
-    try { localStorage.setItem(LS_GEMINI, JSON.stringify({ key: $('#geminiKey').value.trim(), model: $('#geminiModel').value })); } catch (e) {}
+    var model = normalizeGeminiModel($('#geminiModel').value);
+    $('#geminiModel').value = model;
+    try { localStorage.setItem(LS_GEMINI, JSON.stringify({ key: $('#geminiKey').value.trim(), model: model })); } catch (e) {}
     toast('Gemini 설정을 저장했습니다');
   }
   function saveAdminSettings() {
@@ -2515,11 +2532,13 @@
 
   // ─────────────────────────── 초기화
   function boot() {
-    // 구버전 캐시 HTML 방어: 1.3.2 이전 index.html이 캐시에 남아 있으면 새 로딩 카드·탭바 랩·미리보기 카드가 없다.
-    // 이 경우 1회만 강제 새로고침해서 새 HTML/JS를 받아오게 한다(무한 새로고침 방지 플래그).
+    // 구버전 캐시 HTML 방어: 1.3.3 이전 index.html이 캐시에 남아 있으면(구 Gemini 모델 옵션 등) 새 HTML/JS를 받아오게 한다.
+    // 이 경우 1회만 강제 새로고침한다(무한 새로고침 방지 플래그).
+    var gmSel = $('#geminiModel');
     if (!$('#matchTimeline') || !$('#tabLiveBadge') || !$('#tabLiveBadgeEvent') || !$('#btnEventMatch') || !$('#rosterChips') || !$('#verChip') ||
-        !$('#bootLoading') || !$('#tabbarInner') || !$('#evPreview') || !$('#advServer')) {
-      var RK = 'fcleague.reload.v132';
+        !$('#bootLoading') || !$('#tabbarInner') || !$('#evPreview') || !$('#advServer') ||
+        !gmSel || !gmSel.querySelector('option[value="gemini-2.5-flash"]')) {
+      var RK = 'fcleague.reload.v133';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
@@ -2529,6 +2548,7 @@
       }
     }
     state = loadState();
+    geminiConfig(); // 저장된 Gemini 모델이 구모델(2.0·1.5)이면 새 기본값으로 마이그레이션
     setDirty(readDirty());
     // 공유 링크의 Firebase 설정 (내장 기본 연결과 같은 값이면 그대로 둔다)
     var hc = hashCfg();
@@ -2801,15 +2821,8 @@
       });
     });
 
-    // 캡처
+    // 캡처: 클릭으로는 파일 탐색기를 열지 않는다(Ctrl+V 붙여넣기 전용, 드래그앤드로프는 유지)
     var zone = $('#captureZone');
-    $('#btnPickFile').addEventListener('click', function (e) { e.stopPropagation(); $('#captureFile').click(); });
-    zone.addEventListener('click', function (e) { if (e.target === zone || e.target.id === 'captureEmpty' || e.target.id === 'capturePreview') $('#captureFile').click(); });
-    $('#captureFile').addEventListener('change', function (e) {
-      var f = e.target.files && e.target.files[0];
-      if (f) handleCaptureFile(f);
-      e.target.value = '';
-    });
     ['dragenter', 'dragover'].forEach(function (ev) {
       zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.add('drag'); });
     });

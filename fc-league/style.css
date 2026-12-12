@@ -1,4 +1,4 @@
-/* ⚽ FC 미니리그 라운지 v1.3.2 — 라이트 스포츠 매거진 테마(기본) / 다크 테마 지원 */
+/* ⚽ FC 미니리그 라운지 v1.3.3 — 라이트 스포츠 매거진 테마(기본) / 다크 테마 지원 */
 
 /* ── 테마 토큰 (라이트: 기본) ── */
 :root{
@@ -620,6 +620,8 @@ html[data-theme="dark"] .pa-swap{border-color:rgba(198,255,61,.45);color:var(--a
 }
 .capture-zone.drag{border-color:var(--accent);background:var(--accent-soft)}
 .capture-zone img{max-width:100%;max-height:260px;border-radius:10px;display:block;margin:0 auto}
+/* 스크린샷이 없을 때 깨진 이미지 아이콘·alt가 보이지 않게( hidden 속성이 위 display:block에 덮이지 않도록 ) */
+.capture-zone img[hidden], .capture-zone img:not([src]), .capture-zone img[src=""]{display:none!important}
 .cz-inner{text-align:center;display:grid;gap:5px;justify-items:center;font-size:13px}
 .cz-icon{font-size:28px}
 .log-list{list-style:none;padding:0;margin:8px 0 0;font-size:11px;color:var(--muted);max-height:180px;overflow:auto}
