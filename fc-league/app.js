@@ -474,9 +474,12 @@
         for (var pj = 0; pj < pending.length; pj++) applyOutcome(byId, vm, pending[pj], Math.floor(rnd() * 3));
       }
       var ranked = rankRows(sim, done.concat(vm));
+      var champCount = 0;
+      for (var rc = 0; rc < ranked.length; rc++) if (ranked[rc].rank === 1) champCount++;
+      var share = champCount ? 1 / champCount : 0;
       for (var ri = 0; ri < ranked.length; ri++) {
         var r = ranked[ri], a = acc[r.id];
-        if (r.rank === 1) a.win++;
+        if (r.rank === 1) a.win += share;
         if (r.rank < a.min) a.min = r.rank;
         if (r.rank > a.max) a.max = r.rank;
       }
