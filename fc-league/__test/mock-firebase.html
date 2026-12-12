@@ -4,23 +4,44 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MOCK-FB TEST · FC 리그</title>
-<style>body{font-family:monospace;margin:0}</style>
 <script>
 /* ── Firebase compat SDK 모의 객체 (실시간 동기화 코드 경로 검증용) ── */
 (function () {
-  var listeners = {}, connCb = null, serverVal = null;
+  var listeners = {}, connCb = null;
   var api = {
     setCalls: [], serverVal: null, connected: false,
     remote: function (v) {
       api.serverVal = v ? JSON.parse(JSON.stringify(v)) : null;
       if (listeners['fc-league/state']) setTimeout(function () { listeners['fc-league/state'].cb({ val: function () { return api.serverVal; } }); }, 5);
     },
-    connect: function () {
-      api.connected = true;
-      if (connCb) connCb({ val: function () { return true; } });
-    }
+    connect: function () { api.connected = true; if (connCb) connCb({ val: function () { return true; } }); }
   };
   window.__fake = api;
+
+  var P = [
+    { id: 'p1', name: '승철', aliases: ['중요무형유산'] },
+    { id: 'p2', name: '길룡', aliases: ['나는나는룡'] },
+    { id: 'p3', name: '재혁', aliases: ['산토리생맥주'] },
+    { id: 'p4', name: '석주', aliases: ['번뇌의삶'] }
+  ];
+  function mk(id, no, a, b, sa, sb) {
+    return {
+      id: id, no: no, a: a, b: b,
+      status: (sa === null ? 'pending' : 'done'),
+      scoreA: sa, scoreB: sb, thumb: null,
+      updatedAt: (sa === null ? null : Date.now() - 60000), updatedBy: '길룡', history: []
+    };
+  }
+  api.serverVal = {
+    league: {
+      id: 'L-seed', name: '서버 리그 테스트', date: '2026-12-13', round: 1,
+      createdAt: Date.now() - 600000, participants: P,
+      matches: [mk('m1', 1, 'p1', 'p2', 2, 1), mk('m2', 2, 'p3', 'p4', null, null), mk('m3', 3, 'p1', 'p3', null, null), mk('m4', 4, 'p2', 'p4', null, null)],
+      defendingChampion: null, closed: false
+    },
+    history: [], log: [], updatedAt: Date.now() - 60000, rev: 3
+  };
+
   window.firebase = {
     initializeApp: function (cfg) { api.cfg = cfg; return { delete: function () { api.deleted = (api.deleted || 0) + 1; return Promise.resolve(); } }; },
     database: function () {
@@ -44,15 +65,13 @@
       };
     }
   };
-  /* gstatic에서 실제 SDK를 받아오지 않고 빈 스크립트로 대체 (모의 객체 유지) */
+  /* gstatic 실제 SDK를 받지 않고 빈 스크립트로 대체 (모의 객체 유지) */
   var origAppend = document.head.appendChild.bind(document.head);
   document.head.appendChild = function (node) {
-    if (node && node.tagName === 'SCRIPT' && node.src && node.src.indexOf('gstatic.com/firebasejs') >= 0) {
-      node.src = 'data:text/javascript,/*mock*/';
-    }
+    if (node && node.tagName === 'SCRIPT' && node.src && node.src.indexOf('gstatic.com/firebasejs') >= 0) node.src = 'data:text/javascript,/*mock*/';
     return origAppend(node);
   };
-  /* 신규 기기 시나리오: 로컬 리그 없이 시작, Firebase 설정만 있는 상태 */
+  /* 신규 기기 시나리오: 로컬 리그 없이 Firebase 설정만 있는 상태 */
   try {
     localStorage.clear();
     localStorage.setItem('fcleague.fb.v1', JSON.stringify({ apiKey: 'mock-key', databaseURL: 'https://mock.firebaseio.com', projectId: 'mock-proj' }));
@@ -62,13 +81,14 @@
 </script>
 </head>
 <body>
-<div class="app" id="appRoot"></div>
-<div id="probe" style="position:fixed;left:0;bottom:0;z-index:9999;font-size:10px;background:#000;color:#0f0;padding:2px">mock</div>
 <script>
-/* app.js의 DOM이 필요하므로 실제 index.html 본문을 그대로 심는다 */
+/* index.html의 본문을 그대로 쓰고 app.js를 로드한다 (스타일은 검수 목적상 생략) */
 fetch('../index.html').then(function (r) { return r.text(); }).then(function (html) {
   var doc = new DOMParser().parseFromString(html, 'text/html');
   document.body.innerHTML = doc.body.innerHTML;
+  var link = document.createElement('link');
+  link.rel = 'stylesheet'; link.href = '../style.css?v=mocktest';
+  document.head.appendChild(link);
   var s = document.createElement('script');
   s.src = '../app.js?v=mocktest';
   document.body.appendChild(s);
