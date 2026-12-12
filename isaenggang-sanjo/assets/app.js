@@ -263,12 +263,6 @@
     if (follow && Player.playing) scrollToBar(n, false);
   }
 
-  function elScrollTop(box, dy) {
-    const y = box.scrollTop + dy;
-    requestAnimationFrame(function () { box.scrollTop = y; });
-    return y;
-  }
-
   let lastScroll = 0;
   function scrollToBar(n, force) {
     const el = BAR_ELEMS.get(n);
@@ -276,16 +270,12 @@
     const t = Date.now();
     if (!force && t - lastScroll < 550) return;
     lastScroll = t;
-    const r = el.getBoundingClientRect();
-    const dy = r.top - window.innerHeight * 0.38;
-    // 재생을 따라가는 스크롤은 애니메이션 없이 바로 옮긴다.
-    // (부드러운 스크롤은 다음 마디 이동과 겹치면 중간에 멈춰 하이라이트가 화면 밖에 남는다)
-    if (isFullscreen() && elScore) {
-      elScore.scrollTop = elScrollTop(elScore, dy);
-    } else {
-      const y = window.scrollY + dy;
-      window.scrollTo(0, y);
-      requestAnimationFrame(function () { window.scrollTo(0, window.scrollY + (el.getBoundingClientRect().top - window.innerHeight * 0.38)); });
+    // 마디 상자를 화면 가운데로 — 브라우저 기본 스크롤에 맡겨 페이지 높이가 달라져도 어긋나지 않게 한다
+    try {
+      el.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" });
+    } catch (e) {
+      const r = el.getBoundingClientRect();
+      window.scrollTo(0, window.scrollY + r.top - window.innerHeight * 0.45);
     }
   }
 
