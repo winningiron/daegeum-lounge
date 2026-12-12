@@ -811,7 +811,7 @@
     $('#progressBar').style.width = (L.matches.length ? (done / L.matches.length) * 100 : 0) + '%';
     $('#defendingChip').textContent = L.defendingChampion ? '디펜딩 챔피언 ' + L.defendingChampion : '디펜딩 챔피언 —';
     var verEl = $('#verChip');
-    if (verEl) { verEl.textContent = 'v' + APP_VERSION; verEl.title = '앱 버전 ' + APP_VERSION; }
+    if (verEl) { verEl.textContent = 'v' + APP_VERSION; verEl.title = '앱 버전 ' + APP_VERSION + ' · 업데이트 내역 보기'; }
 
     // 하단 탭 LIVE 깜빡이 — 리그와 이벤트 매치를 각각 따로 판단한다.
     //  · 리그 탭: 실제 리그가 진행 중(임시 판 아님 · 종료 전 · 대기 경기 1경기 이상)일 때만
