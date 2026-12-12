@@ -399,6 +399,9 @@
     if (btnMetro) { btnMetro.disabled = mode === "real"; btnMetro.classList.toggle("on", mode !== "real" && Player.state.metroOn); }
     if (metroVol) metroVol.disabled = mode === "real";
     if (mode === "real") resumeAudio();
+    // 바꾸기 전에 맞춰 둔 속도를 새 소리에도 그대로 적용한다
+    if (mode === "synth") Player.setRate(rate);
+    else if (realAudio) realAudio.playbackRate = rate;
     if (realAudio && realAudio.readyState >= 1) realReady = true;
     if (srcHint) srcHint.textContent = mode === "real" ? (realReady ? "" : "음원 불러오는 중…") : "";
     refreshTempoLabel(curBar);
