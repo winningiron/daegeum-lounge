@@ -645,10 +645,11 @@
       $('#standingsCards').innerHTML = '<div class="empty">참가자가 없습니다</div>';
       return;
     }
+    var nonePlayed = !done && rows.every(function (r) { return r.played === 0; });
     $('#standingsBody').innerHTML = rows.map(function (r) {
       var b = badgeFor(r, done), st = r.streak;
       var gdCls = r.gd > 0 ? 'gdpos' : (r.gd < 0 ? 'gdneg' : '');
-      var rankTxt = (!done && r.played === 0) ? '–' : r.rank;
+      var rankTxt = nonePlayed ? '–' : r.rank;
       return '<tr class="' + (r.rank === 1 && r.played > 0 ? 'top' : '') + '">' +
         '<td class="rk">' + rankTxt + '</td>' +
         '<td class="pname">' + esc(r.name) + '<small>' + esc((r.aliases || []).join(', ')) + '</small></td>' +
@@ -666,7 +667,7 @@
 
     $('#standingsCards').innerHTML = rows.map(function (r) {
       var b = badgeFor(r, done), st = r.streak;
-      var rankTxt = (!done && r.played === 0) ? '–' : r.rank;
+      var rankTxt = nonePlayed ? '–' : r.rank;
       return '<div class="srow ' + (r.rank === 1 && r.played > 0 ? 'top' : '') + '">' +
         '<div class="rk">' + rankTxt + '</div>' +
         '<div class="who">' +
@@ -926,6 +927,7 @@
       addLog(m.no + '경기 결과 초기화');
       persist(); invalidate(); renderAll();
       renderMatchLog(m);
+      openScore(m.id);
       toast('결과를 초기화했습니다');
     });
   }
