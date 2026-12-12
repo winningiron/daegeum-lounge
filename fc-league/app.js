@@ -6,6 +6,7 @@
 
   // ─────────────────────────── 상수
   var LS_STATE = 'fcleague.state.v1';
+  var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
   var LS_GEMINI = 'fcleague.gemini.v1';
   var LS_LOCAL = 'fcleague.local.v1';
@@ -107,6 +108,8 @@
   var hallMonth = kstMonth();
   var cache = { key: '', rows: null };
   var booted = false;
+  var hadLocalState = false; // 이 브라우저에 저장된 리그가 이미 있었는지
+  var dirty = false;         // 이 브라우저에서 아직 원격에 못 보낸 변경이 있는지
 
   function localCfg() {
     try { return JSON.parse(localStorage.getItem(LS_LOCAL) || '{}') || {}; } catch (e) { return {}; }
@@ -180,10 +183,17 @@
       var raw = localStorage.getItem(LS_STATE);
       if (raw) {
         var s = JSON.parse(raw);
-        if (s && s.league) return migrate(s);
+        if (s && s.league) { hadLocalState = true; return migrate(s); }
       }
     } catch (e) { /* 손상된 저장값은 새로 시작 */ }
     return freshState();
+  }
+  function readDirty() {
+    try { return localStorage.getItem(LS_DIRTY) === '1'; } catch (e) { return false; }
+  }
+  function setDirty(v) {
+    dirty = !!v;
+    try { localStorage.setItem(LS_DIRTY, dirty ? '1' : '0'); } catch (e) {}
   }
   function saveLocal() {
     try {
@@ -199,7 +209,7 @@
     state.updatedAt = Date.now();
     state.rev = (state.rev || 0) + 1;
     saveLocal();
-    if (!opts.remote) pushRemote();
+    if (!opts.remote) { setDirty(true); pushRemote(); }
   }
   function addLog(text) {
     state.log.unshift({ at: Date.now(), by: editorName(), text: text });
@@ -254,41 +264,49 @@
     return loadScript('https://www.gstatic.com/firebasejs/' + FB_VER + '/firebase-app-compat.js')
       .then(function () { return loadScript('https://www.gstatic.com/firebasejs/' + FB_VER + '/firebase-database-compat.js'); })
       .then(function () {
-        if (fbApp) { try { fbApp.delete(); } catch (e) {} fbApp = null; }
-        fbApp = window.firebase.initializeApp(fbWidget(cfg));
-        rtdb = window.firebase.database();
-        fbCfgActive = fbConfigKey(cfg);
-        fbWatching = true;
-        var firstSnap = true;
-        var adopt = function (val) {
-          state = migrate(val);
-          cache = { key: '', rows: null };
-          saveLocal();
-          renderAll();
-        };
-        rtdb.ref('.info/connected').on('value', function (snap) {
-          var was = fbStatus;
-          fbStatus = snap.val() === true ? 'live' : (was === 'err' ? 'err' : 'connecting');
-          renderHeader();
-        });
-        rtdb.ref(FB_PATH).on('value', function (snap) {
-          var val = snap.val();
-          if (!val || !val.league) {
-            if (canEdit()) pushRemote();
-            firstSnap = false;
-            return;
-          }
-          var incoming = Number(val.updatedAt) || 0;
-          if (firstSnap) {
-            firstSnap = false;
-            if (!canEdit() || incoming > (state.updatedAt || 0)) adopt(val);
-            else pushRemote();
-            return;
-          }
-          if (incoming > (state.updatedAt || 0)) adopt(val);
-        }, function () {
-          fbStatus = 'err';
-          renderHeader();
+        // 설정을 바꿔 다시 연결할 때 이전 앱을 먼저 정리한다(기본 앱 이름 충돌 방지)
+        var dispose = fbApp ? Promise.resolve(fbApp.delete()).catch(function () {}) : Promise.resolve();
+        return dispose.then(function () {
+          fbApp = window.firebase.initializeApp(fbWidget(cfg));
+          rtdb = window.firebase.database();
+          fbCfgActive = fbConfigKey(cfg);
+          fbWatching = true;
+          var firstSnap = true;
+          var connTimer = setTimeout(function () {
+            if (fbStatus === 'connecting') { fbStatus = 'err'; renderHeader(); }
+          }, 9000);
+
+          rtdb.ref('.info/connected').on('value', function (snap) {
+            var was = fbStatus;
+            fbStatus = snap.val() === true ? 'live' : (was === 'err' ? 'err' : 'connecting');
+            if (snap.val() === true) clearTimeout(connTimer);
+            renderHeader();
+          });
+
+          rtdb.ref(FB_PATH).on('value', function (snap) {
+            var val = snap.val();
+            if (!val || !val.league) {
+              // 원격이 비어 있으면 이 브라우저의 리그를 올려 둔다
+              if (firstSnap) { firstSnap = false; pushRemote(); }
+              return;
+            }
+            var incoming = Number(val.updatedAt) || 0;
+            if (firstSnap) {
+              firstSnap = false;
+              clearTimeout(connTimer);
+              // 이 브라우저에서 아직 못 보낸 수정이 있고 그게 더 최신일 때만 올리고,
+              // 그 외에는 원격 데이터를 받아들인다(새 기기가 기본 리그로 덮어쓰는 사고 방지)
+              if (dirty && (state.updatedAt || 0) > incoming) pushRemote();
+              else applyIncoming(val, { detect: false });
+              return;
+            }
+            // 다른 참가자가 입력한 변경 → 화면 반영 + 결과 팝업
+            if (incoming > (state.updatedAt || 0)) applyIncoming(val, {});
+          }, function () {
+            clearTimeout(connTimer);
+            fbStatus = 'err';
+            renderHeader();
+          });
         });
         return true;
       })
@@ -300,10 +318,49 @@
   }
   function pushRemote() {
     if (!rtdb) return;
-    rtdb.ref(FB_PATH).set(state).catch(function () {
+    rtdb.ref(FB_PATH).set(state).then(function () {
+      setDirty(false);
+    }).catch(function () {
       fbStatus = 'err';
       renderHeader();
     });
+  }
+
+  // ─────────────────────────── 원격/다른 탭 변경 반영
+  // 이전 상태와 새 상태를 비교해 새로 끝났거나 점수가 바뀐 경기를 찾는다.
+  function changedMatches(prev, next) {
+    if (!prev || !prev.league || !next || !next.league) return [];
+    if (prev.league.id !== next.league.id) return []; // 새 리그 시작은 팝업 없음
+    var before = {};
+    (prev.league.matches || []).forEach(function (m) { before[m.id] = m; });
+    var out = [];
+    (next.league.matches || []).forEach(function (m) {
+      var b = before[m.id];
+      if (!b) return;
+      var was = b.status === 'done' ? (b.scoreA + '-' + b.scoreB) : null;
+      var now = m.status === 'done' ? (m.scoreA + '-' + m.scoreB) : null;
+      if (now && now !== was) out.push({ match: m, edited: !!was });
+    });
+    return out;
+  }
+
+  function applyIncoming(next, opts) {
+    opts = opts || {};
+    var change = null;
+    if (opts.detect !== false) {
+      var list = changedMatches(state, next);
+      if (list.length) {
+        var primary = list[list.length - 1];
+        change = { match: primary.match, edited: primary.edited, remote: opts.remote !== false, count: list.length };
+      }
+    }
+    state = migrate(next);
+    cache = { key: '', rows: null };
+    saveLocal();
+    setDirty(false);
+    renderAll();
+    if (change) notifyResult(change, { ceremony: true });
+    return change;
   }
 
   // ─────────────────────────── 대진표
@@ -906,7 +963,8 @@
     if (!m) return;
     var sa = parseInt($('#seScoreA').value, 10), sb = parseInt($('#seScoreB').value, 10);
     if (!isFinite(sa) || !isFinite(sb) || sa < 0 || sb < 0 || sa > 99 || sb > 99) { toast('점수를 0~99 사이로 입력해 주세요'); return; }
-    var prev = m.status === 'done' ? (m.scoreA + '-' + m.scoreB) : '미입력';
+    var wasDone = m.status === 'done';
+    var prev = wasDone ? (m.scoreA + '-' + m.scoreB) : '미입력';
     var teamsChanged = m.a !== scoreState.a;
     var capture = pendingCapture;
     m.a = scoreState.a; m.b = scoreState.b;
@@ -920,8 +978,8 @@
       addLog(m.no + '경기 ' + pName(m.a) + ' ' + sa + '-' + sb + ' ' + pName(m.b) + ' 저장');
       persist(); invalidate(); renderAll();
       closeModal('modalScore');
-      toast(teamsChanged ? '좌우 팀을 바꿔 저장했습니다' : '결과를 저장했습니다');
-      maybeCeremony();
+      // 저장 직후 결과 + 다음 경기 안내 팝업(4.5초 뒤 자동 종료, 우승 확정 시 팝업 뒤에 세레머니)
+      notifyResult({ match: m, edited: wasDone, remote: false }, { ceremony: true });
     };
     if (capture) resizeImage(capture, 520, 0.62).then(finish);
     else finish(null);
@@ -1029,6 +1087,86 @@
       toast(ok ? '결과를 복사했습니다. 단톡방에 붙여넣으세요!' : '복사하지 못했어요. 화면에서 직접 선택해 주세요.');
       return ok;
     });
+  }
+
+  // ─────────────────────────── 결과 · 다음 경기 안내 팝업
+  var POP_MS = 4500;
+  var popTimer = null, popOnClose = null, lastPopInfo = null;
+
+  function nextPendingMatch(L) {
+    var ms = (L && L.matches) || [];
+    for (var i = 0; i < ms.length; i++) if (ms[i].status !== 'done') return ms[i];
+    return null;
+  }
+
+  function hideResultPop() {
+    var el = $('#resultPop');
+    if (!el || !el.classList.contains('show')) return;
+    el.classList.remove('show');
+    el.setAttribute('aria-hidden', 'true');
+    clearTimeout(popTimer); popTimer = null;
+    var cb = popOnClose; popOnClose = null;
+    if (cb) setTimeout(cb, 240);
+  }
+
+  function showResultPop(change, onClose) {
+    var el = $('#resultPop');
+    if (!el || !change || !change.match) return;
+    var L = state.league;
+    var m = change.match;
+    var a = pName(m.a), b = pName(m.b);
+    var sa = Number(m.scoreA) || 0, sb = Number(m.scoreB) || 0;
+    var next = nextPendingMatch(L);
+
+    lastPopInfo = {
+      at: Date.now(), no: m.no, a: a, b: b, sa: sa, sb: sb, edited: !!change.edited,
+      next: next ? { no: next.no, a: pName(next.a), b: pName(next.b) } : null
+    };
+
+    $('#rpKicker').textContent = change.edited ? '✏️ 결과 수정 반영' : '경기 종료';
+    var byEl = $('#rpBy'), by = String(m.updatedBy || '').trim();
+    byEl.textContent = change.remote ? (by && by !== editorName() ? by + ' 님이 입력' : '다른 기기에서 반영') : '';
+    byEl.hidden = !change.remote;
+
+    $('#rpNameA').textContent = a;
+    $('#rpNameB').textContent = b;
+    $('#rpScoreA').textContent = sa;
+    $('#rpScoreB').textContent = sb;
+    $('#rpNameA').className = 'rp-nm' + (sa > sb ? ' win' : '');
+    $('#rpNameB').className = 'rp-nm' + (sb > sa ? ' win' : '');
+    $('#rpScoreA').className = sa > sb ? 'win' : (sa < sb ? 'lose' : '');
+    $('#rpScoreB').className = sb > sa ? 'win' : (sb < sa ? 'lose' : '');
+
+    var result = sa > sb ? a + ' 승리' : (sb > sa ? b + ' 승리' : '무승부');
+    $('#rpResult').textContent = m.no + '경기 · ' + result + (change.count > 1 ? ' 외 ' + (change.count - 1) + '경기' : '');
+
+    var box = $('#rpNext'), lbl = $('#rpNextLbl'), mt = $('#rpNextMatch');
+    if (next) {
+      box.className = 'rp-next';
+      lbl.textContent = '⏭️ 다음 경기 진행하세요!';
+      mt.textContent = next.no + '경기 · ' + pName(next.a) + ' vs ' + pName(next.b);
+    } else {
+      box.className = 'rp-next finished';
+      lbl.textContent = '🏆 모든 경기 종료!';
+      mt.textContent = '최종 순위를 확인하세요';
+    }
+
+    clearTimeout(popTimer);
+    popOnClose = onClose || null;
+    el.classList.add('show');
+    el.setAttribute('aria-hidden', 'false');
+    var bar = $('#rpBar');
+    bar.style.transition = 'none';
+    bar.style.width = '100%';
+    void bar.offsetWidth;
+    bar.style.transition = 'width ' + POP_MS + 'ms linear';
+    bar.style.width = '0%';
+    popTimer = setTimeout(hideResultPop, POP_MS);
+  }
+
+  function notifyResult(change, opts) {
+    opts = opts || {};
+    showResultPop(change, opts.ceremony ? function () { maybeCeremony(); } : null);
   }
 
   // ─────────────────────────── 세레머니
@@ -1393,6 +1531,7 @@
   // ─────────────────────────── 초기화
   function boot() {
     state = loadState();
+    setDirty(readDirty());
     // 공유 링크의 Firebase 설정
     var hc = hashCfg();
     if (hc && !getFbCfg()) {
@@ -1487,6 +1626,7 @@
     $('#btnCopyShare').addEventListener('click', function () {
       copyText($('#shareUrl').value).then(function (ok) { toast(ok ? '공유 링크를 복사했습니다' : '복사 실패'); });
     });
+    $('#rpClose').addEventListener('click', hideResultPop);
     $('#btnExport').addEventListener('click', function () {
       download('fc-league-' + kstDate() + '.json', JSON.stringify(state, null, 2));
       toast('백업 파일을 내려받았습니다');
@@ -1501,6 +1641,7 @@
           var data = JSON.parse(String(r.result));
           if (!data || !data.league) throw new Error('invalid');
           state = migrate(data);
+          setDirty(true);
           persist(); invalidate(); renderAll();
           toast('데이터를 가져왔습니다');
         } catch (err) { toast('파일 형식이 맞지 않습니다'); }
@@ -1509,9 +1650,9 @@
       e.target.value = '';
     });
     $('#btnResetAll').addEventListener('click', function () {
-      confirmDialog('전체 초기화', '이 브라우저의 리그 데이터를 모두 지우고 처음 상태로 돌아갑니다.\n(백업하지 않았다면 되돌릴 수 없습니다)', '초기화').then(function (ok) {
+      confirmDialog('전체 초기화', '이 브라우저의 리그 데이터를 모두 지우고 처음 상태로 돌아갑니다.\n(Firebase에 연결되어 있으면 다시 서버 데이터를 받아옵니다. 백업하지 않았다면 되돌릴 수 없습니다)', '초기화').then(function (ok) {
         if (!ok) return;
-        try { localStorage.removeItem(LS_STATE); } catch (e) {}
+        try { localStorage.removeItem(LS_STATE); localStorage.removeItem(LS_DIRTY); } catch (e) {}
         location.reload();
       });
     });
@@ -1606,9 +1747,7 @@
       if (e.key !== LS_STATE || !e.newValue) return;
       try {
         var s = JSON.parse(e.newValue);
-        if (s && s.league && s.updatedAt > state.updatedAt) {
-          state = migrate(s); invalidate(); renderAll();
-        }
+        if (s && s.league && s.updatedAt > state.updatedAt) applyIncoming(s, { remote: true });
       } catch (err) {}
     });
   }
@@ -1627,9 +1766,13 @@
   // 검증용 (읽기 전용)
   window.__fcLeague = {
     get state() { return state; },
+    get lastPopup() { return lastPopInfo; },
+    get popupOpen() { var el = $('#resultPop'); return !!(el && el.classList.contains('show')); },
+    get dirty() { return dirty; },
+    get fbStatus() { return fbStatus; },
     buildResultText: buildResultText,
     rankedRows: rankedRows,
     theme: currentTheme,
-    version: '1.0.6'
+    version: '1.0.7'
   };
 })();
