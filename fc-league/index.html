@@ -7,7 +7,7 @@
 <meta name="description" content="EA Sports FC 온라인 미니리그 실시간 순위·일정 라운지">
 <title>⚽ FC 미니리그 라운지</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=1.0.7">
+<link rel="stylesheet" href="style.css?v=1.1.0">
 <script>
 /* 저장된 테마를 첫 페인트 전에 적용해 깜빡임을 막는다 (기본: 라이트) */
 try{document.documentElement.setAttribute('data-theme',localStorage.getItem('fcleague.theme.v1')==='dark'?'dark':'light');}catch(e){}
@@ -133,6 +133,17 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
 
 <div class="toast" id="toast" role="status"></div>
 
+<!-- ── 대진 추첨 연출 ───────────── -->
+<div class="draw-veil" id="drawVeil" aria-hidden="true">
+  <div class="draw-box">
+    <div class="draw-kicker">DRAW</div>
+    <div class="draw-title">🎲 대진 추첨 중</div>
+    <div class="draw-slots" id="drawSlots"></div>
+    <div class="draw-sub" id="drawSub">두루루루…</div>
+    <div class="draw-bar"><i></i></div>
+  </div>
+</div>
+
 <!-- ── 경기 결과 · 다음 경기 안내 팝업 ───────────── -->
 <div class="result-pop" id="resultPop" role="status" aria-live="polite" aria-hidden="true">
   <div class="rp-head">
@@ -237,7 +248,9 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       <label class="field"><span>리그 이름</span><input class="input" id="newName"></label>
       <label class="field"><span>날짜</span><input class="input" id="newDate" type="date"></label>
 
-      <h4 class="mt">참가자 <span class="muted small">(체크 해제로 제외)</span></h4>
+      <h4 class="mt">참가자 <span class="muted small" id="rosterCount">0명 선택</span></h4>
+      <div id="rosterChips" class="roster-chips"></div>
+      <p class="hint">오늘 함께하는 사람만 이름을 눌러 선택하세요. 새 이름은 아래에서 추가할 수 있습니다.</p>
       <div id="newParticipants" class="participants"></div>
 
       <div class="row gap add-row">
@@ -245,9 +258,10 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
         <button class="btn sm" id="btnAddParticipant" type="button">추가</button>
       </div>
 
-      <p class="hint">별칭은 쉼표(,)로 여러 개. 늦게 합류한 참가자의 경기는 대진 후반부에 자동 배치합니다.</p>
+      <div class="roster-summary" id="rosterSummary"></div>
+      <p class="hint">별칭은 쉼표(,)로 여러 개. 늦게 합류한 참가자의 경기는 대진 후반부로 자동 배치됩니다.</p>
       <div class="row gap">
-        <button class="btn primary grow" id="btnCreateLeague" type="button">리그 시작</button>
+        <button class="btn primary grow" id="btnCreateLeague" type="button">🎲 리그 시작</button>
         <button class="btn" data-close type="button">취소</button>
       </div>
     </div>
@@ -352,6 +366,6 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   </div>
 </div>
 
-<script src="app.js?v=1.0.7"></script>
+<script src="app.js?v=1.1.0"></script>
 </body>
 </html>

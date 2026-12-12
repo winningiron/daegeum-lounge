@@ -87,10 +87,10 @@ fetch('../index.html').then(function (r) { return r.text(); }).then(function (ht
   var doc = new DOMParser().parseFromString(html, 'text/html');
   document.body.innerHTML = doc.body.innerHTML;
   var link = document.createElement('link');
-  link.rel = 'stylesheet'; link.href = '../style.css?v=mocktest';
+  link.rel = 'stylesheet'; link.href = '../style.css?v=110';
   document.head.appendChild(link);
   var s = document.createElement('script');
-  s.src = '../app.js?v=mocktest';
+  s.src = '../app.js?v=110';
   document.body.appendChild(s);
 });
 </script>

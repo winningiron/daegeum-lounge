@@ -10,6 +10,7 @@
   var LS_FB = 'fcleague.fb.v1';
   var LS_GEMINI = 'fcleague.gemini.v1';
   var LS_LOCAL = 'fcleague.local.v1';
+  var LS_ROSTER = 'fcleague.roster.v1';
   var SS_CEREMONY = 'fcleague.ceremony.v1';
   var LS_THEME = 'fcleague.theme.v1';
   var FB_PATH = 'fc-league/state';
@@ -21,6 +22,17 @@
     { name: '재혁', aliases: ['산토리생맥주'] },
     { name: '길룡', aliases: ['나는나는룡'] },
     { name: '석주', aliases: ['번뇌의삶'] }
+  ];
+
+  // 새 리그 참가자 칩 풀 (기본 4명 + 자주 하는 사람). 직접 추가한 이름도 여기에 합쳐진다.
+  var POOL = [
+    { name: '승철', aliases: ['중요무형유산', 'winningiron'] },
+    { name: '석주', aliases: ['번뇌의삶'] },
+    { name: '길룡', aliases: ['나는나는룡'] },
+    { name: '재혁', aliases: ['산토리생맥주'] },
+    { name: '승현', aliases: [] },
+    { name: '건희', aliases: [] },
+    { name: '병철', aliases: [] }
   ];
 
   var OCR_PROMPT = [
@@ -155,12 +167,14 @@
       participants: participants.map(function (p) { return { id: p.id, name: p.name, aliases: (p.aliases || []).slice(), late: !!p.late }; }),
       matches: buildSchedule(participants, round),
       defendingChampion: opts.defendingChampion || null,
+      placeholder: !!opts.placeholder,
       closed: false
     };
   }
   function freshState() {
     var parts = PRESETS.map(function (p) { return { id: uid(), name: p.name, aliases: p.aliases.slice(), late: false }; });
-    return { league: freshLeague(parts, { round: 1 }), history: [], log: [], updatedAt: Date.now(), rev: 0 };
+    // placeholder: 실제로 시작한 리그가 아니라, 첫 방문에서 참가자를 고르기 전의 임시 판
+    return { league: freshLeague(parts, { round: 1, placeholder: true }), history: [], log: [], updatedAt: Date.now(), rev: 0 };
   }
   function migrate(s) {
     if (!s || !s.league) return freshState();
@@ -1252,46 +1266,194 @@
     });
   }
 
-  function openNewLeague() {
+  function loadRoster() {
+    try {
+      var raw = localStorage.getItem(LS_ROSTER);
+      var o = raw ? JSON.parse(raw) : null;
+      if (o && Array.isArray(o.draft)) {
+        var list = o.draft.filter(function (p) { return p && String(p.name || '').trim(); });
+        if (list.length) return list;
+      }
+    } catch (e) {}
+    return null;
+  }
+  function saveRoster() {
+    try {
+      var data = draftParticipants.slice(0, 24).map(function (p) {
+        return { name: p.name, aliases: (p.aliases || []).slice(0, 6), late: !!p.late, checked: !!p.checked };
+      });
+      localStorage.setItem(LS_ROSTER, JSON.stringify({ draft: data, at: Date.now() }));
+    } catch (e) {}
+  }
+
+  function openNewLeague(opts) {
+    opts = opts || {};
     var L = state.league;
     var today = kstDate();
     $('#newDate').value = today;
-    var existing = state.history.filter(function (h) { return h.date === today; }).length + (L.date === today ? 1 : 0);
-    var round = existing + 1;
-    $('#newName').value = autoName(today, round);
-    draftParticipants = PRESETS.map(function (p) { return { name: p.name, aliases: p.aliases.slice(), late: false, checked: true }; });
-    L.participants.forEach(function (p) {
-      var found = null;
-      draftParticipants.forEach(function (d) { if (d.name === p.name) found = d; });
-      if (found) { found.aliases = (p.aliases || []).slice(); found.checked = true; }
-      else draftParticipants.push({ name: p.name, aliases: (p.aliases || []).slice(), late: !!p.late, checked: true });
-    });
-    renderDraftParticipants();
+    var existing = state.history.filter(function (h) { return h.date === today; }).length + (L.date === today && !L.placeholder ? 1 : 0);
+    $('#newName').value = autoName(today, existing + 1);
+
+    var saved = loadRoster();
+    if (saved) {
+      draftParticipants = saved.map(function (p) {
+        return { name: String(p.name).trim(), aliases: (p.aliases || []).slice(), late: !!p.late, checked: !!p.checked };
+      });
+      if (opts.fresh) draftParticipants.forEach(function (p) { p.checked = false; });
+    } else {
+      draftParticipants = POOL.map(function (p) { return { name: p.name, aliases: p.aliases.slice(), late: false, checked: false }; });
+    }
+
+    // 지금 리그의 멤버는 기본으로 선택해 둔다 (첫 방문·새로 시작한 판은 비워 둠)
+    if (!opts.fresh) {
+      L.participants.forEach(function (p) {
+        var found = null;
+        draftParticipants.forEach(function (d) { if (d.name === p.name) found = d; });
+        if (found) {
+          found.checked = true;
+          if (!(found.aliases || []).length) found.aliases = (p.aliases || []).slice();
+        } else {
+          draftParticipants.push({ name: p.name, aliases: (p.aliases || []).slice(), late: !!p.late, checked: true });
+        }
+      });
+    }
+    renderRoster();
     openModal('modalNewLeague');
   }
 
-  function renderDraftParticipants() {
-    var el = $('#newParticipants');
-    el.innerHTML = draftParticipants.map(function (p, i) {
-      return '<div class="prow ' + (p.checked ? '' : 'off') + '">' +
-        '<input type="checkbox" data-draft="check" data-i="' + i + '"' + (p.checked ? ' checked' : '') + ' aria-label="' + esc(p.name) + ' 참가">' +
-        '<div><div class="pname">' + esc(p.name) + '</div>' +
-          '<input class="pali" data-draft="aliases" data-i="' + i + '" value="' + esc((p.aliases || []).join(', ')) + '" placeholder="별칭1, 별칭2"></div>' +
-        '<label class="late"><input type="checkbox" data-draft="late" data-i="' + i + '"' + (p.late ? ' checked' : '') + '>늦게 합류</label>' +
-        '</div>';
+  function poolWithDraft() {
+    var list = POOL.map(function (p) { return { name: p.name, aliases: p.aliases.slice() }; });
+    (draftParticipants || []).forEach(function (d) {
+      var found = false;
+      list.forEach(function (p) { if (p.name === d.name) found = true; });
+      if (!found) list.push({ name: d.name, aliases: (d.aliases || []).slice() });
+    });
+    return list;
+  }
+
+  function renderRoster() {
+    var chips = $('#rosterChips');
+    if (!chips) return;
+    var on = {};
+    (draftParticipants || []).forEach(function (d) { if (d.checked) on[d.name] = true; });
+    chips.innerHTML = poolWithDraft().map(function (p) {
+      var sel = !!on[p.name];
+      return '<button class="rchip' + (sel ? ' on' : '') + '" data-chip="' + esc(p.name) + '" type="button" aria-pressed="' + (sel ? 'true' : 'false') + '">' +
+        (sel ? '✓ ' : '+ ') + esc(p.name) + '</button>';
     }).join('');
+
+    var rows = '';
+    var n = 0;
+    (draftParticipants || []).forEach(function (p, i) {
+      if (!p.checked) return;
+      n++;
+      rows += '<div class="prow roster-row">' +
+        '<div class="pinfo"><div class="pname">' + esc(p.name) + '</div>' +
+          '<input class="pali" data-draft="aliases" data-i="' + i + '" value="' + esc((p.aliases || []).join(', ')) + '" placeholder="별칭1, 별칭2 (선택)"></div>' +
+        '<label class="late"><input type="checkbox" data-draft="late" data-i="' + i + '"' + (p.late ? ' checked' : '') + '>늦게 합류</label>' +
+        '<button class="btn ghost sm" data-draft="remove" data-i="' + i + '" type="button" aria-label="' + esc(p.name) + ' 빼기">✕</button>' +
+        '</div>';
+    });
+    $('#newParticipants').innerHTML = rows || '<div class="empty" style="padding:14px">위에서 오늘 함께하는 참가자를 눌러 주세요</div>';
+
+    var games = n >= 2 ? n * (n - 1) / 2 : 0;
+    $('#rosterCount').textContent = n + '명 선택';
+    $('#rosterSummary').className = 'roster-summary' + (n < 2 ? ' warn' : '');
+    $('#rosterSummary').textContent = n < 2
+      ? '2명 이상 선택하면 풀리그 대진이 짜집니다'
+      : n + '명 풀리그 · ' + games + '경기 (모두 한 번씩 맞대결)';
+    var btn = $('#btnCreateLeague');
+    if (btn) btn.disabled = n < 2;
+  }
+
+  function toggleChip(name, force) {
+    var d = null;
+    (draftParticipants || []).forEach(function (x) { if (x.name === name) d = x; });
+    if (!d) { d = { name: name, aliases: [], late: false, checked: false }; draftParticipants.push(d); }
+    d.checked = (typeof force === 'boolean') ? force : !d.checked;
+    renderRoster();
+  }
+
+  function addParticipantFromInput() {
+    var name = ($('#newParticipantName').value || '').trim();
+    if (!name) return;
+    var exists = false;
+    (draftParticipants || []).forEach(function (p) { if (p.name === name) exists = true; });
+    if (!exists) draftParticipants.push({ name: name, aliases: [], late: false, checked: true });
+    else toggleChip(name, true);
+    $('#newParticipantName').value = '';
+    saveRoster();
+    renderRoster();
+    toast(name + ' 추가');
+  }
+
+  // ─────────────────────────── 대진 추첨 연출(두루루루)
+  var drawTimer = null;
+
+  function runDrawAnimation(parts, done) {
+    var veil = $('#drawVeil'), slots = $('#drawSlots');
+    var reduce = false;
+    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    if (!veil || !slots || reduce) { done(); return; }
+
+    var names = parts.map(function (p) { return p.name; });
+    var rows = Math.min(3, Math.max(1, Math.floor(names.length / 2)));
+    var html = '';
+    for (var i = 0; i < rows; i++) {
+      html += '<div class="draw-slot"><span class="ds-no">' + (i + 1) + '경기</span>' +
+        '<span class="ds-a">—</span><i>vs</i><span class="ds-b">—</span></div>';
+    }
+    slots.innerHTML = html;
+    $('#drawSub').textContent = names.length + '명 · 대진을 섞는 중…';
+    veil.classList.add('show');
+    veil.setAttribute('aria-hidden', 'false');
+    var btn = $('#btnCreateLeague');
+    if (btn) btn.disabled = true;
+
+    var A = Array.prototype.slice.call(slots.querySelectorAll('.ds-a'));
+    var B = Array.prototype.slice.call(slots.querySelectorAll('.ds-b'));
+    var t0 = Date.now(), DUR = 1500;
+
+    function paint() {
+      var pool = names.slice();
+      for (var i = pool.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+      }
+      for (var k = 0; k < A.length; k++) {
+        A[k].textContent = pool[(k * 2) % pool.length] || '—';
+        B[k].textContent = pool[(k * 2 + 1) % pool.length] || '—';
+      }
+    }
+    paint();
+    clearInterval(drawTimer);
+    drawTimer = setInterval(function () {
+      if (Date.now() - t0 >= DUR) {
+        clearInterval(drawTimer); drawTimer = null;
+        veil.classList.remove('show');
+        veil.setAttribute('aria-hidden', 'true');
+        setTimeout(done, 220);
+        return;
+      }
+      paint();
+    }, 80);
   }
 
   function createLeagueFromDraft() {
-    var parts = draftParticipants.filter(function (p) { return p.checked && (p.name || '').trim(); });
+    var parts = (draftParticipants || []).filter(function (p) { return p.checked && String(p.name || '').trim(); });
     if (parts.length < 2) { toast('참가자를 2명 이상 선택해 주세요'); return; }
+    saveRoster();
+    runDrawAnimation(parts, function () { finalizeLeague(parts); });
+  }
+
+  function finalizeLeague(parts) {
     var date = $('#newDate').value || kstDate();
     var name = ($('#newName').value || '').trim() || autoName(date, state.league.round + 1);
     var round = state.league.round;
     var m = name.match(/(\d+)\s*차/);
     if (m) round = parseInt(m[1], 10) || round;
     var built = parts.map(function (p) {
-      return { id: uid(), name: p.name.trim(), aliases: (p.aliases || []).map(function (a) { return a.trim(); }).filter(Boolean), late: !!p.late };
+      return { id: uid(), name: String(p.name).trim(), aliases: (p.aliases || []).map(function (a) { return String(a).trim(); }).filter(Boolean), late: !!p.late };
     });
     var prevDone = allDone(state.league);
     var prevChamps = prevDone ? rankedRows().filter(function (r) { return r.rank === 1; }).map(function (r) { return r.name; }) : [];
@@ -1305,9 +1467,10 @@
     });
     state.league = next;
     addLog(prevName + ' 보관 → ' + next.name + ' 시작 (' + built.length + '명)');
+    saveRoster();
     persist(); invalidate(); renderAll();
     closeModal('modalNewLeague');
-    toast(next.name + ' 시작!');
+    toast(next.name + ' 시작! ' + built.length + '명 · ' + next.matches.length + '경기');
   }
 
   // ─────────────────────────── OCR
@@ -1542,7 +1705,14 @@
     bindEvents();
     renderAll();
     var cfg = getFbCfg();
-    if (cfg) initFirebase(cfg).then(function () { renderAll(); });
+    var promptRoster = function () {
+      // 첫 방문(임시 판 상태)이면 오늘 참가자를 고르게 한다
+      if (!state || !state.league || !state.league.placeholder) return;
+      if (document.querySelector('.modal.open')) return;
+      openNewLeague({ fresh: true });
+    };
+    if (cfg) initFirebase(cfg).then(function () { renderAll(); setTimeout(promptRoster, 700); });
+    else setTimeout(promptRoster, 700);
     document.body.classList.add('is-admin');
     booted = true;
     setTimeout(function () { maybeCeremony(); }, 500);
@@ -1611,7 +1781,7 @@
     });
     $('#btnCopy').addEventListener('click', copyResults);
     $('#btnNextLeague').addEventListener('click', startNextLeague);
-    $('#btnNewLeague').addEventListener('click', openNewLeague);
+    $('#btnNewLeague').addEventListener('click', function () { openNewLeague(); });
     $('#btnCreateLeague').addEventListener('click', createLeagueFromDraft);
 
     // 설정
@@ -1657,22 +1827,29 @@
       });
     });
 
-    // 참가자 드래프트
+    // 참가자 선택(칩) · 늦게 합류 · 별칭
+    $('#rosterChips').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-chip]');
+      if (!b) return;
+      toggleChip(b.getAttribute('data-chip'));
+    });
+    $('#newParticipants').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-draft="remove"]');
+      if (!b) return;
+      var i = Number(b.getAttribute('data-i'));
+      if (draftParticipants && draftParticipants[i]) draftParticipants[i].checked = false;
+      renderRoster();
+    });
     $('#newParticipants').addEventListener('input', function (e) {
       var t = e.target, i = Number(t.getAttribute('data-i'));
       var kind = t.getAttribute('data-draft');
       if (!draftParticipants || !draftParticipants[i]) return;
       if (kind === 'aliases') draftParticipants[i].aliases = t.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-      if (kind === 'check') { draftParticipants[i].checked = t.checked; t.closest('.prow').classList.toggle('off', !t.checked); }
       if (kind === 'late') draftParticipants[i].late = t.checked;
     });
-    $('#btnAddParticipant').addEventListener('click', function () {
-      var name = $('#newParticipantName').value.trim();
-      if (!name) return;
-      if (draftParticipants.some(function (p) { return p.name === name; })) { toast('이미 있는 참가자입니다'); return; }
-      draftParticipants.push({ name: name, aliases: [], late: false, checked: true });
-      $('#newParticipantName').value = '';
-      renderDraftParticipants();
+    $('#btnAddParticipant').addEventListener('click', addParticipantFromInput);
+    $('#newParticipantName').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); addParticipantFromInput(); }
     });
     $('#newDate').addEventListener('change', function () {
       var d = this.value || kstDate();
@@ -1773,6 +1950,6 @@
     buildResultText: buildResultText,
     rankedRows: rankedRows,
     theme: currentTheme,
-    version: '1.0.7'
+    version: '1.1.0'
   };
 })();
