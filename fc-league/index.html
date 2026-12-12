@@ -7,7 +7,7 @@
 <meta name="description" content="EA Sports FC 온라인 미니리그 실시간 순위·경기 타임라인 라운지">
 <title>⚽ FC 미니리그 라운지</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=1.3.4-2">
+<link rel="stylesheet" href="style.css?v=1.3.4-3">
 <script>
 /* 저장된 테마를 첫 페인트 전에 적용해 깜빡임을 막는다 (기본: 라이트) */
 try{document.documentElement.setAttribute('data-theme',localStorage.getItem('fcleague.theme.v1')==='dark'?'dark':'light');}catch(e){}
@@ -318,11 +318,16 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
             </select>
           </label>
           <button class="btn primary sm" id="btnSaveGemini" type="button">키 저장</button>
-          <button class="btn ghost sm" id="btnNewsOpen" type="button">📣 업데이트 내역 (v1.3.4)</button>
           <p class="hint">이전 2.5·2.0·1.5 모델은 제공이 종료되어, 저장된 모델은 자동으로 <b>gemini-3.5-flash-lite</b>로 바뀝니다(키는 그대로). 고른 모델이 404를 내면 3.8-flash → 2.5-flash-lite → 쓸 수 있는 flash 모델 순서로 자동 재시도합니다.</p>
           <p class="hint">키 발급: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></p>
         </section>
       </details>
+
+      <section class="set-sec">
+        <h4>📣 앱 정보</h4>
+        <p class="muted small">현재 버전 <b>v1.3.4</b> — 업데이트 내역은 언제든 다시 볼 수 있습니다.</p>
+        <button class="btn ghost sm" id="btnNewsOpen" type="button">📣 업데이트 내역 보기</button>
+      </section>
 
       <p class="muted small" id="settingsFoot"></p>
     </div>
@@ -482,6 +487,6 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   </div>
 </div>
 
-<script src="app.js?v=1.3.4-2"></script>
+<script src="app.js?v=1.3.4-3"></script>
 </body>
 </html>
