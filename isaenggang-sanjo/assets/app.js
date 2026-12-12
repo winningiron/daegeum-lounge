@@ -188,10 +188,13 @@
         b.dataset.stage = s.name;
         b.textContent = s.name;
         b.addEventListener("click", function () {
+          // 장단 표기는 마디 중간에 붙어 있을 수 있으니(예: 진양조 = 1마디 4백) 시간으로 마디를 찾는다
+          const m = measuresNear(s.ms) || mOf(0);
           Player.seek(s.ms);
           if (Player.playing) Player.start(s.ms);
-          updateNow(s.bar);
-          scrollToBar(s.bar, true);
+          curBar = m.n;
+          updateNow(m.n);
+          scrollToBar(m.n, true);
         });
         chipBox.appendChild(b);
       });
