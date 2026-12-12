@@ -127,7 +127,7 @@
   // ─────────────────────────── 상태
   var state = null;
   var fbStatus = 'off'; // off | connecting | live | err
-  var fbApp = null, rtdb = null, fbWatching = false, fbCfgActive = null;
+  var fbApp = null, rtdb = null, fbConnRef = null, fbWatching = false, fbCfgActive = null;
   var scoreState = { matchId: null, a: null, b: null };
   var pendingCapture = null;
   var draftParticipants = null;
@@ -311,8 +311,11 @@
     return loadScript('https://www.gstatic.com/firebasejs/' + FB_VER + '/firebase-app-compat.js')
       .then(function () { return loadScript('https://www.gstatic.com/firebasejs/' + FB_VER + '/firebase-database-compat.js'); })
       .then(function () {
-        // 설정을 바꿔 다시 연결할 때 이전 앱을 먼저 정리한다(기본 앱 이름 충돌 방지)
-        var dispose = fbApp ? Promise.resolve(fbApp.delete()).catch(function () {}) : Promise.resolve();
+        // 설정을 바꿔 다시 연결할 때 이전 앱을 먼저 정리한다(기본 앱 이름 충돌 방지).
+        // delete()가 동기 예외를 던져도(이미 정리된 앱 등) 연결 자체는 계속 진행한다.
+        var dispose;
+        try { dispose = fbApp ? Promise.resolve(fbApp.delete()).catch(function () {}) : Promise.resolve(); }
+        catch (e) { dispose = Promise.resolve(); }
         return dispose.then(function () {
           fbApp = window.firebase.initializeApp(fbWidget(cfg));
           rtdb = window.firebase.database();
@@ -323,7 +326,8 @@
             if (fbStatus === 'connecting') { fbStatus = 'err'; renderHeader(); }
           }, 9000);
 
-          rtdb.ref('.info/connected').on('value', function (snap) {
+          fbConnRef = rtdb.ref('.info/connected');
+          fbConnRef.on('value', function (snap) {
             var was = fbStatus;
             fbStatus = snap.val() === true ? 'live' : (was === 'err' ? 'err' : 'connecting');
             if (snap.val() === true) clearTimeout(connTimer);
@@ -363,8 +367,8 @@
             fbStatus = 'err';
             renderHeader();
           });
+          return true;
         });
-        return true;
       })
       .catch(function () {
         fbStatus = 'err';
@@ -1682,11 +1686,11 @@
     $('#fbProjectId').value = cfg.projectId || '';
     var note = $('#fbDefaultNote');
     if (note) {
+      // 기본 연결을 쓰고 있을 뿐이면 위 안내 문단과 겹치므로 비워 둔다.
       note.textContent = fbOff()
         ? '이 브라우저는 연결을 해제해 로컬 테스트 모드입니다. [기본 설정]을 누르면 이 라운지 기본 연결로 다시 붙습니다.'
-        : (storedFbCfg()
-          ? '이 브라우저에 저장한 설정으로 연결합니다. [기본 설정]을 누르면 내장 기본 연결(fc-league-sync)로 돌아갑니다.'
-          : '기본으로 이 라운지 전용 Firebase(fc-league-sync)에 자동 연결됩니다 — 아무것도 입력하지 않아도 📡 실시간 동기화가 켜집니다.');
+        : (storedFbCfg() ? '이 브라우저에 저장한 설정으로 연결합니다. [기본 설정]을 누르면 내장 기본 연결(fc-league-sync)로 돌아갑니다.' : '');
+      note.hidden = !note.textContent;
     }
     var g = geminiConfig();
     $('#geminiKey').value = g.key || '';
@@ -1695,6 +1699,7 @@
     $('#shareUrl').value = shareUrlBuild();
   }
   function detachFirebase() {
+    if (fbConnRef) { try { fbConnRef.off(); } catch (e) {} fbConnRef = null; }
     if (rtdb) { try { rtdb.ref(FB_PATH).off(); } catch (e) {} }
     fbWatching = false; fbCfgActive = null; fbStatus = 'off';
   }
