@@ -11,6 +11,7 @@
   var LS_LOCAL = 'fcleague.local.v1';
   var SS_ADMIN = 'fcleague.admin.v1';
   var SS_CEREMONY = 'fcleague.ceremony.v1';
+  var LS_THEME = 'fcleague.theme.v1';
   var FB_PATH = 'fc-league/state';
   var FB_VER = '10.12.2';
   var SIM_LIMIT = 60000;
@@ -118,6 +119,25 @@
   }
   function isAdmin() { try { return sessionStorage.getItem(SS_ADMIN) === '1'; } catch (e) { return false; } }
   function adminName() { return localCfg().adminName || '방장'; }
+
+  // ─────────────────────────── 테마 (라이트 기본 / 다크 전환)
+  function currentTheme() {
+    return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  }
+  function applyTheme(t, persist) {
+    t = t === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#080b11' : '#f2f5f9');
+    var b = $('#btnTheme');
+    if (b) {
+      var label = t === 'dark' ? '라이트 테마로 전환' : '다크 테마로 전환';
+      b.textContent = t === 'dark' ? '☀️' : '🌙';
+      b.setAttribute('aria-label', label);
+      b.title = label;
+    }
+    if (persist) { try { localStorage.setItem(LS_THEME, t); } catch (e) {} }
+  }
 
   function freshLeague(participants, opts) {
     opts = opts || {};
@@ -642,52 +662,39 @@
     var done = allDone(L);
     if (!rows.length) {
       $('#standingsBody').innerHTML = '<tr><td colspan="11" style="padding:18px;color:var(--muted)">참가자가 없습니다</td></tr>';
-      $('#standingsCards').innerHTML = '<div class="empty">참가자가 없습니다</div>';
       return;
     }
     var nonePlayed = !done && rows.every(function (r) { return r.played === 0; });
-    $('#standingsBody').innerHTML = rows.map(function (r) {
+    var html = '';
+    rows.forEach(function (r) {
       var b = badgeFor(r, done), st = r.streak;
       var gdCls = r.gd > 0 ? 'gdpos' : (r.gd < 0 ? 'gdneg' : '');
       var rankTxt = nonePlayed ? '–' : r.rank;
-      return '<tr class="' + (r.rank === 1 && r.played > 0 ? 'top' : '') + '">' +
+      var badges = (b ? '<span class="badge ' + b.cls + '">' + b.text + '</span>' : '') +
+        (st ? '<span class="badge ' + st.cls + '">' + st.txt + '</span>' : '') +
+        (done ? '' : '<span class="prob">🎯 ' + pct(r.prob) + '</span>');
+      html += '<tr class="prow-main' + (r.rank === 1 && r.played > 0 ? ' top' : '') + '">' +
         '<td class="rk">' + rankTxt + '</td>' +
-        '<td class="pname">' + esc(r.name) + '<small>' + esc((r.aliases || []).join(', ')) + '</small></td>' +
+        '<td class="pname"><span class="nm-txt">' + esc(r.name) + '</span>' +
+          '<small>' + esc((r.aliases || []).join(', ')) + '</small></td>' +
         '<td>' + r.played + '</td>' +
         '<td class="pts">' + r.pts + '</td>' +
         '<td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l + '</td>' +
         '<td>' + r.gf + '</td><td>' + r.ga + '</td>' +
         '<td class="' + gdCls + '">' + signed(r.gd) + '</td>' +
-        '<td class="badge-cell">' +
-          (b ? '<span class="badge ' + b.cls + '">' + b.text + '</span> ' : '') +
-          (st ? '<span class="badge ' + st.cls + '">' + st.txt + '</span> ' : '') +
-          (done ? '' : '<span class="prob">🎯 ' + pct(r.prob) + '</span>') +
-        '</td></tr>';
-    }).join('');
-
-    $('#standingsCards').innerHTML = rows.map(function (r) {
-      var b = badgeFor(r, done), st = r.streak;
-      var rankTxt = nonePlayed ? '–' : r.rank;
-      return '<div class="srow ' + (r.rank === 1 && r.played > 0 ? 'top' : '') + '">' +
-        '<div class="rk">' + rankTxt + '</div>' +
-        '<div class="who">' +
-          '<div class="nm">' + esc(r.name) + (b ? '<span class="badge ' + b.cls + '">' + b.text + '</span>' : '') + '</div>' +
-          '<div class="sub">' + r.played + '경기 ' + r.w + '승 ' + r.d + '무 ' + r.l + '패 · 득실 ' + signed(r.gd) +
-            (st ? ' · <span class="' + (st.cls === 'hot' ? 'gdpos' : (st.cls === 'cold' ? 'gdneg' : '')) + '">' + st.txt + '</span>' : '') +
-          '</div>' +
-        '</div>' +
-        '<div class="right"><div class="pts">' + r.pts + '<small>점</small></div>' +
-          (done ? '' : '<div class="prob">🎯 ' + pct(r.prob) + '</div>') +
-        '</div></div>';
-    }).join('');
+        '<td class="badge-cell">' + badges + '</td></tr>';
+      if (badges) {
+        html += '<tr class="badge-row"><td colspan="10"><span class="mini-badges">' + badges + '</span></td></tr>';
+      }
+    });
+    $('#standingsBody').innerHTML = html;
   }
 
   // ─────────────────────────── 렌더: 일정
-  function renderSchedule() {
+  function matchRowsHTML() {
     var L = state.league;
-    var el = $('#scheduleList');
-    if (!L.matches.length) { el.innerHTML = '<div class="empty">대진이 없습니다.</div>'; return; }
-    el.innerHTML = L.matches.map(function (m) {
+    if (!L.matches.length) return '<div class="empty">대진이 없습니다.</div>';
+    return L.matches.map(function (m) {
       var done = m.status === 'done';
       var A = participant(m.a), B = participant(m.b);
       var tags = [];
@@ -714,6 +721,17 @@
           (isAdmin() ? '<button class="btn ghost" data-act="openScore" data-m="' + m.id + '" type="button">' + (done ? '✏️ 수정' : '📝 입력') + '</button>' : '') +
         '</div></div>';
     }).join('');
+  }
+
+  function renderSchedule() {
+    var L = state.league;
+    var html = matchRowsHTML();
+    var el = $('#scheduleList');
+    if (el) el.innerHTML = html;
+    var live = $('#liveScheduleList');
+    if (live) live.innerHTML = html;
+    var cnt = $('#liveScheduleCount');
+    if (cnt) cnt.textContent = L.matches.length ? ('1~' + L.matches.length + '경기') : '경기';
   }
 
   // ─────────────────────────── 렌더: 전당
@@ -1395,6 +1413,7 @@
       try { localStorage.setItem(LS_FB, JSON.stringify(hc)); } catch (e) {}
     }
     saveLocal();
+    applyTheme(currentTheme());
     bindEvents();
     renderAll();
     var cfg = getFbCfg();
@@ -1481,6 +1500,11 @@
     });
     $('#pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#btnPinOk').click(); });
     $('#btnSettings').addEventListener('click', openSettings);
+    $('#btnTheme').addEventListener('click', function () {
+      var next = currentTheme() === 'dark' ? 'light' : 'dark';
+      applyTheme(next, true);
+      toast(next === 'dark' ? '다크 테마로 바꿨습니다' : '라이트 테마로 바꿨습니다');
+    });
     $('#btnShare').addEventListener('click', function () {
       var url = shareUrlBuild();
       copyText(url).then(function (ok) { toast(ok ? '관전자 공유 링크를 복사했습니다' : '복사하지 못했어요'); });
@@ -1644,6 +1668,7 @@
     get state() { return state; },
     buildResultText: buildResultText,
     rankedRows: rankedRows,
-    version: '1.0.0'
+    theme: currentTheme,
+    version: '1.0.5'
   };
 })();
