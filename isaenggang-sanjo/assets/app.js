@@ -278,17 +278,14 @@
     lastScroll = t;
     const r = el.getBoundingClientRect();
     const dy = r.top - window.innerHeight * 0.38;
-    // 아주 먼 곳(장단 이동)은 부드러운 스크롤이 중간에 멈추므로 바로 옮긴다
-    const far = Math.abs(dy) > window.innerHeight * 1.5;
-    const behavior = (force && !far) ? "smooth" : "auto";
+    // 재생을 따라가는 스크롤은 애니메이션 없이 바로 옮긴다.
+    // (부드러운 스크롤은 다음 마디 이동과 겹치면 중간에 멈춰 하이라이트가 화면 밖에 남는다)
     if (isFullscreen() && elScore) {
-      elScore.scrollTo({ top: elScrollTop(elScore, dy), behavior: behavior });
-    } else if (far) {
+      elScore.scrollTop = elScrollTop(elScore, dy);
+    } else {
       const y = window.scrollY + dy;
       window.scrollTo(0, y);
-      requestAnimationFrame(function () { window.scrollTo(0, y); });
-    } else {
-      window.scrollTo({ top: window.scrollY + dy, behavior: behavior });
+      requestAnimationFrame(function () { window.scrollTo(0, window.scrollY + (el.getBoundingClientRect().top - window.innerHeight * 0.38)); });
     }
   }
 
