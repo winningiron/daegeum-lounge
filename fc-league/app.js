@@ -1584,6 +1584,8 @@
     if (!el) return;
     el.classList.add('open');
     el.setAttribute('aria-hidden', 'false');
+    var box = el.querySelector('.modal-box');
+    if (box) box.scrollTop = 0; // 열 때마다 맨 위부터
   }
   function closeModal(id) {
     var el = document.getElementById(id);
@@ -1950,6 +1952,6 @@
     buildResultText: buildResultText,
     rankedRows: rankedRows,
     theme: currentTheme,
-    version: '1.1.0'
+    version: '1.1.1'
   };
 })();
