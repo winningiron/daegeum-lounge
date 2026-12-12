@@ -775,6 +775,36 @@
 
   function hideHint() { setTimeout(() => { const h = $("#hint"); if (h) h.style.opacity = "0.55"; }, 9000); }
 
+  // 주소 끝에 #debug 를 붙였을 때만: 오디오 그래프를 들여다보는 창(검증용)
+  if (location.hash.indexOf("debug") >= 0) {
+    window.__sanjo = {
+      info: function () {
+        return {
+          mode: mode, shiftKind: shiftKind, pitchSemis: pitchSemis, rate: rate,
+          ctxState: audioCtx ? audioCtx.state : null,
+          sampleRate: audioCtx ? audioCtx.sampleRate : null,
+          preservesPitch: realAudio ? realAudio.preservesPitch : null,
+          playbackRate: realAudio ? realAudio.playbackRate : null,
+          mediaTime: realAudio ? realAudio.currentTime : null,
+          curBar: curBar, realPlaying: realPlaying,
+          underruns: shiftNode && shiftNode.core ? shiftNode.core.underruns : null
+        };
+      },
+      tap: function () {          // 시프터를 지나간 실제 소리에 분석기를 붙인다
+        if (!audioCtx || !shiftNode) return null;
+        if (!window.__sanjoAn) {
+          var an = audioCtx.createAnalyser();
+          an.fftSize = 8192;
+          an.smoothingTimeConstant = 0;
+          shiftNode.connect(an);
+          window.__sanjoAn = an;
+        }
+        return window.__sanjoAn;
+      },
+      node: function () { return shiftNode; }
+    };
+  }
+
   boot().catch(err => {
     console.error(err);
     document.body.insertAdjacentHTML("afterbegin", '<p style="padding:12px;color:#a33">악보 데이터를 불러오지 못했습니다.</p>');
