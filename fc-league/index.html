@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080b11">
+<meta name="description" content="EA Sports FC 온라인 미니리그 실시간 순위·일정 라운지">
+<title>⚽ FC 미니리그 라운지</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="hdr">
+    <div class="hdr-top">
+      <span class="mode-chip" id="modeChip" title="동기화 상태">💾 로컬 테스트 모드</span>
+      <div class="hdr-actions">
+        <button class="btn ghost sm" id="btnShare" type="button">🔗 공유</button>
+        <button class="btn ghost sm" id="btnAdmin" type="button">🔒 방장 모드</button>
+        <button class="btn ghost sm icon" id="btnSettings" type="button" aria-label="설정">⚙️</button>
+      </div>
+    </div>
+
+    <div class="hdr-title-row">
+      <h1 class="league-title" id="leagueTitle">리그 준비 중</h1>
+      <span class="chip round-chip" id="roundChip">1차 리그</span>
+    </div>
+
+    <div class="hdr-sub">
+      <span class="progress-text" id="progressText">0 / 0경기 완료</span>
+      <span class="defending" id="defendingChip">디펜딩 챔피언 —</span>
+    </div>
+    <div class="progressbar"><i id="progressBar" style="width:0%"></i></div>
+  </header>
+
+  <main id="main">
+
+    <!-- 중계 -->
+    <section class="tab-panel active" id="tab-live">
+      <div class="nownext">
+        <article class="match-card now" id="nowCard"></article>
+        <article class="match-card next" id="nextCard"></article>
+      </div>
+
+      <div class="section-head">
+        <h2>실시간 순위</h2>
+        <span class="hint">승점 › 득실 › 다득점 › 승자승</span>
+      </div>
+
+      <div class="standings-wrap">
+        <table class="standings-table" id="standingsDesktop">
+          <thead>
+            <tr>
+              <th>#</th><th class="ta-l">참가자</th><th>경기</th><th>승점</th>
+              <th>승</th><th>무</th><th>패</th><th>득</th><th>실</th><th>득실</th>
+              <th class="ta-l">판정 / 확률</th>
+            </tr>
+          </thead>
+          <tbody id="standingsBody"></tbody>
+        </table>
+        <div class="standings-cards" id="standingsCards"></div>
+      </div>
+
+      <p class="assumption">※ 남은 경기 모든 경우의 수를 <b>동일 확률</b>로 가정한 참고 확률입니다. (승리는 1-0, 무승부는 0-0로 계산)</p>
+
+      <div class="live-actions">
+        <button class="btn primary" id="btnCopy" type="button">📋 결과 복사</button>
+        <button class="btn" id="btnNextLeague" type="button">🔄 현재 멤버로 다음 리그</button>
+      </div>
+    </section>
+
+    <!-- 일정 -->
+    <section class="tab-panel" id="tab-schedule">
+      <div class="section-head">
+        <h2>전체 경기 일정</h2>
+        <span class="hint admin-only">대기 경기는 ▲▼로 순서 변경</span>
+      </div>
+      <div id="scheduleList" class="schedule-list"></div>
+      <div class="admin-only admin-panel">
+        <button class="btn" id="btnNewLeague" type="button">➕ 새 리그 만들기</button>
+      </div>
+    </section>
+
+    <!-- 전당 -->
+    <section class="tab-panel" id="tab-hall">
+      <div class="section-head">
+        <h2>🏆 이달의 우승왕</h2>
+        <span class="hint">월간 누적 기준</span>
+      </div>
+      <div class="month-nav">
+        <button class="btn ghost sm" id="hallPrev" type="button" aria-label="이전 달">◀</button>
+        <strong id="hallMonth">2026년 12월</strong>
+        <button class="btn ghost sm" id="hallNext" type="button" aria-label="다음 달">▶</button>
+      </div>
+      <div id="hallList" class="hall-list"></div>
+      <p class="assumption">집계 기준: 우승 횟수 › 준우승 횟수 › 월간 누적 승점 › 월간 누적 득실차. 끝난 리그만 포함합니다.</p>
+    </section>
+
+    <!-- 기록 -->
+    <section class="tab-panel" id="tab-history">
+      <div class="section-head">
+        <h2>과거 리그 기록</h2>
+        <span class="hint">날짜별 결과</span>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab active" data-tab="live" type="button"><span>📺</span>중계</button>
+    <button class="tab" data-tab="schedule" type="button"><span>📅</span>일정</button>
+    <button class="tab" data-tab="hall" type="button"><span>🏆</span>전당</button>
+    <button class="tab" data-tab="history" type="button"><span>🗂️</span>기록</button>
+  </nav>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<!-- ── 방장 PIN ───────────────────────────── -->
+<div class="modal" id="modalAdmin" aria-hidden="true">
+  <div class="modal-box sm">
+    <div class="modal-head"><h3>🔒 방장 모드</h3><button class="btn ghost icon close" data-close type="button">✕</button></div>
+    <div class="modal-body">
+      <p class="muted">방장 PIN을 입력하면 점수·대진을 수정할 수 있습니다.</p>
+      <input type="password" id="pinInput" class="input big" inputmode="numeric" autocomplete="off" placeholder="PIN 4자리">
+      <p class="hint" id="pinHint">기본 PIN은 <b>1234</b> 입니다. 설정에서 변경할 수 있어요.</p>
+      <div class="row gap">
+        <button class="btn primary grow" id="btnPinOk" type="button">입장</button>
+        <button class="btn" data-close type="button">취소</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 설정 ───────────────────────────── -->
+<div class="modal" id="modalSettings" aria-hidden="true">
+  <div class="modal-box">
+    <div class="modal-head"><h3>⚙️ 설정</h3><button class="btn ghost icon close" data-close type="button">✕</button></div>
+    <div class="modal-body">
+
+      <section class="set-sec">
+        <h4>📡 Firebase Realtime Database (실시간 동기화)</h4>
+        <p class="muted small">비워 두면 이 브라우저의 <b>로컬 테스트 모드</b>로 동작합니다.</p>
+        <label class="field"><span>apiKey</span><input class="input" id="fbApiKey" placeholder="AIza..."></label>
+        <label class="field"><span>databaseURL</span><input class="input" id="fbDatabaseURL" placeholder="https://xxx-default-rtdb.firebaseio.com"></label>
+        <label class="field"><span>projectId</span><input class="input" id="fbProjectId" placeholder="my-league"></label>
+        <details class="guide">
+          <summary>Firebase 만드는 방법 (3분)</summary>
+          <ol>
+            <li><a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> → 프로젝트 추가</li>
+            <li>빌드 → <b>Realtime Database</b> → 데이터베이스 만들기 → <b>테스트 모드</b>로 시작</li>
+            <li>규칙(Rules)을 아래처럼 저장
+              <pre id="rulesSnippet">{ "rules": { "fc-league": { ".read": true, ".write": true } } }</pre>
+              <button class="btn ghost sm" id="btnCopyRules" type="button">규칙 복사</button>
+            </li>
+            <li>프로젝트 설정 ⚙️ → 내 앱 → 웹 앱 추가 → 표시되는 <b>firebaseConfig</b>의 apiKey·databaseURL·projectId를 위에 붙여넣기</li>
+            <li>[연결 테스트] 후 저장 → 상단 배지가 <b>📡 실시간 동기화</b>로 바뀝니다.</li>
+          </ol>
+          <p class="muted small">테스트 모드 규칙은 누구나 쓸 수 있습니다. 링크를 아는 사람만 들어오는 소규모 모임용으로 쓰고, 필요하면 Firebase 콘솔에서 규칙을 조이세요.</p>
+        </details>
+        <div class="row gap">
+          <button class="btn" id="btnFbTest" type="button">연결 테스트</button>
+          <button class="btn primary" id="btnFbSave" type="button">저장</button>
+          <button class="btn ghost" id="btnFbClear" type="button">연결 해제</button>
+        </div>
+        <label class="field"><span>관전자 공유 링크</span><input class="input" id="shareUrl" readonly></label>
+        <button class="btn ghost sm" id="btnCopyShare" type="button">공유 링크 복사</button>
+      </section>
+
+      <section class="set-sec">
+        <h4>✨ Gemini Vision (스크린샷 자동 인식)</h4>
+        <p class="muted small">키는 이 브라우저에만 저장되며 코드에 들어가지 않습니다.</p>
+        <label class="field"><span>Gemini API 키</span><input class="input" id="geminiKey" type="password" placeholder="AIza..."></label>
+        <label class="field"><span>모델</span>
+          <select class="input" id="geminiModel">
+            <option value="gemini-2.0-flash">gemini-2.0-flash (권장)</option>
+            <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+            <option value="gemini-1.5-pro">gemini-1.5-pro</option>
+          </select>
+        </label>
+        <button class="btn primary sm" id="btnSaveGemini" type="button">키 저장</button>
+        <p class="hint">키 발급: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></p>
+      </section>
+
+      <section class="set-sec">
+        <h4>🔑 방장</h4>
+        <label class="field"><span>수정 이력에 남길 이름</span><input class="input" id="adminName" placeholder="예: 승철"></label>
+        <label class="field"><span>PIN 변경 (4자리)</span><input class="input" id="pinChange" inputmode="numeric" maxlength="4" placeholder="새 PIN"></label>
+        <button class="btn sm" id="btnSaveAdmin" type="button">저장</button>
+      </section>
+
+      <section class="set-sec">
+        <h4>🗄️ 데이터</h4>
+        <div class="row gap wrap">
+          <button class="btn ghost sm" id="btnExport" type="button">JSON 내보내기</button>
+          <button class="btn ghost sm" id="btnImport" type="button">JSON 가져오기</button>
+          <button class="btn danger sm" id="btnResetAll" type="button">전체 초기화</button>
+        </div>
+        <input type="file" id="importFile" accept="application/json" hidden>
+      </section>
+
+      <p class="muted small" id="settingsFoot"></p>
+    </div>
+  </div>
+</div>
+
+<!-- ── 새 리그 ───────────────────────────── -->
+<div class="modal" id="modalNewLeague" aria-hidden="true">
+  <div class="modal-box">
+    <div class="modal-head"><h3>➕ 새 리그 만들기</h3><button class="btn ghost icon close" data-close type="button">✕</button></div>
+    <div class="modal-body">
+      <label class="field"><span>리그 이름</span><input class="input" id="newName"></label>
+      <label class="field"><span>날짜</span><input class="input" id="newDate" type="date"></label>
+
+      <h4 class="mt">참가자 <span class="muted small">(체크 해제로 제외)</span></h4>
+      <div id="newParticipants" class="participants"></div>
+
+      <div class="row gap add-row">
+        <input class="input" id="newParticipantName" placeholder="새 참가자 이름">
+        <button class="btn sm" id="btnAddParticipant" type="button">추가</button>
+      </div>
+
+      <p class="hint">별칭은 쉼표(,)로 여러 개. 늦게 합류한 참가자의 경기는 대진 후반부에 자동 배치합니다.</p>
+      <div class="row gap">
+        <button class="btn primary grow" id="btnCreateLeague" type="button">리그 시작</button>
+        <button class="btn" data-close type="button">취소</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 점수 입력 / 캡처 ───────────────────────────── -->
+<div class="modal" id="modalScore" aria-hidden="true">
+  <div class="modal-box">
+    <div class="modal-head"><h3>📝 경기 결과 입력</h3><button class="btn ghost icon close" data-close type="button">✕</button></div>
+    <div class="modal-body">
+      <label class="field"><span>경기 선택</span><select class="input" id="scoreMatchSelect"></select></label>
+
+      <div class="score-editor">
+        <div class="se-side">
+          <div class="se-name" id="seNameA">—</div>
+          <div class="stepper">
+            <button class="btn stepper-btn" data-step="a-1" type="button">−</button>
+            <input class="se-input" id="seScoreA" type="number" min="0" max="99" inputmode="numeric" value="0">
+            <button class="btn stepper-btn" data-step="a+1" type="button">+</button>
+          </div>
+        </div>
+        <button class="btn ghost swap" id="btnSwapTeams" type="button" title="좌우 팀 바꾸기">⇄</button>
+        <div class="se-side">
+          <div class="se-name" id="seNameB">—</div>
+          <div class="stepper">
+            <button class="btn stepper-btn" data-step="b-1" type="button">−</button>
+            <input class="se-input" id="seScoreB" type="number" min="0" max="99" inputmode="numeric" value="0">
+            <button class="btn stepper-btn" data-step="b+1" type="button">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="capture-zone" id="captureZone" tabindex="0">
+        <div class="cz-inner" id="captureEmpty">
+          <div class="cz-icon">📷</div>
+          <div><b>스크린샷 업로드</b> 또는 <b>Ctrl+V</b> 붙여넣기</div>
+          <div class="muted small">FC 온라인 경기 하이라이트 캡처</div>
+          <input type="file" id="captureFile" accept="image/*" hidden>
+          <button class="btn sm" id="btnPickFile" type="button">파일 선택</button>
+        </div>
+        <img id="capturePreview" alt="업로드한 스크린샷" hidden>
+      </div>
+
+      <div class="row gap wrap">
+        <button class="btn" id="btnOcr" type="button">✨ AI로 점수 읽기</button>
+        <button class="btn ghost" id="btnSaveThumb" type="button">🖼️ 썸네일만 저장</button>
+        <button class="btn ghost danger" id="btnClearScore" type="button">결과 초기화</button>
+      </div>
+      <p class="hint" id="ocrStatus">AI 인식 결과는 저장 전 반드시 확인하세요. 레벨 숫자(예: 1472)는 무시합니다.</p>
+
+      <details class="guide">
+        <summary>이 경기 수정 이력</summary>
+        <ul class="log-list" id="matchLog"></ul>
+      </details>
+
+      <div class="row gap">
+        <button class="btn primary grow" id="btnConfirmScore" type="button">✅ 확정 저장</button>
+        <button class="btn" data-close type="button">닫기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 챔피언 세레머니 ───────────────────────────── -->
+<div class="modal ceremony" id="modalCeremony" aria-hidden="true">
+  <div class="modal-box ceremony-box">
+    <div class="confetti" id="confetti"></div>
+    <div class="ceremony-body">
+      <div class="trophy">🏆</div>
+      <div class="ceremony-kicker" id="ceremonyKicker">CHAMPION</div>
+      <h2 id="ceremonyName">승철</h2>
+      <p id="ceremonyLine">우승을 축하합니다!</p>
+      <div class="ceremony-stats" id="ceremonyStats"></div>
+      <div class="row gap center">
+        <button class="btn primary" id="btnCeremonyCopy" type="button">📋 결과 복사</button>
+        <button class="btn" id="btnCeremonyClose" type="button">닫기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 이미지 확대 ───────────────────────────── -->
+<div class="modal zoom" id="modalZoom" aria-hidden="true">
+  <div class="zoom-box">
+    <img id="zoomImg" alt="경기 캡처 확대">
+    <button class="btn close-zoom" data-close type="button">✕ 닫기</button>
+  </div>
+</div>
+
+<!-- ── 확인 대화상자 ───────────────────────────── -->
+<div class="modal" id="modalConfirm" aria-hidden="true">
+  <div class="modal-box sm">
+    <div class="modal-head"><h3 id="confirmTitle">확인</h3></div>
+    <div class="modal-body">
+      <p id="confirmText" class="confirm-text"></p>
+      <div class="row gap right">
+        <button class="btn" id="confirmNo" type="button">취소</button>
+        <button class="btn primary" id="confirmYes" type="button">확인</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
