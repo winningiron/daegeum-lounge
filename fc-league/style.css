@@ -1,4 +1,4 @@
-/* ⚽ FC 미니리그 라운지 v1.3.1 — 라이트 스포츠 매거진 테마(기본) / 다크 테마 지원 */
+/* ⚽ FC 미니리그 라운지 v1.3.2 — 라이트 스포츠 매거진 테마(기본) / 다크 테마 지원 */
 
 /* ── 테마 토큰 (라이트: 기본) ── */
 :root{
@@ -10,6 +10,8 @@
   --line-soft:#edf1f6;
   --txt:#111827;
   --muted:#5f6b7c;
+  --th-txt:#46536a;
+  --note-txt:#4c5a6e;
   --accent:#059669;
   --accent-d:#047857;
   --accent-ink:#ffffff;
@@ -51,6 +53,8 @@ html[data-theme="dark"]{
   --line-soft:rgba(36,48,68,.6);
   --txt:#eef3fb;
   --muted:#8b9bb3;
+  --th-txt:#acbad0;
+  --note-txt:#a7b6cc;
   --accent:#c6ff3d;
   --accent-d:#9fe000;
   --accent-ink:#122000;
@@ -130,6 +134,9 @@ html[data-theme="dark"] .mode-chip.live{color:var(--accent);border-color:rgba(19
 html[data-theme="dark"] .mode-chip.err{border-color:rgba(255,64,96,.4)}
 html[data-theme="dark"] .mode-chip{border-color:rgba(255,210,59,.3)}
 .hdr-actions{display:flex;gap:6px;align-items:center}
+/* 상단 아이콘 버튼(공유·다크모드·설정)은 터치 영역 44×44 이상, 아이콘 크기는 그대로 */
+.hdr-actions .btn{min-width:44px;min-height:44px;padding:0 11px;border-radius:12px}
+.hdr-actions .btn.icon{min-width:44px;padding:0;font-size:18px;line-height:1}
 .hdr-title-row{display:flex;align-items:center;gap:8px;margin-top:10px}
 .league-title{font-size:21px;line-height:1.2;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip{font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:var(--card2);border:1px solid var(--line);color:var(--accent-d);white-space:nowrap}
@@ -165,6 +172,25 @@ html[data-theme="dark"] .progressbar i{background:linear-gradient(90deg,var(--ac
 main{padding:12px 12px 0}
 .tab-panel{display:none;animation:fade .18s ease}
 .tab-panel.active{display:block}
+
+/* ── 첫 스냅샷 전 로딩 카드 ── */
+.loading-card{
+  margin:16px 2px;padding:28px 18px;border-radius:16px;
+  border:1px dashed var(--line);background:var(--card);box-shadow:var(--card-shadow);
+  display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;
+}
+.loading-card[hidden]{display:none}
+.loading-card b{font-size:15px;letter-spacing:-.01em}
+.loading-card .lc-sub{font-size:12px;color:var(--muted);line-height:1.5}
+.lc-spin{
+  width:26px;height:26px;border-radius:50%;
+  border:3px solid var(--track);border-top-color:var(--accent);
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* 로딩 중에는 본문·헤더 요약을 감춰 '아직 시작한 리그가 없습니다'·입력 버튼이 새지 않게 */
+body.is-booting .tab-panel{display:none !important}
+body.is-booting .hdr-title-row,body.is-booting .hdr-sub,body.is-booting .progressbar{visibility:hidden}
 @keyframes fade{from{opacity:.2}to{opacity:1}}
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 2px 8px;flex-wrap:wrap}
 .section-head h2{font-size:15px;letter-spacing:.02em;min-width:0}
@@ -187,7 +213,7 @@ main{padding:12px 12px 0}
 .standings-table col.c-gd{width:9%}
 .standings-table col.c-form,.standings-table col.c-nx,.standings-table col.c-badge{width:0}
 .standings-table th{
-  font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.02em;
+  font-size:10.5px;font-weight:800;color:var(--th-txt);letter-spacing:.01em;
   padding:8px 1px;border-bottom:1px solid var(--line);text-align:center;background:var(--table-head);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
@@ -195,6 +221,7 @@ main{padding:12px 12px 0}
 .standings-table td{padding:8px 1px;text-align:center;border-bottom:1px solid var(--line-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
 .standings-table tr:last-child td{border-bottom:none}
 .standings-table td.rk{font-weight:900;font-size:14px;color:var(--muted)}
+.standings-table td.rk .rk-tie{border-bottom:1px dotted var(--muted);cursor:help}
 .standings-table tr.top td.rk{color:var(--gold)}
 .standings-table td.pname{text-align:left;font-weight:900;font-size:15px;padding-left:7px;min-width:0}
 .standings-table td.pname .nm-txt{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -230,7 +257,7 @@ html[data-theme="dark"] .badge.second{background:rgba(196,215,240,.12);color:#d7
 html[data-theme="dark"] .badge.out{border-color:rgba(255,64,96,.3)}
 html[data-theme="dark"] .badge.hot{color:var(--accent);border-color:rgba(198,255,61,.3)}
 html[data-theme="dark"] .badge.cold{border-color:rgba(73,184,255,.3)}
-.assumption{font-size:11px;color:var(--muted);margin:8px 2px 0;line-height:1.5}
+.assumption{font-size:11.5px;color:var(--note-txt);margin:8px 2px 0;line-height:1.5}
 
 /* ── 엠블럼 · 폼 · 다음 상대 ── */
 .emb{display:inline-block;flex:none;vertical-align:-3px}
@@ -245,6 +272,8 @@ html[data-theme="dark"] .badge.cold{border-color:rgba(73,184,255,.3)}
 .form i.f-D{background:var(--track);color:var(--muted)}
 .form i.f-L{background:var(--red);color:#fff}
 html[data-theme="dark"] .form i.f-L{color:#2a0510}
+.form-empty{display:inline-block;min-width:15px;text-align:center;font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.08em}
+.mini-form .form-empty{min-width:12px;font-size:10px}
 .nx{display:inline-flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}
 .nx b{font-weight:800}
 .nx em{font-style:normal;font-size:10px;color:var(--muted)}
@@ -299,10 +328,11 @@ html[data-theme="dark"] .tl-score .w{color:var(--accent)}
 .tl-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}
 .tl-meta{font-size:10.5px;color:var(--muted);min-width:0}
 .tl-acts{display:flex;align-items:center;gap:4px;margin-left:auto}
-.tl-acts .btn{font-size:11.5px;padding:5px 9px}
-.tl-acts .arrows{display:flex;gap:3px}
-.tl-acts .arrows .btn{padding:4px 7px;font-size:11px;min-width:26px}
-.tl-thumb{width:34px;height:34px;border-radius:8px;object-fit:cover;border:1px solid var(--line);cursor:zoom-in}
+/* 경기 카드의 ▲▼·입력 버튼도 실제 터치 영역 44px 이상 (아이콘 글자는 작게 유지) */
+.tl-acts .btn{font-size:11.5px;padding:5px 10px;min-height:44px}
+.tl-acts .arrows{display:flex;gap:2px}
+.tl-acts .arrows .btn{padding:0;font-size:12px;min-width:44px}
+.tl-thumb{width:38px;height:38px;border-radius:8px;object-fit:cover;border:1px solid var(--line);cursor:zoom-in}
 
 /* 완료 경기 — 결과가 가운데에서 선명하게 */
 .tl-card.done{border-color:rgba(5,150,105,.22)}
@@ -355,6 +385,18 @@ html[data-theme="dark"] .tl-card.next{border-color:rgba(73,184,255,.32)}
   padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);
   box-shadow:var(--card-shadow);margin-bottom:6px;
 }
+/* 뽑기 전 미리보기 — 이 기능이 뭘 하는지 한눈에 */
+.ev-preview{
+  margin:2px 0 12px;padding:11px 12px;border-radius:13px;
+  border:1px dashed var(--line);background:var(--input-bg);
+}
+.ev-preview[hidden]{display:none}
+.evp-k{font-size:10.5px;font-weight:900;color:var(--accent-d);letter-spacing:.02em}
+html[data-theme="dark"] .evp-k{color:var(--accent)}
+.evp-note{font-size:13.5px;font-weight:900;color:var(--txt);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evp-bet{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:12px;font-weight:800;color:var(--gold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evp-bet span{flex:none;font-size:10px;font-weight:900;border:1px solid rgba(180,83,9,.3);background:var(--gold-soft);border-radius:999px;padding:2px 7px}
+html[data-theme="dark"] .evp-bet span{border-color:rgba(255,210,59,.3)}
 .event-panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .event-panel h4{font-size:13px}
 .ev-start{width:100%;margin-top:12px;padding:12px}
@@ -418,12 +460,30 @@ html[data-theme="dark"] .count-picker button.on{border-color:rgba(198,255,61,.5)
 .hrow .stat b{display:block;font-size:18px;color:var(--gold);line-height:1.1}
 .empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:14px;line-height:1.6}
 
-/* ── history ── */
+/* ── 기록 ── */
 .history-list{display:flex;flex-direction:column;gap:10px}
-.hcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--card-shadow)}
-.hcard .hc-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.hcard .hc-top h3{font-size:14px}
-.hcard .hc-top span{font-size:11px;color:var(--muted)}
+.hcard{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--card-shadow)}
+.hcard .hc-top{display:flex;align-items:flex-start;gap:6px}
+.hcard .hc-top h3{flex:1;min-width:0;font-size:14px}
+.hc-date{flex:none;font-size:11px;color:var(--muted);padding-top:2px}
+/* 삭제는 상시 버튼이 아니라 ⋯ 메뉴 안으로 숨긴다 */
+.hc-dots{
+  flex:none;width:44px;height:44px;margin:-12px -10px -8px 0;padding:0;
+  border:none;background:transparent;color:var(--muted);font-size:19px;line-height:1;letter-spacing:1px;
+  border-radius:12px;
+}
+.hc-dots:hover,.hc-dots[aria-expanded="true"]{background:var(--card2);color:var(--txt)}
+.hc-menu{
+  position:absolute;right:12px;top:40px;z-index:6;min-width:166px;padding:5px;
+  border:1px solid var(--line);border-radius:12px;background:var(--card);
+  box-shadow:0 12px 28px -16px rgba(15,23,42,.5);
+}
+.hc-menu[hidden]{display:none}
+.hc-del{
+  display:block;width:100%;text-align:left;border:none;background:transparent;
+  color:var(--red);font-size:12.5px;font-weight:800;padding:9px 10px;border-radius:9px;min-height:44px;
+}
+.hc-del:hover{background:var(--red-soft)}
 .hcard .champ-line{font-size:13px;color:var(--gold);font-weight:800;margin:6px 0}
 .hcard table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
 .hcard td,.hcard th{padding:4px 3px;border-bottom:1px solid var(--line-soft);text-align:center}
@@ -435,29 +495,33 @@ html[data-theme="dark"] .count-picker button.on{border-color:rgba(198,255,61,.5)
 /* ── tabbar ── */
 .tabbar{
   position:fixed;bottom:0;left:0;right:0;z-index:45;
-  display:flex;justify-content:center;gap:2px;
   padding:6px 8px calc(6px + var(--safe-b));
   background:var(--tabbar-bg);backdrop-filter:blur(12px);
   border-top:1px solid var(--line);
 }
+/* PC에서도 탭 묶음이 본문 카드 폭(760px)과 같이 가운데 정렬되게 */
+.tabbar-inner{display:flex;justify-content:center;gap:2px;max-width:760px;margin:0 auto}
 .tabbar .tab{
   position:relative;
   flex:1 1 0;min-width:0;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:2px;
   background:none;border:none;color:var(--muted);font-size:11px;font-weight:700;padding:6px 3px;border-radius:10px;
   white-space:nowrap;
 }
-.tabbar .tab .tab-ic{position:relative;font-size:18px;line-height:1.1;filter:grayscale(.5);opacity:.75}
-/* 탭 이름은 언제나 한 줄 — '이벤트 매치'가 두 줄로 깨지거나 옆 탭과 겹치지 않게 */
+/* 아이콘 칸 높이를 고정해 LIVE 배지가 붙어도 4개 탭 라벨 y좌표가 같게 */
+.tabbar .tab .tab-ic{position:relative;display:block;width:26px;height:22px;margin:0 auto;font-size:18px;line-height:22px}
+.tabbar .tab .tab-glyph{display:block;line-height:22px;filter:grayscale(.5);opacity:.75}
 .tabbar .tab .tab-lb{display:block;white-space:nowrap;line-height:1.15;letter-spacing:-.01em}
 .tabbar .tab.active{color:var(--accent-d)}
-.tabbar .tab.active .tab-ic{filter:none;opacity:1}
+.tabbar .tab.active .tab-glyph{filter:none;opacity:1}
 html[data-theme="dark"] .tabbar .tab.active{color:var(--accent)}
+/* LIVE 배지는 문서 흐름에서 띄워 라벨을 밀지 않는다 */
 .tab-live{
-  position:absolute;top:-5px;right:-19px;
+  position:absolute;top:-4px;right:-14px;z-index:2;
   font-style:normal;font-size:7.5px;font-weight:900;letter-spacing:.03em;line-height:1;
   background:var(--red);color:#fff;border-radius:999px;padding:2px 3px;
   animation:liveBlink 1s steps(1,end) infinite;
   box-shadow:0 0 0 2px var(--tabbar-bg);
+  pointer-events:none;
 }
 .tab-live[hidden]{display:none}
 
@@ -494,14 +558,36 @@ html[data-theme="dark"] .tabbar .tab.active{color:var(--accent)}
 .set-sec{border-bottom:1px solid var(--line-soft);padding-bottom:14px;margin-bottom:14px}
 .set-sec:last-of-type{border-bottom:none}
 .set-sec h4{font-size:13px;margin-bottom:6px}
+.set-sec.set-first{padding-top:0;margin-top:0}
+/* 고급: 서버·API 설정 — 기본 접힘 */
+.adv{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--input-bg);padding:0 12px}
+.adv>summary{
+  list-style:none;cursor:pointer;padding:13px 0;font-size:12.5px;font-weight:900;color:var(--muted);
+  display:flex;align-items:center;gap:8px;min-height:44px;
+}
+.adv>summary::-webkit-details-marker{display:none}
+.adv>summary::after{content:"▾";margin-left:auto;font-size:11px;transition:transform .15s ease}
+.adv[open]>summary::after{transform:rotate(180deg)}
+.adv .set-sec{padding-bottom:12px;margin-bottom:12px}
+.adv .set-sec:last-of-type{border-bottom:none;margin-bottom:0}
 
 /* 설정 → 선수 · 팀 관리 */
 .player-admin{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-.pa-row{display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--input-bg)}
-.pa-emb{display:flex;align-items:center;justify-content:center}
+.pa-row{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--input-bg)}
+.pa-emb{display:flex;align-items:center;justify-content:center;padding-top:2px}
 .pa-main{min-width:0;display:grid;gap:5px}
-.pa-head{display:flex;align-items:center;gap:8px;min-width:0}
+.pa-head{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
 .pa-head b{font-size:14px;font-weight:900}
+.pa-team-nm{font-size:11.5px;font-weight:800;color:var(--muted)}
+.pa-pick{margin-top:1px}
+.pa-pick>summary{font-size:11px;font-weight:800;color:var(--muted);cursor:pointer;padding:5px 0;min-height:32px}
+.pa-teams{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+.pa-team-chip{
+  width:44px;height:44px;padding:0;border-radius:12px;border:1px solid var(--line);
+  background:var(--card2);display:inline-flex;align-items:center;justify-content:center;
+}
+.pa-team-chip.on{border-color:rgba(5,150,105,.55);background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent-soft)}
+html[data-theme="dark"] .pa-team-chip.on{border-color:rgba(198,255,61,.5)}
 .pa-swap{
   margin-left:auto;font-size:10.5px;font-weight:900;padding:3px 7px;border-radius:999px;
   border:1px solid rgba(5,150,105,.45);background:var(--accent-soft);color:var(--accent-d);white-space:nowrap;
@@ -587,8 +673,8 @@ html[data-theme="dark"] .pa-swap{border-color:rgba(198,255,61,.45);color:var(--a
 @media (max-width:430px){
   .hdr-top{gap:6px}
   .hdr-actions{gap:4px}
-  .hdr-actions .btn.sm{padding:6px 7px;font-size:11.5px}
-  .hdr-actions .btn.icon{min-width:28px;padding:6px 6px}
+  .hdr-actions .btn{padding:0 9px;font-size:12px}
+  .hdr-actions .btn.icon{padding:0;font-size:17px}
   .hdr-actions .lbl{display:none}
   .mode-chip{font-size:10px;padding:3px 7px}
   .hdr-sub{font-size:11.5px;gap:6px}
@@ -610,7 +696,7 @@ html[data-theme="dark"] .pa-swap{border-color:rgba(198,255,61,.45);color:var(--a
   .standings-table th.badge-th,.standings-table td.badge-cell,
   .standings-table th.form-th,.standings-table td.fcell,
   .standings-table th.nx-th,.standings-table td.nxcell{display:table-cell}
-  .standings-table th{font-size:10.5px;padding:9px 8px;overflow:visible}
+  .standings-table th{font-size:11px;padding:9px 8px;overflow:visible}
   .standings-table td{padding:9px 8px;font-size:14.5px;overflow:visible}
   .standings-table td.rk{font-size:15px;padding-left:12px;padding-right:4px}
   .standings-table td.pname{font-size:15.5px;padding-left:6px;padding-right:6px}
@@ -631,20 +717,19 @@ html[data-theme="dark"] .pa-swap{border-color:rgba(198,255,61,.45);color:var(--a
   main{padding:16px 18px 0}
   .hdr{padding:12px 18px 14px}
   .event-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .tab-live{right:-26px}
 }
 @media (max-width:400px){
   /* 320~390px: '이벤트 매치' 탭 이름을 한 줄로 유지 — 폰트·간격만 살짝 조인다 */
-  .tabbar{gap:0;padding-left:4px;padding-right:4px}
+  .tabbar{padding-left:4px;padding-right:4px}
+  .tabbar-inner{gap:0}
   .tabbar .tab{font-size:10.5px;padding:6px 2px}
   .tabbar .tab .tab-ic{font-size:17px}
   .tabbar .tab .tab-lb{letter-spacing:-.02em}
-  .tab-live{right:-17px;font-size:7px;padding:2px 3px}
+  .tab-live{font-size:7px;padding:2px 3px}
 }
 @media (max-width:350px){
   .tabbar .tab{font-size:10px}
   .tabbar .tab .tab-ic{font-size:16px}
-  .tab-live{right:-15px}
 }
 
 @media (max-width:380px){

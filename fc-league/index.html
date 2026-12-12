@@ -7,7 +7,7 @@
 <meta name="description" content="EA Sports FC 온라인 미니리그 실시간 순위·경기 타임라인 라운지">
 <title>⚽ FC 미니리그 라운지</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=1.3.1">
+<link rel="stylesheet" href="style.css?v=1.3.2">
 <script>
 /* 저장된 테마를 첫 페인트 전에 적용해 깜빡임을 막는다 (기본: 라이트) */
 try{document.documentElement.setAttribute('data-theme',localStorage.getItem('fcleague.theme.v1')==='dark'?'dark':'light');}catch(e){}
@@ -36,13 +36,20 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       <span class="progress-text" id="progressText">0 / 0경기 완료</span>
       <span class="hdr-sub-right">
         <span class="defending" id="defendingChip">디펜딩 챔피언 —</span>
-        <span class="ver-chip" id="verChip" title="앱 버전">v1.3.1</span>
+        <span class="ver-chip" id="verChip" title="앱 버전">v1.3.2</span>
       </span>
     </div>
     <div class="progressbar"><i id="progressBar" style="width:0%"></i></div>
   </header>
 
   <main id="main">
+
+    <!-- 첫 스냅샷 도착 전(로컬 캐시도 없을 때)에만 보이는 로딩 카드 -->
+    <div class="loading-card" id="bootLoading" role="status" aria-live="polite" hidden>
+      <span class="lc-spin" aria-hidden="true"></span>
+      <b>실시간 리그 불러오는 중…</b>
+      <span class="lc-sub">Firebase에서 최신 순위와 경기 기록을 가져오고 있습니다.</span>
+    </div>
 
     <!-- 리그: 실시간 순위 → 1~N경기 타임라인 → 이벤트 매치 -->
     <section class="tab-panel active" id="tab-live">
@@ -101,6 +108,12 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       <p class="muted small ev-intro">리그가 끝난 뒤 아쉬움을 달랠 때, 인원과 판수를 고르면 상대를 랜덤으로 짜고 매치마다 멘트를 붙입니다. 결과는 친구 화면에도 함께 뜹니다.</p>
 
       <div class="event-panel" id="eventPanel">
+        <div class="ev-preview" id="evPreview">
+          <div class="evp-k">🎁 뽑으면 이런 멘트가 붙어요</div>
+          <div class="evp-note">“오늘 밤 마지막 설욕전!”</div>
+          <div class="evp-bet"><span>🎁 오늘의 내기</span>진 사람이 다음 판 음료 쏘기 🥤</div>
+        </div>
+
         <div class="event-panel-head">
           <h4>참가자 <span class="muted small" id="eventCount">0명</span></h4>
           <span class="hint">현재 리그 멤버 · 눌러서 바꾸기</span>
@@ -165,10 +178,12 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   </main>
 
   <nav class="tabbar" id="tabbar">
-    <button class="tab active" data-tab="live" type="button"><span class="tab-ic">📺<em class="tab-live" id="tabLiveBadge" hidden>LIVE</em></span><span class="tab-lb">리그</span></button>
-    <button class="tab" data-tab="event" type="button"><span class="tab-ic">🎲<em class="tab-live" id="tabLiveBadgeEvent" hidden>LIVE</em></span><span class="tab-lb">이벤트 매치</span></button>
-    <button class="tab" data-tab="hall" type="button"><span class="tab-ic">🏆</span><span class="tab-lb">전당</span></button>
-    <button class="tab" data-tab="history" type="button"><span class="tab-ic">📁</span><span class="tab-lb">기록</span></button>
+    <div class="tabbar-inner" id="tabbarInner">
+      <button class="tab active" data-tab="live" type="button"><span class="tab-ic"><span class="tab-glyph">📺</span><em class="tab-live" id="tabLiveBadge" hidden>LIVE</em></span><span class="tab-lb">리그</span></button>
+      <button class="tab" data-tab="event" type="button"><span class="tab-ic"><span class="tab-glyph">🎲</span><em class="tab-live" id="tabLiveBadgeEvent" hidden>LIVE</em></span><span class="tab-lb">이벤트 매치</span></button>
+      <button class="tab" data-tab="hall" type="button"><span class="tab-ic"><span class="tab-glyph">🏆</span></span><span class="tab-lb">전당</span></button>
+      <button class="tab" data-tab="history" type="button"><span class="tab-ic"><span class="tab-glyph">📁</span></span><span class="tab-lb">기록</span></button>
+    </div>
   </nav>
 </div>
 
@@ -211,50 +226,10 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
     <div class="modal-head"><h3>⚙️ 설정</h3><button class="btn ghost icon close" data-close type="button">✕</button></div>
     <div class="modal-body">
 
-      <section class="set-sec">
-        <h4>📡 Firebase Realtime Database (실시간 동기화)</h4>
-        <p class="muted small">이 라운지는 <b>전용 Firebase(fc-league-sync)</b>에 기본으로 연결됩니다. 링크를 여는 것만으로 <b>📡 실시간 동기화</b>가 켜집니다.</p>
-        <p class="muted small" id="fbDefaultNote"></p>
-        <label class="field"><span>apiKey</span><input class="input" id="fbApiKey" placeholder="AIza..."></label>
-        <label class="field"><span>databaseURL</span><input class="input" id="fbDatabaseURL" placeholder="https://xxx-default-rtdb.firebaseio.com"></label>
-        <label class="field"><span>projectId</span><input class="input" id="fbProjectId" placeholder="my-league"></label>
-        <details class="guide">
-          <summary>Firebase 만드는 방법 (3분)</summary>
-          <ol>
-            <li><a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> → 프로젝트 추가</li>
-            <li>빌드 → <b>Realtime Database</b> → 데이터베이스 만들기 → <b>테스트 모드</b>로 시작</li>
-            <li>규칙(Rules)을 아래처럼 저장
-              <pre id="rulesSnippet">{ "rules": { "fc-league": { ".read": true, ".write": true } } }</pre>
-              <button class="btn ghost sm" id="btnCopyRules" type="button">규칙 복사</button>
-            </li>
-            <li>프로젝트 설정 ⚙️ → 내 앱 → 웹 앱 추가 → 표시되는 <b>firebaseConfig</b>의 apiKey·databaseURL·projectId를 위에 붙여넣기</li>
-            <li>[연결 테스트] 후 저장 → 상단 배지가 <b>📡 실시간 동기화</b>로 바뀝니다.</li>
-          </ol>
-          <p class="muted small">테스트 모드 규칙은 누구나 쓸 수 있습니다. 링크를 아는 사람만 들어오는 소규모 모임용으로 쓰고, 필요하면 Firebase 콘솔에서 규칙을 조이세요.</p>
-        </details>
-        <div class="row gap">
-          <button class="btn" id="btnFbTest" type="button">연결 테스트</button>
-          <button class="btn primary" id="btnFbSave" type="button">저장</button>
-          <button class="btn ghost" id="btnFbDefault" type="button">기본 설정</button>
-          <button class="btn ghost" id="btnFbClear" type="button">연결 해제</button>
-        </div>
-        <label class="field"><span>관전자 공유 링크</span><input class="input" id="shareUrl" readonly></label>
-        <button class="btn ghost sm" id="btnCopyShare" type="button">공유 링크 복사</button>
-      </section>
-
-      <section class="set-sec">
-        <h4>✨ Gemini Vision (스크린샷 자동 인식)</h4>
-        <p class="muted small">키는 이 브라우저에만 저장되며 코드에 들어가지 않습니다.</p>
-        <label class="field"><span>Gemini API 키</span><input class="input" id="geminiKey" type="password" placeholder="AIza..."></label>
-        <label class="field"><span>모델</span>
-          <select class="input" id="geminiModel">
-            <option value="gemini-2.0-flash">gemini-2.0-flash (권장)</option>
-            <option value="gemini-1.5-flash">gemini-1.5-flash</option>
-            <option value="gemini-1.5-pro">gemini-1.5-pro</option>
-          </select>
-        </label>
-        <button class="btn primary sm" id="btnSaveGemini" type="button">키 저장</button>
-        <p class="hint">키 발급: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></p>
+      <section class="set-sec set-first">
+        <h4>👕 선수 · 팀 관리</h4>
+        <p class="muted small">피파 아이디와 팀 엠블럼을 바꾸면 순위표·경기 카드에 바로 반영되고, 친구 화면에도 함께 저장됩니다.</p>
+        <div id="playerAdmin" class="player-admin"></div>
       </section>
 
       <section class="set-sec">
@@ -265,24 +240,69 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       </section>
 
       <section class="set-sec">
-        <h4>👕 선수 · 팀 관리</h4>
-        <p class="muted small">피파 아이디와 팀 엠블럼을 바꾸면 순위표·경기 카드에 바로 반영되고, 친구 화면에도 함께 저장됩니다.</p>
-        <div id="playerAdmin" class="player-admin"></div>
-      </section>
-
-      <section class="set-sec">
         <h4>🧾 최근 수정 이력</h4>
         <ul class="log-list" id="globalLog"></ul>
       </section>
 
       <section class="set-sec">
-        <h4>🗄️ 데이터</h4>        <div class="row gap wrap">
+        <h4>🗄️ 데이터</h4>
+        <div class="row gap wrap">
           <button class="btn ghost sm" id="btnExport" type="button">JSON 내보내기</button>
           <button class="btn ghost sm" id="btnImport" type="button">JSON 가져오기</button>
           <button class="btn danger sm" id="btnResetAll" type="button">전체 초기화</button>
         </div>
         <input type="file" id="importFile" accept="application/json" hidden>
       </section>
+
+      <details class="adv" id="advServer">
+        <summary>고급: 서버 연결 설정</summary>
+
+        <section class="set-sec">
+          <h4>📡 Firebase Realtime Database (실시간 동기화)</h4>
+          <p class="muted small">이 라운지는 <b>전용 Firebase(fc-league-sync)</b>에 기본으로 연결됩니다. 링크를 여는 것만으로 <b>📡 실시간 동기화</b>가 켜집니다.</p>
+          <p class="muted small" id="fbDefaultNote"></p>
+          <label class="field"><span>apiKey</span><input class="input" id="fbApiKey" placeholder="AIza..."></label>
+          <label class="field"><span>databaseURL</span><input class="input" id="fbDatabaseURL" placeholder="https://xxx-default-rtdb.firebaseio.com"></label>
+          <label class="field"><span>projectId</span><input class="input" id="fbProjectId" placeholder="my-league"></label>
+          <details class="guide">
+            <summary>Firebase 만드는 방법 (3분)</summary>
+            <ol>
+              <li><a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> → 프로젝트 추가</li>
+              <li>빌드 → <b>Realtime Database</b> → 데이터베이스 만들기 → <b>테스트 모드</b>로 시작</li>
+              <li>규칙(Rules)을 아래처럼 저장
+                <pre id="rulesSnippet">{ "rules": { "fc-league": { ".read": true, ".write": true } } }</pre>
+                <button class="btn ghost sm" id="btnCopyRules" type="button">규칙 복사</button>
+              </li>
+              <li>프로젝트 설정 ⚙️ → 내 앱 → 웹 앱 추가 → 표시되는 <b>firebaseConfig</b>의 apiKey·databaseURL·projectId를 위에 붙여넣기</li>
+              <li>[연결 테스트] 후 저장 → 상단 배지가 <b>📡 실시간 동기화</b>로 바뀝니다.</li>
+            </ol>
+            <p class="muted small">테스트 모드 규칙은 누구나 쓸 수 있습니다. 링크를 아는 사람만 들어오는 소규모 모임용으로 쓰고, 필요하면 Firebase 콘솔에서 규칙을 조이세요.</p>
+          </details>
+          <div class="row gap wrap">
+            <button class="btn" id="btnFbTest" type="button">연결 테스트</button>
+            <button class="btn primary" id="btnFbSave" type="button">저장</button>
+            <button class="btn ghost" id="btnFbDefault" type="button">기본 설정</button>
+            <button class="btn ghost" id="btnFbClear" type="button">연결 해제</button>
+          </div>
+          <label class="field"><span>관전자 공유 링크</span><input class="input" id="shareUrl" readonly></label>
+          <button class="btn ghost sm" id="btnCopyShare" type="button">공유 링크 복사</button>
+        </section>
+
+        <section class="set-sec">
+          <h4>✨ Gemini Vision (스크린샷 자동 인식)</h4>
+          <p class="muted small">키는 이 브라우저에만 저장되며 코드에 들어가지 않습니다.</p>
+          <label class="field"><span>Gemini API 키</span><input class="input" id="geminiKey" type="password" placeholder="AIza..."></label>
+          <label class="field"><span>모델</span>
+            <select class="input" id="geminiModel">
+              <option value="gemini-2.0-flash">gemini-2.0-flash (권장)</option>
+              <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+              <option value="gemini-1.5-pro">gemini-1.5-pro</option>
+            </select>
+          </label>
+          <button class="btn primary sm" id="btnSaveGemini" type="button">키 저장</button>
+          <p class="hint">키 발급: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></p>
+        </section>
+      </details>
 
       <p class="muted small" id="settingsFoot"></p>
     </div>
@@ -427,6 +447,6 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   </div>
 </div>
 
-<script src="app.js?v=1.3.1"></script>
+<script src="app.js?v=1.3.2"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.3.1'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.3.2'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -172,6 +172,7 @@
   var cache = { key: '', rows: null };
   var booted = false;
   var hadLocalState = false; // 이 브라우저에 저장된 리그가 이미 있었는지
+  var awaitingSync = false;  // 첫 스냅샷 전 — 로컬 캐시도 없을 때 로딩 카드만 보여 준다
   var dirty = false;         // 이 브라우저에서 아직 원격에 못 보낸 변경이 있는지
 
   function localCfg() {
@@ -380,6 +381,7 @@
           var firstSnap = true;
           var connTimer = setTimeout(function () {
             if (fbStatus === 'connecting') { fbStatus = 'err'; renderHeader(); }
+            endBootSync();
           }, 9000);
 
           fbConnRef = rtdb.ref('.info/connected');
@@ -401,6 +403,7 @@
                 clearTimeout(connTimer);
                 var isPh = !!(state.league && state.league.placeholder);
                 if (!isPh && (dirty || hadLocalState)) pushRemote();
+                endBootSync();
               }
               return;
             }
@@ -408,12 +411,15 @@
             if (firstSnap) {
               firstSnap = false;
               clearTimeout(connTimer);
+              // 로딩 카드를 먼저 걷어 두면 아래 applyIncoming의 렌더가 바로 본 화면으로 그려진다.
+              awaitingSync = false;
               // 이 브라우저에서 아직 못 보낸 수정이 있고 그게 더 최신일 때만 올리고,
               // 그 외에는 원격 데이터를 받아들인다(새 기기가 기본 리그로 덮어쓰는 사고 방지).
               // 참가자를 고르기 전의 임시 판은 절대 서버 데이터를 덮어쓰지 않는다.
               var ph = !!(state.league && state.league.placeholder);
               if (!ph && dirty && (state.updatedAt || 0) > incoming) pushRemote();
               else applyIncoming(val, { detect: false });
+              renderAll();
               return;
             }
             // 다른 참가자가 입력한 변경 → 화면 반영 + 결과 팝업
@@ -422,6 +428,7 @@
             clearTimeout(connTimer);
             fbStatus = 'err';
             renderHeader();
+            endBootSync();
           });
           return true;
         });
@@ -429,6 +436,7 @@
       .catch(function () {
         fbStatus = 'err';
         renderHeader();
+        endBootSync();
         return false;
       });
   }
@@ -440,6 +448,13 @@
       fbStatus = 'err';
       renderHeader();
     });
+  }
+
+  // 첫 스냅샷(로딩 카드) 해제 — 데이터를 적용한 뒤 본 화면을 그린다.
+  function endBootSync() {
+    if (!awaitingSync) return;
+    awaitingSync = false;
+    renderAll();
   }
 
   // ─────────────────────────── 원격/다른 탭 변경 반영
@@ -787,7 +802,7 @@
   // ─────────────────────────── 렌더: 헤더
   function renderHeader() {
     var L = state.league;
-    document.title = '⚽ ' + L.name + ' · FC 미니리그 라운드';
+    document.title = awaitingSync ? '⚽ FC 미니리그 라운지' : ('⚽ ' + L.name + ' · FC 미니리그 라운드');
     $('#leagueTitle').textContent = L.name;
     $('#roundChip').textContent = L.round + '차 리그' + (L.rounds === 2 ? ' · 2라운드' : '');
     var done = L.matches.filter(function (m) { return m.status === 'done'; }).length;
@@ -859,10 +874,10 @@
       '<text x="12" y="15.4" text-anchor="middle" font-size="9.6" font-weight="900" fill="#fff" font-family="Pretendard,system-ui,-apple-system,sans-serif">' + esc(e.mark) + '</text>' +
       '</svg>';
   }
-  // 최근 5경기 폼 (오래된 → 최신)
+  // 최근 5경기 폼 (오래된 → 최신) · 0경기면 휑하게 비지 않게 깔끔한 — 표시
   function formHTML(results) {
     var last = (results || []).slice(-5);
-    if (!last.length) return '';
+    if (!last.length) return '<span class="form-empty">—</span>';
     return '<span class="form">' + last.map(function (v) {
       return '<i class="f-' + v + '">' + (v === 'W' ? '승' : v === 'D' ? '무' : '패') + '</i>';
     }).join('') + '</span>';
@@ -1082,12 +1097,17 @@
       $('#standingsBody').innerHTML = '<tr><td colspan="13" style="padding:18px;color:var(--muted)">참가자가 없습니다</td></tr>';
       return;
     }
-    var nonePlayed = !done && rows.every(function (r) { return r.played === 0; });
+    var rankCount = {};
+    rows.forEach(function (r) { rankCount[r.rank] = (rankCount[r.rank] || 0) + 1; });
     var html = '';
     rows.forEach(function (r) {
       var b = badgeFor(r, done), st = r.streak;
       var gdCls = r.gd > 0 ? 'gdpos' : (r.gd < 0 ? 'gdneg' : '');
-      var rankTxt = nonePlayed ? '–' : r.rank;
+      // 동률은 '–' 대신 공동 순위 숫자로 (같은 순위 참가자가 2명 이상이면 점선 밑줄 + 툴팁)
+      var joint = (rankCount[r.rank] || 0) > 1;
+      var rankTxt = joint
+        ? '<span class="rk-tie" title="공동 ' + r.rank + '위" aria-label="공동 ' + r.rank + '위">' + r.rank + '</span>'
+        : String(r.rank);
       var nx = nextOpponent(r);
       var form = formHTML(r.results);
       var badges = (b ? '<span class="badge ' + b.cls + '">' + b.text + '</span>' : '') +
@@ -1126,6 +1146,9 @@
     if (nowEl) nowEl.hidden = !has;
     var emptyEl = $('#eventEmpty');
     if (emptyEl) emptyEl.hidden = has;
+    // 뽑기 전에만 보이는 예시 미리보기 카드
+    var pv = $('#evPreview');
+    if (pv) pv.hidden = has;
     renderEventPicker();
     if (!has) {
       var list0 = $('#eventList');
@@ -1228,8 +1251,13 @@
       var table = computeTable(L);
       var champs = table.filter(function (r) { return r.rank === 1; }).map(function (r) { return r.name; });
       var complete = allDone(L);
-      return '<div class="hcard">' +
-        '<div class="hc-top"><h3>' + esc(L.name) + '</h3><span>' + esc(L.date || '') + (complete ? '' : ' · 중단') + '</span></div>' +
+      var hid = esc(lg.id || '');
+      return '<div class="hcard" data-hid="' + hid + '">' +
+        '<div class="hc-top"><h3>' + esc(L.name) + '</h3><span class="hc-date">' + esc(L.date || '') + (complete ? '' : ' · 중단') + '</span>' +
+          '<button class="hc-dots" data-act="hmenu" data-id="' + hid + '" type="button" aria-label="기록 메뉴" aria-expanded="false">⋯</button></div>' +
+        '<div class="hc-menu" hidden>' +
+          '<button class="hc-del" data-act="hdel" data-id="' + hid + '" type="button">🗑️ 이 기록 삭제</button>' +
+        '</div>' +
         '<div class="champ-line">' + (complete ? '🏆 ' + esc(champs.join(' · ')) : '⚠️ 중단된 리그 — 월 집계 제외') + '</div>' +
         '<table><thead><tr><th>#</th><th>참가자</th><th>승점</th><th>승</th><th>무</th><th>패</th><th>득실</th></tr></thead><tbody>' +
           table.map(function (r) {
@@ -1242,6 +1270,21 @@
           }).join('') +
         '</div></details></div>';
     }).join('');
+  }
+
+  // 기록 카드 ⋯ → 삭제는 두 단계(메뉴 열기 → 확인 창)를 거친다.
+  function deleteHistory(id) {
+    var lg = null;
+    (state.history || []).forEach(function (h) { if (h.id === id) lg = h; });
+    if (!lg) return;
+    var nm = String(lg.name || '리그');
+    confirmDialog('기록 삭제', '“' + nm + '” 기록을 지울까요?\n이 브라우저와 Firebase에서 바로 사라지고, 이달의 우승왕 집계에서도 빠집니다.', '삭제').then(function (ok) {
+      if (!ok) return;
+      state.history = state.history.filter(function (h) { return h.id !== id; });
+      addLog('과거 리그 기록 삭제 — ' + nm);
+      persist(); invalidate(); renderAll();
+      toast('기록을 삭제했습니다');
+    });
   }
   function migrateHistory(lg) {
     var L = JSON.parse(JSON.stringify(lg));
@@ -1263,6 +1306,10 @@
   }
 
   function renderAll() {
+    // 첫 스냅샷 전(로컬 캐시 없음)에는 본 화면 대신 로딩 카드만 — '아직 시작한 리그가 없습니다'가 잠깐 새지 않게.
+    var bootEl = $('#bootLoading');
+    if (bootEl) bootEl.hidden = !awaitingSync;
+    document.body.classList.toggle('is-booting', !!awaitingSync);
     renderHeader();
     var rows = rankedRows();
     renderStandings(rows);
@@ -2309,17 +2356,27 @@
         return '<option value="' + t.id + '"' + (t.id === sel ? ' selected' : '') + '>' + esc(t.name) + '</option>';
       }).join('');
     };
+    var teamChips = function (name, sel) {
+      return TEAMS.map(function (t) {
+        var on = t.id === sel;
+        return '<button class="pa-team-chip' + (on ? ' on' : '') + '" data-pa-team-pick="' + esc(name) + '" data-team="' + t.id + '" type="button"' +
+          ' title="' + esc(t.name) + '" aria-label="' + esc(name) + ' 팀 ' + esc(t.name) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          teamEmblemSVG(t.id, 26) + '</button>';
+      }).join('');
+    };
     el.innerHTML = playerAdminNames().map(function (n) {
       var p = playerProfile(n);
+      var teamNm = teamName(p.team);
       var swap = (p.altNick || p.altTeam)
         ? '<button class="pa-swap" data-pa-swap="' + esc(n) + '" type="button">⇄ 부캐</button>'
         : '';
       return '<div class="pa-row">' +
-        '<span class="pa-emb">' + emblemSVG(n, 30) + '</span>' +
+        '<span class="pa-emb" title="' + esc(teamNm) + '">' + emblemSVG(n, 40) + '</span>' +
         '<div class="pa-main">' +
-          '<div class="pa-head"><b>' + esc(n) + '</b>' + swap + '</div>' +
+          '<div class="pa-head"><b>' + esc(n) + '</b><span class="pa-team-nm">' + esc(teamNm) + '</span>' + swap + '</div>' +
           '<input class="input pa-nick" data-pa-nick="' + esc(n) + '" value="' + esc(p.nick || '') + '" placeholder="피파 아이디" maxlength="24">' +
-          '<select class="input pa-team" data-pa-team="' + esc(n) + '">' + teamOpts(p.team) + '</select>' +
+          '<select class="input pa-team" data-pa-team="' + esc(n) + '" aria-label="' + esc(n) + ' 팀 선택">' + teamOpts(p.team) + '</select>' +
+          '<details class="pa-pick"><summary>엠블럼으로 고르기</summary><div class="pa-teams" role="group" aria-label="' + esc(n) + ' 팀 엠블럼">' + teamChips(n, p.team) + '</div></details>' +
         '</div></div>';
     }).join('');
   }
@@ -2347,6 +2404,9 @@
   // ─────────────────────────── 설정
   function openSettings() {
     refreshSettingsInputs();
+    // 서버·API 설정은 기본 접힘 (일반 사용자가 건드릴 일 없는 영역)
+    var adv = $('#advServer');
+    if (adv) adv.open = false;
     openModal('modalSettings');
   }
   function refreshSettingsInputs() {
@@ -2455,10 +2515,11 @@
 
   // ─────────────────────────── 초기화
   function boot() {
-    // 구버전 캐시 HTML 방어: 1.3.1 이전 index.html이 캐시에 남아 있으면 새 탭 이름·이벤트 LIVE 배지가 없다.
+    // 구버전 캐시 HTML 방어: 1.3.2 이전 index.html이 캐시에 남아 있으면 새 로딩 카드·탭바 랩·미리보기 카드가 없다.
     // 이 경우 1회만 강제 새로고침해서 새 HTML/JS를 받아오게 한다(무한 새로고침 방지 플래그).
-    if (!$('#matchTimeline') || !$('#tabLiveBadge') || !$('#tabLiveBadgeEvent') || !$('#btnEventMatch') || !$('#rosterChips') || !$('#verChip')) {
-      var RK = 'fcleague.reload.v131';
+    if (!$('#matchTimeline') || !$('#tabLiveBadge') || !$('#tabLiveBadgeEvent') || !$('#btnEventMatch') || !$('#rosterChips') || !$('#verChip') ||
+        !$('#bootLoading') || !$('#tabbarInner') || !$('#evPreview') || !$('#advServer')) {
+      var RK = 'fcleague.reload.v132';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
@@ -2475,6 +2536,8 @@
       try { localStorage.setItem(LS_FB, JSON.stringify(hc)); } catch (e) {}
       setFbOff(false);
     }
+    // 이 브라우저에 저장된 리그가 없고 실시간 연결을 쓰면, 첫 스냅샷 전에는 로딩 카드만 보여 준다.
+    awaitingSync = !!getFbCfg() && !hadLocalState;
     saveLocal();
     applyTheme(currentTheme());
     bindEvents();
@@ -2526,12 +2589,30 @@
         else if (!e.target.closest('.modal-box')) closeModal(e.target.id);
         return;
       }
+      // 기록 카드 ⋯ 메뉴: 자기 자신이 아니면 바깥 클릭으로 닫는다
+      var dotsBtn = e.target.closest('[data-act="hmenu"]');
+      if (!dotsBtn && !e.target.closest('.hc-menu')) {
+        $$('.hc-menu').forEach(function (m) { m.hidden = true; });
+        $$('.hc-dots').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+      }
       var el = e.target.closest('[data-act]');
       if (!el) return;
       var act = el.getAttribute('data-act');
       var id = el.getAttribute('data-m');
       if (act === 'openScore') { openScore(id, 'league'); }
       else if (act === 'openEventScore') { openScore(el.getAttribute('data-e'), 'event'); }
+      else if (act === 'hmenu') {
+        var card = el.closest('.hcard');
+        var menu = card ? card.querySelector('.hc-menu') : null;
+        if (menu) {
+          var willOpen = menu.hidden;
+          $$('.hc-menu').forEach(function (m) { m.hidden = true; });
+          $$('.hc-dots').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+          menu.hidden = !willOpen;
+          el.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        }
+      }
+      else if (act === 'hdel') { deleteHistory(el.getAttribute('data-id')); }
       else if (act === 'up') moveMatch(id, -1);
       else if (act === 'down') moveMatch(id, 1);
       else if (act === 'zoom') {
@@ -2611,8 +2692,9 @@
       });
       paEl.addEventListener('click', function (e) {
         var b = e.target.closest('[data-pa-swap]');
-        if (!b) return;
-        swapProfile(b.getAttribute('data-pa-swap'));
+        if (b) { swapProfile(b.getAttribute('data-pa-swap')); return; }
+        var pick = e.target.closest('[data-pa-team-pick]');
+        if (pick) { saveProfile(pick.getAttribute('data-pa-team-pick'), { team: pick.getAttribute('data-team') }); }
       });
     }
 
@@ -2786,6 +2868,8 @@
     get popupOpen() { var el = $('#resultPop'); return !!(el && el.classList.contains('show')); },
     get dirty() { return dirty; },
     get fbStatus() { return fbStatus; },
+    get loading() { return awaitingSync; },
+    get initialSyncDone() { return !awaitingSync; },
     get tab() { return currentTab; },
     get event() { return state && state.event; },
     get rounds() { return state && state.league ? state.league.rounds : null; },
@@ -2793,6 +2877,7 @@
     buildResultText: buildResultText,
     rankedRows: rankedRows,
     switchTab: switchTab,
+    deleteHistory: deleteHistory,
     theme: currentTheme,
     get fbCfg() { return getFbCfg(); },
     get usingDefaultFb() { return !storedFbCfg() && !fbOff(); },
