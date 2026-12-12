@@ -321,9 +321,9 @@
         var hasLate = !!(late[a] || late[b]);
         var bothLate = !!(late[a] && late[b]);
         var cost = 0;
-        if (hasLate) cost += Math.max(0, 0.55 - frac) * 16;
-        else cost += Math.max(0, frac - 0.5) * 3;
-        if (bothLate) cost += Math.max(0, 0.8 - frac) * 8;
+        if (hasLate) cost += Math.max(0, 0.55 - frac) * 42;
+        else cost += Math.max(0, frac - 0.5) * 8;
+        if (bothLate) cost += Math.max(0, 0.8 - frac) * 14;
         // 3연전 회피
         var m1 = seq[pos - 1] || null, m2 = seq[pos - 2] || null;
         var two = 0, back = 0;
@@ -648,8 +648,9 @@
     $('#standingsBody').innerHTML = rows.map(function (r) {
       var b = badgeFor(r, done), st = r.streak;
       var gdCls = r.gd > 0 ? 'gdpos' : (r.gd < 0 ? 'gdneg' : '');
-      return '<tr class="' + (r.rank === 1 ? 'top' : '') + '">' +
-        '<td class="rk">' + r.rank + '</td>' +
+      var rankTxt = (!done && r.played === 0) ? '–' : r.rank;
+      return '<tr class="' + (r.rank === 1 && r.played > 0 ? 'top' : '') + '">' +
+        '<td class="rk">' + rankTxt + '</td>' +
         '<td class="pname">' + esc(r.name) + '<small>' + esc((r.aliases || []).join(', ')) + '</small></td>' +
         '<td>' + r.played + '</td>' +
         '<td class="pts">' + r.pts + '</td>' +
@@ -665,8 +666,9 @@
 
     $('#standingsCards').innerHTML = rows.map(function (r) {
       var b = badgeFor(r, done), st = r.streak;
-      return '<div class="srow ' + (r.rank === 1 ? 'top' : '') + '">' +
-        '<div class="rk">' + r.rank + '</div>' +
+      var rankTxt = (!done && r.played === 0) ? '–' : r.rank;
+      return '<div class="srow ' + (r.rank === 1 && r.played > 0 ? 'top' : '') + '">' +
+        '<div class="rk">' + rankTxt + '</div>' +
         '<div class="who">' +
           '<div class="nm">' + esc(r.name) + (b ? '<span class="badge ' + b.cls + '">' + b.text + '</span>' : '') + '</div>' +
           '<div class="sub">' + r.played + '경기 ' + r.w + '승 ' + r.d + '무 ' + r.l + '패 · 득실 ' + signed(r.gd) +
@@ -811,6 +813,12 @@
     $('#settingsFoot').textContent = '현재 모드: ' + (fbStatus === 'live' ? '실시간 동기화' : (fbStatus === 'err' ? '동기화 오류(로컬 저장)' : '로컬 테스트 모드')) +
       ' · 보관된 리그 ' + state.history.length + '개 · 모든 데이터는 이 브라우저와 Firebase에만 저장됩니다.';
     if (isAdmin()) refreshSettingsInputs();
+    var gl = $('#globalLog');
+    if (gl) {
+      gl.innerHTML = (state.log || []).length
+        ? state.log.slice(0, 25).map(function (l) { return '<li>' + timeLabel(l.at) + ' · ' + esc(l.by || '방장') + ' — ' + esc(l.text) + '</li>'; }).join('')
+        : '<li>아직 수정 이력이 없습니다.</li>';
+    }
   }
 
   // ─────────────────────────── 점수·경기 조작
