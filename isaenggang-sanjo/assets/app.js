@@ -152,6 +152,12 @@
       }
     }
     try { await Player.load(); } catch (e) { console.warn(e); }
+    // 악보 그림이 늦게 도착하면 페이지 높이가 바뀌므로, 다 그려진 뒤 현재 마디로 다시 맞춘다
+    $$(".page img").forEach(function (im) {
+      if (im.complete) return;
+      im.addEventListener("load", function () { if (follow && Player.playing) scrollToBar(curBar, true); }, { once: true });
+    });
+    scrollToBar(curBar, true);
     hideHint();
   }
 
