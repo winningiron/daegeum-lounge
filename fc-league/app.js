@@ -131,6 +131,7 @@
   var scoreState = { matchId: null, a: null, b: null };
   var pendingCapture = null;
   var draftParticipants = null;
+  var rosterPromptAuto = false; // 참가자 선택 창을 첫 방문 때문에 자동으로 띄웠는지(서버 리그가 오면 닫아 준다)
   var hallMonth = kstMonth();
   var cache = { key: '', rows: null };
   var booted = false;
@@ -413,6 +414,15 @@
     cache = { key: '', rows: null };
     saveLocal();
     setDirty(false);
+    // 첫 방문이라 자동으로 떠 있던 참가자 선택 창은, 서버에서 실제 리그가 도착하면 닫아 준다
+    // (아무것도 고르지 않았을 때만 — 고르는 중이면 그대로 둔다).
+    if (rosterPromptAuto && next.league && !next.league.placeholder) {
+      var picking = (draftParticipants || []).some(function (p) { return p.checked; }) ||
+        String(($('#newParticipantName') || {}).value || '').trim() !== '';
+      var mEl = $('#modalNewLeague');
+      if (!picking && mEl && mEl.classList.contains('open')) closeModal('modalNewLeague');
+      rosterPromptAuto = false;
+    }
     renderAll();
     if (change) notifyResult(change, { ceremony: true });
     return change;
@@ -706,6 +716,7 @@
     else { chip.className = 'mode-chip'; chip.textContent = '💾 로컬 테스트 모드'; }
 
     document.body.classList.add('is-admin');
+    renderFoot();
   }
 
   // ─────────────────────────── 렌더: 중계
@@ -931,6 +942,13 @@
   }
 
   // ─────────────────────────── 렌더: 전체
+  function renderFoot() {
+    var foot = $('#settingsFoot');
+    if (!foot) return;
+    foot.textContent = '현재 모드: ' + (fbStatus === 'live' ? '실시간 동기화' : (fbStatus === 'err' ? '동기화 오류(로컬 저장)' : '로컬 테스트 모드')) +
+      ' · 보관된 리그 ' + ((state && state.history) || []).length + '개 · 모든 데이터는 이 브라우저와 Firebase에만 저장됩니다.';
+  }
+
   function renderAll() {
     renderHeader();
     var rows = rankedRows();
@@ -940,8 +958,7 @@
     renderHall();
     renderHistory();
     $('#shareUrl').value = shareUrlBuild();
-    $('#settingsFoot').textContent = '현재 모드: ' + (fbStatus === 'live' ? '실시간 동기화' : (fbStatus === 'err' ? '동기화 오류(로컬 저장)' : '로컬 테스트 모드')) +
-      ' · 보관된 리그 ' + state.history.length + '개 · 모든 데이터는 이 브라우저와 Firebase에만 저장됩니다.';
+    renderFoot();
     if (canEdit()) refreshSettingsInputs();
     var gl = $('#globalLog');
     if (gl) {
@@ -1329,6 +1346,7 @@
 
   function openNewLeague(opts) {
     opts = opts || {};
+    rosterPromptAuto = !!opts.fresh; // 첫 방문에서 자동으로 띄운 참가자 선택 창인지
     var L = state.league;
     var today = kstDate();
     $('#newDate').value = today;
