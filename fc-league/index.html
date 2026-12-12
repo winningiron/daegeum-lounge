@@ -7,7 +7,7 @@
 <meta name="description" content="EA Sports FC 온라인 미니리그 실시간 순위·일정 라운지">
 <title>⚽ FC 미니리그 라운지</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=1.0.6">
+<link rel="stylesheet" href="style.css?v=1.0.7">
 <script>
 /* 저장된 테마를 첫 페인트 전에 적용해 깜빡임을 막는다 (기본: 라이트) */
 try{document.documentElement.setAttribute('data-theme',localStorage.getItem('fcleague.theme.v1')==='dark'?'dark':'light');}catch(e){}
@@ -132,6 +132,26 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
 </div>
 
 <div class="toast" id="toast" role="status"></div>
+
+<!-- ── 경기 결과 · 다음 경기 안내 팝업 ───────────── -->
+<div class="result-pop" id="resultPop" role="status" aria-live="polite" aria-hidden="true">
+  <div class="rp-head">
+    <span class="rp-kicker" id="rpKicker">경기 종료</span>
+    <span class="rp-by" id="rpBy" hidden></span>
+    <button class="rp-close" id="rpClose" type="button" aria-label="닫기">✕</button>
+  </div>
+  <div class="rp-teams">
+    <div class="rp-team"><span class="rp-nm" id="rpNameA">—</span></div>
+    <div class="rp-nums"><b id="rpScoreA">0</b><i>:</i><b id="rpScoreB">0</b></div>
+    <div class="rp-team right"><span class="rp-nm" id="rpNameB">—</span></div>
+  </div>
+  <div class="rp-result" id="rpResult"></div>
+  <div class="rp-next" id="rpNext">
+    <div class="rp-next-lbl" id="rpNextLbl">⏭️ 다음 경기 진행하세요!</div>
+    <div class="rp-next-match" id="rpNextMatch"></div>
+  </div>
+  <div class="rp-bar"><i id="rpBar"></i></div>
+</div>
 
 <!-- ── 설정 ───────────────────────────── -->
 <div class="modal" id="modalSettings" aria-hidden="true">
@@ -332,6 +352,6 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   </div>
 </div>
 
-<script src="app.js?v=1.0.6"></script>
+<script src="app.js?v=1.0.7"></script>
 </body>
 </html>
