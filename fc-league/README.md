@@ -3,7 +3,8 @@
 EA Sports FC 온라인 미니리그를 친구들과 할 때, 모두의 스마트폰에서 **실시간으로 순위표와 다음 경기**를 볼 수 있는 정적 웹 앱입니다.
 GitHub Pages에 그대로 올려 쓰고, Firebase Realtime Database를 연결하면 새로고침 없이 모든 화면이 함께 갱신됩니다.
 
-- 라이브: **https://winningiron.github.io/fc-league/**
+- 라이브(현재): **https://winningiron.github.io/daegeum-lounge/fc-league/**
+- 전용 주소(저장소 `winningiron/fc-league` 생성 후): **https://winningiron.github.io/fc-league/**
 - 방장(관리자) 기본 PIN: **1234** (설정에서 변경)
 - Firebase를 연결하지 않아도 **로컬 테스트 모드**로 모든 기능이 동작합니다.
 
