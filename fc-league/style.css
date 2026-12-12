@@ -442,10 +442,13 @@ html[data-theme="dark"] .count-picker button.on{border-color:rgba(198,255,61,.5)
 }
 .tabbar .tab{
   position:relative;
-  flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:2px;
-  background:none;border:none;color:var(--muted);font-size:11px;font-weight:700;padding:6px 4px;border-radius:10px;
+  flex:1 1 0;min-width:0;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  background:none;border:none;color:var(--muted);font-size:11px;font-weight:700;padding:6px 3px;border-radius:10px;
+  white-space:nowrap;
 }
 .tabbar .tab .tab-ic{position:relative;font-size:18px;line-height:1.1;filter:grayscale(.5);opacity:.75}
+/* 탭 이름은 언제나 한 줄 — '이벤트 매치'가 두 줄로 깨지거나 옆 탭과 겹치지 않게 */
+.tabbar .tab .tab-lb{display:block;white-space:nowrap;line-height:1.15;letter-spacing:-.01em}
 .tabbar .tab.active{color:var(--accent-d)}
 .tabbar .tab.active .tab-ic{filter:none;opacity:1}
 html[data-theme="dark"] .tabbar .tab.active{color:var(--accent)}
@@ -630,6 +633,20 @@ html[data-theme="dark"] .pa-swap{border-color:rgba(198,255,61,.45);color:var(--a
   .event-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .tab-live{right:-26px}
 }
+@media (max-width:400px){
+  /* 320~390px: '이벤트 매치' 탭 이름을 한 줄로 유지 — 폰트·간격만 살짝 조인다 */
+  .tabbar{gap:0;padding-left:4px;padding-right:4px}
+  .tabbar .tab{font-size:10.5px;padding:6px 2px}
+  .tabbar .tab .tab-ic{font-size:17px}
+  .tabbar .tab .tab-lb{letter-spacing:-.02em}
+  .tab-live{right:-17px;font-size:7px;padding:2px 3px}
+}
+@media (max-width:350px){
+  .tabbar .tab{font-size:10px}
+  .tabbar .tab .tab-ic{font-size:16px}
+  .tab-live{right:-15px}
+}
+
 @media (max-width:380px){
   .league-title{font-size:18px}
   .tl-score{font-size:22px}

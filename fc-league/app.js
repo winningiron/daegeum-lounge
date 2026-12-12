@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.3.0'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.3.1'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -797,9 +797,14 @@
     var verEl = $('#verChip');
     if (verEl) { verEl.textContent = 'v' + APP_VERSION; verEl.title = '앱 버전 ' + APP_VERSION; }
 
-    // 하단 중계 탭 LIVE 깜빡이 — 실제 리그가 진행 중(대기 경기 있음)일 때만
+    // 하단 탭 LIVE 깜빡이 — 리그와 이벤트 매치를 각각 따로 판단한다.
+    //  · 리그 탭: 실제 리그가 진행 중(임시 판 아님 · 종료 전 · 대기 경기 1경기 이상)일 때만
+    //  · 이벤트 매치 탭: 이벤트가 열려 있고(미완료 판 1판 이상)일 때만
+    //  리그가 모두 끝나면 리그 탭 LIVE는 꺼지고, 이벤트만 남아 있으면 이벤트 매치 탭에만 LIVE가 뜬다.
     var tabLive = $('#tabLiveBadge');
-    if (tabLive) tabLive.hidden = !(!L.placeholder && L.matches.some(function (m) { return m.status !== 'done'; }));
+    if (tabLive) tabLive.hidden = !leagueInProgress(L);
+    var tabLiveEv = $('#tabLiveBadgeEvent');
+    if (tabLiveEv) tabLiveEv.hidden = !eventInProgress(state.event);
 
     var chip = $('#modeChip');
     if (fbStatus === 'live') { chip.className = 'mode-chip live'; chip.textContent = '📡 실시간 동기화'; }
@@ -809,6 +814,21 @@
 
     document.body.classList.add('is-admin');
     renderFoot();
+  }
+
+  // 리그 진행 중 = 임시 판이 아니고, 아직 마감 전이며, 대기 경기가 한 경기 이상 남아 있다.
+  function leagueInProgress(L) {
+    if (!L || L.placeholder || L.closed) return false;
+    var ms = L.matches || [];
+    if (!ms.length) return false;
+    return ms.some(function (m) { return m.status !== 'done'; });
+  }
+  // 이벤트 매치 진행 중 = 이벤트가 열려 있고, 미완료 판이 한 판 이상 남아 있다.
+  function eventInProgress(ev) {
+    if (!ev) return false;
+    var es = ev.entries || [];
+    if (!es.length) return false;
+    return es.some(function (e) { return e.status !== 'done'; });
   }
 
   // ─────────────────────────── 엠블럼 · 폼 · 다음 상대
@@ -959,7 +979,7 @@
       '</svg>';
   }
 
-  // ─────────────────────────── 렌더: 중계 (실시간 순위 → 1~N경기 타임라인)
+  // ─────────────────────────── 렌더: 리그 (실시간 순위 → 1~N경기 타임라인)
   function tlTags(m) {
     var L = state.league;
     var tags = [];
@@ -1968,7 +1988,7 @@
     eventSelSyncedId = state.event ? state.event.id : null;
   }
 
-  // 중계·종료 배너의 🎲 이벤트 버튼 → 이벤트 탭으로
+  // 리그·종료 배너의 🎲 이벤트 버튼 → 이벤트 매치 탭으로
   function openEventTab() {
     if (!eventSel) initEventSel();
     switchTab('event');
@@ -2435,10 +2455,10 @@
 
   // ─────────────────────────── 초기화
   function boot() {
-    // 구버전 캐시 HTML 방어: 1.3.0 이전 index.html이 캐시에 남아 있으면 타임라인·이벤트 버튼이 없다.
+    // 구버전 캐시 HTML 방어: 1.3.1 이전 index.html이 캐시에 남아 있으면 새 탭 이름·이벤트 LIVE 배지가 없다.
     // 이 경우 1회만 강제 새로고침해서 새 HTML/JS를 받아오게 한다(무한 새로고침 방지 플래그).
-    if (!$('#matchTimeline') || !$('#tabLiveBadge') || !$('#btnEventMatch') || !$('#rosterChips') || !$('#verChip')) {
-      var RK = 'fcleague.reload.v130';
+    if (!$('#matchTimeline') || !$('#tabLiveBadge') || !$('#tabLiveBadgeEvent') || !$('#btnEventMatch') || !$('#rosterChips') || !$('#verChip')) {
+      var RK = 'fcleague.reload.v131';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
@@ -2460,7 +2480,7 @@
     bindEvents();
     renderAll();
     var cfg = getFbCfg();
-    // 첫 화면은 언제나 중계(순위표 → 경기 타임라인)가 그대로 보인다.
+    // 첫 화면은 언제나 리그(순위표 → 경기 타임라인)가 그대로 보인다.
     // '새 리그 만들기' 창은 사용자가 ➕ 버튼을 눌렀을 때만 연다(친구가 구경만 하다 실수로 시작하지 않게).
     if (cfg) initFirebase(cfg).then(function () { renderAll(); });
     document.body.classList.add('is-admin');
