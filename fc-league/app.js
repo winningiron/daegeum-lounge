@@ -1327,10 +1327,122 @@
     }).join('');
   }
 
+  // ─────────────────────────── 1:1 상대 전적 (H2H)
+  var h2hRange = 'month'; // 'month' | 'all'
+  var h2hA = '';
+  var h2hB = '';
+
+  function h2hPlayerNames() {
+    var names = [];
+    var push = function (n) {
+      var k = String(n == null ? '' : n).trim();
+      if (k && names.indexOf(k) < 0) names.push(k);
+    };
+    var leagues = (state.history || []).slice();
+    if (state.league && !state.league.placeholder) leagues.push(state.league);
+    leagues.forEach(function (L) {
+      ((L && L.participants) || []).forEach(function (p) { push(p.name); });
+    });
+    return names;
+  }
+
+  // 두 선수의 맞대결만 뽑는다 — 완료된 경기만, 점수는 항상 A 기준으로 정규화
+  function h2hMatches(a, b, range) {
+    var out = [];
+    if (!a || !b || a === b) return out;
+    var leagues = (state.history || []).slice();
+    if (state.league && !state.league.placeholder) {
+      var dup = leagues.some(function (h) { return h.id && h.id === state.league.id; });
+      if (!dup) leagues.push(state.league);
+    }
+    leagues.forEach(function (L0) {
+      var L = (L0 === state.league) ? L0 : migrateHistory(L0);
+      if (range === 'month' && String(L.date || '').slice(0, 7) !== hallMonth) return;
+      var byId = {};
+      (L.participants || []).forEach(function (p) { byId[p.id] = p.name; });
+      (L.matches || []).forEach(function (m) {
+        if (m.status !== 'done') return;
+        var na = byId[m.a], nb = byId[m.b];
+        if (!na || !nb) return;
+        var sa = Number(m.scoreA) || 0, sb = Number(m.scoreB) || 0;
+        if (na === a && nb === b) out.push({ gf: sa, ga: sb, at: m.updatedAt || 0 });
+        else if (na === b && nb === a) out.push({ gf: sb, ga: sa, at: m.updatedAt || 0 });
+      });
+    });
+    return out;
+  }
+
+  function h2hStats(list) {
+    var s = { games: list.length, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0, rate: 0 };
+    list.forEach(function (m) {
+      s.gf += m.gf; s.ga += m.ga;
+      if (m.gf > m.ga) s.w++; else if (m.gf < m.ga) s.l++; else s.d++;
+    });
+    s.gd = s.gf - s.ga;
+    s.rate = s.games ? Math.round((s.w / s.games) * 100) : 0;
+    return s;
+  }
+
+  function renderH2H() {
+    var selA = $('#h2hA'), selB = $('#h2hB'), body = $('#h2hBody');
+    if (!selA || !selB || !body) return;
+    var names = h2hPlayerNames();
+    if (!names.length) {
+      selA.innerHTML = ''; selB.innerHTML = '';
+      body.innerHTML = '<div class="h2h-empty">참가자가 생기면 1:1 전적이 집계됩니다.</div>';
+      return;
+    }
+    if (names.indexOf(h2hA) < 0) h2hA = names.indexOf('승철') >= 0 ? '승철' : names[0];
+    if (names.indexOf(h2hB) < 0 || h2hB === h2hA) {
+      h2hB = '';
+      for (var i = 0; i < names.length; i++) { if (names[i] !== h2hA) { h2hB = names[i]; break; } }
+      if (!h2hB) h2hB = h2hA;
+    }
+    var opts = function (sel) {
+      return names.map(function (n) {
+        return '<option value="' + esc(n) + '"' + (n === sel ? ' selected' : '') + '>' + esc(n) + '</option>';
+      }).join('');
+    };
+    if (selA.innerHTML !== opts(h2hA)) selA.innerHTML = opts(h2hA);
+    if (selB.innerHTML !== opts(h2hB)) selB.innerHTML = opts(h2hB);
+    $$('[data-h2h-range]').forEach(function (btn) {
+      var r = btn.getAttribute('data-h2h-range');
+      btn.classList.toggle('on', r === h2hRange);
+      btn.setAttribute('aria-pressed', r === h2hRange ? 'true' : 'false');
+      if (r === 'month') btn.textContent = hallMonth === kstMonth() ? '이번 달' : (Number(hallMonth.slice(5, 7)) + '월');
+    });
+    if (h2hA === h2hB) {
+      body.innerHTML = '<div class="h2h-empty">서로 다른 두 선수를 골라 주세요.</div>';
+      return;
+    }
+    var list = h2hMatches(h2hA, h2hB, h2hRange);
+    var A = h2hStats(list);
+    var B = { games: A.games, w: A.l, d: A.d, l: A.w, gf: A.ga, ga: A.gf, gd: -A.gd, rate: A.games ? Math.round((A.l / A.games) * 100) : 0 };
+    var side = function (name, s, right) {
+      return '<div class="h2h-side' + (right ? ' right' : '') + '">' +
+        '<span class="h2h-who">' + emblemSVG(name, 22) + '<b>' + esc(name) + '</b></span>' +
+        '<span class="h2h-rec"><em class="w">' + s.w + '</em>승 <em class="d">' + s.d + '</em>무 <em class="l">' + s.l + '</em>패</span>' +
+        '<span class="h2h-rate">승률 <b>' + s.rate + '%</b></span>' +
+        '<span class="h2h-gf">득 ' + s.gf + ' · 실 ' + s.ga + '</span>' +
+        '</div>';
+    };
+    body.innerHTML = '<div class="h2h-card">' +
+      side(h2hA, A, false) +
+      '<div class="h2h-mid">' +
+        '<div class="h2h-games"><b>' + A.games + '</b>경기</div>' +
+        '<div class="h2h-goals"><b>' + A.gf + '</b><span>:</span><b>' + A.ga + '</b></div>' +
+        '<div class="h2h-gd">득실 ' + signed(A.gd) + '</div>' +
+      '</div>' +
+      side(h2hB, B, true) +
+      '</div>' +
+      (A.games ? '' : '<div class="h2h-empty">' + (h2hRange === 'month' ? '이 달에는 ' : '아직 ') + esc(h2hA) + ' vs ' + esc(h2hB) + ' 맞대결 기록이 없습니다.</div>');
+  }
+
   function renderHall() {
     var p = hallMonth.split('-');
     $('#hallMonth').textContent = p[0] + '년 ' + Number(p[1]) + '월';
     renderHallAwards(hallMonth);
+    renderH2H();
     var rows = hallRows(hallMonth);
     var el = $('#hallList');
     if (!rows.length) {
@@ -2558,8 +2670,9 @@
     var status = $('#ocrStatus');
     var btn = $('#btnOcr'); btn.disabled = true;
     var where = pick.from === 'stored' ? '저장된 스크린샷' : '붙여넣은 스크린샷';
+    var tiny = ''; // 해상도 확인 결과 — 작으면 앞으로의 상태 줄에 계속 붙인다
     var busy = function (model) {
-      status.textContent = '✨ ' + (model ? model + '(으)로 ' : '') + where + '을(를) 읽는 중…';
+      status.textContent = '✨ ' + (model ? model + '(으)로 ' : '') + where + '을(를) 읽는 중…' + tiny;
     };
     busy('');
     var body = {
@@ -2567,9 +2680,7 @@
       generationConfig: { temperature: 0, responseMimeType: 'application/json' }
     };
     imageSides(pick.src).then(function (size) {
-      if (size.w && size.w < OCR_MIN_SIDE) {
-        status.textContent = '✨ ' + where + '이(가) 작아(' + size.w + 'px) 인식이 어려울 수 있습니다 · 읽는 중…';
-      }
+      if (size.w && size.w < OCR_MIN_SIDE) tiny = ' · 이미지가 작아(' + size.w + 'px) 정확도가 낮을 수 있습니다';
       return callGeminiVision(cfg, body, busy);
     }).then(function (res) {
       var j = res.json;
@@ -2600,6 +2711,7 @@
         (names.length ? ' · ' + esc(names.join(' / ')) : '') +
         (swapped ? ' · 화면 방향에 맞춰 좌우를 바꿨습니다' : '') +
         (pick.from === 'stored' ? ' · 저장된 캡처로 읽음' : '') +
+        esc(tiny) +
         ' — 확인 후 [확정 저장]을 누르세요.';
     }).catch(function (err) {
       status.textContent = '⚠️ 인식 실패: ' + (err && err.message ? err.message : '알 수 없는 오류') + ' — 점수를 직접 입력해 주세요.';
@@ -3141,6 +3253,11 @@
     // 전당 월 이동
     $('#hallPrev').addEventListener('click', function () { shiftMonth(-1); });
     $('#hallNext').addEventListener('click', function () { shiftMonth(1); });
+    if ($('#h2hA')) $('#h2hA').addEventListener('change', function () { h2hA = this.value; renderH2H(); });
+    if ($('#h2hB')) $('#h2hB').addEventListener('change', function () { h2hB = this.value; renderH2H(); });
+    $$('[data-h2h-range]').forEach(function (btn) {
+      btn.addEventListener('click', function () { h2hRange = btn.getAttribute('data-h2h-range') === 'all' ? 'all' : 'month'; renderH2H(); });
+    });
 
     // 다른 탭/기기에서의 변경 반영
     window.addEventListener('storage', function (e) {

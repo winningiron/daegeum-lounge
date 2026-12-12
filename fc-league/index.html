@@ -163,6 +163,23 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
         <button class="btn ghost sm" id="hallNext" type="button" aria-label="다음 달">▶</button>
       </div>
       <div id="hallAwards" class="awards"></div>
+
+      <div class="h2h" id="h2h">
+        <div class="h2h-head">
+          <h3>⚔️ 1:1 상대 전적</h3>
+          <div class="h2h-toggle" role="group" aria-label="집계 범위">
+            <button class="h2h-tg on" id="h2hRangeMonth" data-h2h-range="month" type="button" aria-pressed="true">이번 달</button>
+            <button class="h2h-tg" id="h2hRangeAll" data-h2h-range="all" type="button" aria-pressed="false">전체 통산</button>
+          </div>
+        </div>
+        <div class="h2h-pick">
+          <select class="input h2h-sel" id="h2hA" aria-label="선수 A"></select>
+          <span class="h2h-vs">VS</span>
+          <select class="input h2h-sel" id="h2hB" aria-label="선수 B"></select>
+        </div>
+        <div id="h2hBody" class="h2h-body"></div>
+      </div>
+
       <div id="hallList" class="hall-list"></div>
       <p class="assumption">집계 기준: 우승 횟수 › 준우승 횟수 › 월간 누적 승점 › 월간 누적 득실차. 끝난 리그만 포함합니다.<br>🗓️ 참가상은 그 달 리그 참여 횟수(동률이면 경기수) · ⚽ 다득점상은 총 득점 · 🧱 철벽 수비상은 경기당 최소 실점(2경기 이상) · 🔥 다승왕은 최다 승리 · 🤝 무승부 장인은 최다 무승부(1무 이상) · 😇 기부천사는 최다 실점입니다. 같은 기록은 공동 수상입니다.</p>
     </section>
