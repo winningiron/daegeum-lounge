@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.3.3'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.3.4'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -1119,10 +1119,12 @@
           '<span class="nm-txt">' + esc(r.name) + '</span></span>' +
           '<small>' + esc(nickOf(r.name)) + '</small></td>' +
         '<td>' + r.played + '</td>' +
-        '<td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l + '</td>' +
+        '<td class="pts">' + r.pts + '</td>' +
+        '<td class="wcell' + (r.w ? '' : ' z') + '">' + r.w + '</td>' +
+        '<td class="dcell' + (r.d ? '' : ' z') + '">' + r.d + '</td>' +
+        '<td class="lcell' + (r.l ? '' : ' z') + '">' + r.l + '</td>' +
         '<td>' + r.gf + '</td><td>' + r.ga + '</td>' +
         '<td class="' + gdCls + '">' + signed(r.gd) + '</td>' +
-        '<td class="pts">' + r.pts + '</td>' +
         '<td class="fcell">' + form + '</td>' +
         '<td class="nxcell">' + (nx
           ? '<span class="nx">' + emblemSVG(pName(nx.id), 16) + '<b>' + esc(pName(nx.id)) + '</b><em>' + nx.no + '경기</em></span>'
@@ -2239,15 +2241,20 @@
     }).catch(function () { toast('이미지를 읽지 못했습니다'); });
   }
 
-  // Gemini 모델: 2.0-flash·1.5 계열은 Google API에서 제공 종료(404 "no longer available").
-  // 저장값이 구모델이거나 알 수 없는 값이면 최신 기본값(gemini-2.5-flash)으로 자동 마이그레이션한다.
-  var GEMINI_DEFAULT_MODEL = 'gemini-2.5-flash';
-  var GEMINI_MODELS = { 'gemini-2.5-flash': 1, 'gemini-2.5-flash-lite': 1, 'gemini-2.5-pro': 1 };
-  var GEMINI_RETIRED = { 'gemini-2.0-flash': 1, 'gemini-1.5-flash': 1, 'gemini-1.5-pro': 1 };
+  // Gemini 모델: Gemini 2.5 계열은 2026-10-20 제공 종료 — `gemini-2.5-flash`는 "no longer available to new users"(404).
+  // 현재 기본은 `gemini-3.5-flash-lite`(이미지 입력·generateContent 지원).
+  // 저장값이 구모델(2.5·2.0·1.5)이거나 알 수 없는 값이면 키는 그대로 두고 최신 기본값으로 자동 마이그레이션한다.
+  var GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+  var GEMINI_MODELS = { 'gemini-3.5-flash-lite': 1, 'gemini-3.8-flash': 1, 'gemini-2.5-flash-lite': 1 };
+  // 404가 나면 이 순서로 자동 재시도(그래도 전부 404면 모델 목록에서 flash 모델을 찾아 1회 더).
+  var GEMINI_MODEL_CHAIN = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash-lite'];
   function normalizeGeminiModel(m) {
     m = String(m || '').trim();
-    if (GEMINI_MODELS[m] && !GEMINI_RETIRED[m]) return m;
-    return GEMINI_DEFAULT_MODEL; // 구모델(2.0·1.5) 및 그 밖의 알 수 없는 값
+    if (!m) return GEMINI_DEFAULT_MODEL;
+    if (GEMINI_MODELS[m]) return m;                        // 앱이 제공하는 옵션은 그대로
+    if (/^gemini-(1|2)\./.test(m)) return GEMINI_DEFAULT_MODEL; // 2.5-flash·2.5-pro·2.0·1.5 등 제공 종료 모델
+    if (/^gemini-/.test(m)) return m;                     // 목록에서 찾아 저장한 3 계열 등은 유지(404면 자동 폴백)
+    return GEMINI_DEFAULT_MODEL;                           // 그 밖의 알 수 없는 값
   }
   function geminiConfig() {
     var key = '', model = GEMINI_DEFAULT_MODEL;
@@ -2263,30 +2270,201 @@
     return { key: key, model: model };
   }
 
-  function runOcr() {
-    var cfg = geminiConfig();
-    if (!cfg.key) { closeModal('modalScore'); openSettings(); toast('Gemini API 키를 먼저 저장해 주세요'); return; }
-    if (!pendingCapture) { toast('먼저 Ctrl+V로 스크린샷을 붙여넣어 주세요'); return; }
-    var mime = (pendingCapture.match(/^data:(image\/[a-z+]+);/) || [])[1] || 'image/jpeg';
-    var b64 = pendingCapture.split(',')[1];
-    var status = $('#ocrStatus');
-    status.textContent = '✨ Gemini가 스크린샷을 읽는 중…';
-    var btn = $('#btnOcr'); btn.disabled = true;
-    var body = {
-      contents: [{ parts: [{ text: OCR_PROMPT }, { inline_data: { mime_type: mime, data: b64 } }] }],
-      generationConfig: { temperature: 0, responseMimeType: 'application/json' }
-    };
-    fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(cfg.model) + ':generateContent?key=' + encodeURIComponent(cfg.key), {
+  // 성공한 모델을 저장(키는 그대로) — 다음 실행부터는 그 모델로 바로 호출한다.
+  function saveGeminiModelOnly(model) {
+    if (!model) return;
+    try {
+      var o = JSON.parse(localStorage.getItem(LS_GEMINI) || '{}') || {};
+      localStorage.setItem(LS_GEMINI, JSON.stringify({ key: o.key || '', model: model }));
+    } catch (e) {}
+    var sel = $('#geminiModel');
+    if (sel) {
+      if (!sel.querySelector('option[value="' + model + '"]')) {
+        var op = document.createElement('option');
+        op.value = model; op.textContent = model;
+        sel.appendChild(op);
+      }
+      sel.value = model;
+    }
+  }
+
+  function geminiEndpoint(model, key) {
+    return 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) +
+      ':generateContent?key=' + encodeURIComponent(key);
+  }
+
+  // 한 번 호출. 결과는 {ok:true, model, json} 또는 {ok:false, model, status, text}로 돌려준다(예외 대신 값으로).
+  function geminiVisionCall(model, key, body) {
+    return fetch(geminiEndpoint(model, key), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     }).then(function (res) {
-      if (!res.ok) return res.text().then(function (t) { throw new Error('API ' + res.status + ' ' + t.slice(0, 120)); });
-      return res.json();
-    }).then(function (j) {
-      var txt = '';
-      try { txt = j.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join(''); } catch (e) { txt = ''; }
-      txt = txt.replace(/```json/gi, '').replace(/```/g, '').trim();
+      if (res.ok) {
+        return res.json().then(
+          function (j) { return { ok: true, model: model, json: j }; },
+          function () { return { ok: false, model: model, status: res.status, text: '응답을 읽지 못했습니다' }; }
+        );
+      }
+      return res.text().then(function (t) {
+        var s = String(t || ''), msg = '';
+        try { var e = JSON.parse(s); msg = (e && e.error && (e.error.message || e.error.status)) || ''; } catch (e2) {}
+        return { ok: false, model: model, status: res.status, text: (msg || s).slice(0, 200) };
+      }, function () { return { ok: false, model: model, status: res.status, text: '' }; });
+    }, function () {
+      return { ok: false, model: model, status: 0, text: '' }; // 네트워크 실패
+    });
+  }
+
+  // 모델 자체가 없어졌을 때(404 · "no longer available")만 다음 후보로 넘어간다.
+  // 키 오류·한도 초과·네트워크 오류는 모델을 바꿔도 같으므로 그대로 알린다.
+  function geminiModelGone(r) {
+    if (!r || r.ok) return false;
+    if (r.status === 404 || r.status === 410) return true;
+    return /no longer available|not found|not supported|does not exist|unknown model|NOT_FOUND/i.test(r.text || '');
+  }
+
+  function geminiErrorText(r) {
+    if (!r) return '알 수 없는 오류';
+    var t = r.text || '';
+    if (!r.status) return '네트워크에 연결하지 못했습니다';
+    if (/API key not valid|API_KEY_INVALID|invalid api key/i.test(t)) return 'API 키가 올바르지 않습니다(설정에서 키 확인)';
+    if (r.status === 429 || /quota|RESOURCE_EXHAUSTED|rate limit/i.test(t)) return '무료 사용 한도를 넘었습니다 · ' + (t || '429');
+    if (r.status === 403) return '이 키로는 호출할 수 없습니다(403' + (t ? ' · ' + t : '') + ')';
+    if (r.status === 400 && /image|inline|media/i.test(t)) return '이미지를 읽지 못했습니다 · ' + t;
+    return 'API ' + r.status + (t ? ' · ' + t : '');
+  }
+
+  // 키 목록에서 generateContent를 지원하는 flash 모델만 골라 쓸 만한 순서로 돌려준다(flash-lite 우선, 최신 버전 우선).
+  function pickFlashModels(models) {
+    var out = [];
+    (models || []).forEach(function (x) {
+      var n = String((x && x.name) || '').replace(/^models\//, '');
+      if (!n) return;
+      var methods = (x && x.supportedGenerationMethods) || [];
+      if (methods.indexOf('generateContent') < 0) return;
+      if (!/gemini/i.test(n) || !/flash/i.test(n)) return;
+      if (/tts|image|live|transcribe|audio|embedding|native/i.test(n)) return;
+      if (out.indexOf(n) < 0) out.push(n);
+    });
+    var score = function (n) {
+      var s = /flash-lite/.test(n) ? 0 : 10;
+      if (/preview|exp/i.test(n)) s += 20;
+      var num = n.match(/(\d+(?:\.\d+)?)/);
+      if (num) s -= Math.min(9, parseFloat(num[1]));
+      return s;
+    };
+    return out.sort(function (a, b) { return (score(a) - score(b)) || (a < b ? -1 : 1); });
+  }
+
+  function listGeminiModels(key) {
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(key) + '&pageSize=1000')
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (j) { return pickFlashModels(j && j.models); })
+      .catch(function () { return []; });
+  }
+
+  // 모델 체인으로 호출: 고른 모델 → 3.5-flash-lite → 3.8-flash → 2.5-flash-lite → (전부 404면) 목록 조회 후 1회.
+  // 성공하면 {json, model}을 돌려주고, 쓸 수 있는 모델이 없으면 modelGone 표시가 붙은 오류를 던진다.
+  function callGeminiVision(cfg, body, onModel) {
+    var tried = [];
+    var configured = normalizeGeminiModel(cfg.model);
+    var chain = [configured].concat(GEMINI_MODEL_CHAIN).filter(function (m, i, arr) {
+      return m && arr.indexOf(m) === i;
+    });
+    var gone = function () {
+      var e = new Error('지금 쓸 수 있는 Gemini 모델이 없습니다 — 설정에서 모델을 골라 주세요');
+      e.modelGone = true;
+      return e;
+    };
+    var accept = function (model, r) {
+      if (model !== configured) saveGeminiModelOnly(model); // 성공한 모델을 기억(키는 그대로)
+      cfg.model = model;
+      return { json: r.json, model: model };
+    };
+    var runList = function (list, i) {
+      if (i >= list.length) throw gone();
+      var model = list[i];
+      if (tried.indexOf(model) >= 0) return runList(list, i + 1);
+      tried.push(model);
+      if (onModel) onModel(model);
+      return geminiVisionCall(model, cfg.key, body).then(function (r) {
+        if (r.ok) return accept(model, r);
+        if (geminiModelGone(r)) return runList(list, i + 1);
+        throw new Error(geminiErrorText(r));
+      });
+    };
+    return Promise.resolve().then(function () { return runList(chain, 0); }).catch(function (err) {
+      if (!err || !err.modelGone) throw err;
+      return listGeminiModels(cfg.key).then(function (models) {
+        var rest = models.filter(function (m) { return tried.indexOf(m) < 0; });
+        if (!rest.length) throw gone();
+        return runList(rest, 0);
+      });
+    });
+  }
+
+  // OCR에 보낼 이미지: ① 방금 붙여넣은·올린 캡처 → ② 화면에 떠 있는 미리보기(#capturePreview) → ③ 그 경기에 저장된 썸네일
+  function ocrSource() {
+    if (pendingCapture && /^data:image\//i.test(pendingCapture)) return { src: pendingCapture, from: 'paste' };
+    var img = $('#capturePreview');
+    var shown = (img && img.getAttribute('src')) || '';
+    if (/^data:image\//i.test(shown)) return { src: shown, from: 'stored' };
+    var m = resolveMatch(scoreState.matchId, scoreState.kind);
+    if (m && typeof m.thumb === 'string' && /^data:image\//i.test(m.thumb)) return { src: m.thumb, from: 'stored' };
+    return null;
+  }
+
+  function imageSides(src) {
+    return new Promise(function (resolve) {
+      var im = new Image();
+      im.onload = function () { resolve({ w: im.naturalWidth || im.width || 0, h: im.naturalHeight || im.height || 0 }); };
+      im.onerror = function () { resolve({ w: 0, h: 0 }); };
+      im.src = src;
+    });
+  }
+
+  function geminiText(j) {
+    var parts = [], out = '';
+    try { parts = (j.candidates[0].content.parts) || []; } catch (e) { parts = []; }
+    try {
+      out = parts.filter(function (p) { return p && !p.thought; }).map(function (p) { return p.text || ''; }).join('');
+      if (!out) out = parts.map(function (p) { return p.text || ''; }).join('');
+    } catch (e2) { out = ''; }
+    return String(out || '').replace(/```json/gi, '').replace(/```/g, '').trim();
+  }
+
+  var OCR_MIN_SIDE = 320; // 이보다 작은 이미지는 인식이 어려울 수 있어 미리 알린다(저장 썸네일은 520px)
+
+  function runOcr() {
+    var cfg = geminiConfig();
+    if (!cfg.key) { closeModal('modalScore'); openSettings(); toast('Gemini API 키를 먼저 저장해 주세요'); return; }
+    var pick = ocrSource();
+    if (!pick) { toast('먼저 Ctrl+V로 스크린샷을 붙여넣어 주세요'); return; }
+    var mime = (pick.src.match(/^data:(image\/[a-z0-9.+-]+);/i) || [])[1] || 'image/jpeg';
+    var cut = pick.src.indexOf(',');
+    var b64 = cut >= 0 ? pick.src.slice(cut + 1) : '';
+    if (!b64) { toast('이미지를 읽지 못했습니다. 스크린샷을 다시 붙여넣어 주세요'); return; }
+    var status = $('#ocrStatus');
+    var btn = $('#btnOcr'); btn.disabled = true;
+    var where = pick.from === 'stored' ? '저장된 스크린샷' : '붙여넣은 스크린샷';
+    var busy = function (model) {
+      status.textContent = '✨ ' + (model ? model + '(으)로 ' : '') + where + '을(를) 읽는 중…';
+    };
+    busy('');
+    var body = {
+      contents: [{ parts: [{ text: OCR_PROMPT }, { inline_data: { mime_type: mime, data: b64 } }] }],
+      generationConfig: { temperature: 0, responseMimeType: 'application/json' }
+    };
+    imageSides(pick.src).then(function (size) {
+      if (size.w && size.w < OCR_MIN_SIDE) {
+        status.textContent = '✨ ' + where + '이(가) 작아(' + size.w + 'px) 인식이 어려울 수 있습니다 · 읽는 중…';
+      }
+      return callGeminiVision(cfg, body, busy);
+    }).then(function (res) {
+      var j = res.json;
+      var txt = geminiText(j);
+      if (!txt) throw new Error('모델이 빈 응답을 보냈습니다 — 다시 한 번 눌러 주세요');
       var data = JSON.parse(txt);
       var l = data.score_left, r = data.score_right;
       if (typeof l !== 'number' || typeof r !== 'number') throw new Error('점수를 읽지 못했습니다');
@@ -2308,9 +2486,10 @@
       var names = [];
       if (data.player_left) names.push('왼쪽 "' + data.player_left + '"' + (guessL ? ' → ' + guessL.name : ''));
       if (data.player_right) names.push('오른쪽 "' + data.player_right + '"' + (guessR ? ' → ' + guessR.name : ''));
-      status.innerHTML = '✨ AI 인식: <b>' + l + ' : ' + r + '</b>' +
+      status.innerHTML = '✨ AI 인식 (' + esc(res.model) + '): <b>' + l + ' : ' + r + '</b>' +
         (names.length ? ' · ' + esc(names.join(' / ')) : '') +
         (swapped ? ' · 화면 방향에 맞춰 좌우를 바꿨습니다' : '') +
+        (pick.from === 'stored' ? ' · 저장된 캡처로 읽음' : '') +
         ' — 확인 후 [확정 저장]을 누르세요.';
     }).catch(function (err) {
       status.textContent = '⚠️ 인식 실패: ' + (err && err.message ? err.message : '알 수 없는 오류') + ' — 점수를 직접 입력해 주세요.';
@@ -2532,13 +2711,13 @@
 
   // ─────────────────────────── 초기화
   function boot() {
-    // 구버전 캐시 HTML 방어: 1.3.3 이전 index.html이 캐시에 남아 있으면(구 Gemini 모델 옵션 등) 새 HTML/JS를 받아오게 한다.
+    // 구버전 캐시 HTML 방어: 1.3.4 이전 index.html이 캐시에 남아 있으면(구 Gemini 모델 옵션 등) 새 HTML/JS를 받아오게 한다.
     // 이 경우 1회만 강제 새로고침한다(무한 새로고침 방지 플래그).
     var gmSel = $('#geminiModel');
     if (!$('#matchTimeline') || !$('#tabLiveBadge') || !$('#tabLiveBadgeEvent') || !$('#btnEventMatch') || !$('#rosterChips') || !$('#verChip') ||
         !$('#bootLoading') || !$('#tabbarInner') || !$('#evPreview') || !$('#advServer') ||
-        !gmSel || !gmSel.querySelector('option[value="gemini-2.5-flash"]')) {
-      var RK = 'fcleague.reload.v133';
+        !gmSel || !gmSel.querySelector('option[value="gemini-3.5-flash-lite"]')) {
+      var RK = 'fcleague.reload.v134';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
@@ -2548,7 +2727,7 @@
       }
     }
     state = loadState();
-    geminiConfig(); // 저장된 Gemini 모델이 구모델(2.0·1.5)이면 새 기본값으로 마이그레이션
+    geminiConfig(); // 저장된 Gemini 모델이 구모델(2.5·2.0·1.5)이면 새 기본값(gemini-3.5-flash-lite)으로 마이그레이션
     setDirty(readDirty());
     // 공유 링크의 Firebase 설정 (내장 기본 연결과 같은 값이면 그대로 둔다)
     var hc = hashCfg();

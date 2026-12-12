@@ -1,4 +1,4 @@
-/* ⚽ FC 미니리그 라운지 v1.3.3 — 라이트 스포츠 매거진 테마(기본) / 다크 테마 지원 */
+/* ⚽ FC 미니리그 라운지 v1.3.4 — 라이트 스포츠 매거진 테마(기본) / 다크 테마 지원 */
 
 /* ── 테마 토큰 (라이트: 기본) ── */
 :root{
@@ -226,8 +226,19 @@ body.is-booting .hdr-title-row,body.is-booting .hdr-sub,body.is-booting .progres
 .standings-table td.pname{text-align:left;font-weight:900;font-size:15px;padding-left:7px;min-width:0}
 .standings-table td.pname .nm-txt{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .standings-table td.pname small{display:none;font-weight:500;color:var(--muted);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.standings-table td.pts{font-weight:900;color:var(--accent-d);font-size:16px}
+.standings-table td.pts{font-weight:900;color:var(--accent-d);font-size:16.5px;letter-spacing:-.2px}
 html[data-theme="dark"] .standings-table td.pts{color:var(--accent)}
+.standings-table th.pts-th{color:var(--accent-d);font-weight:900;font-size:11.5px}
+html[data-theme="dark"] .standings-table th.pts-th{color:var(--accent)}
+/* 승·무·패 숫자 색 구분: 이겼을 때·비겼을 때·졌을 때가 한눈에 */
+.standings-table td.wcell{color:#059669;font-weight:800}
+.standings-table td.dcell{color:#b45309;font-weight:700}
+.standings-table td.lcell{color:#dc2626;font-weight:800}
+html[data-theme="dark"] .standings-table td.wcell{color:#34d399}
+html[data-theme="dark"] .standings-table td.dcell{color:#fbbf24}
+html[data-theme="dark"] .standings-table td.lcell{color:#f87171}
+/* 0은 흐리게 — 1 이상만 눈에 들어오게 */
+.standings-table td.wcell.z,.standings-table td.dcell.z,.standings-table td.lcell.z{color:var(--muted);font-weight:600;opacity:.5}
 .standings-table .badge-cell{text-align:left}
 .standings-table .prob{font-size:11px;font-weight:800;color:var(--blue);white-space:nowrap}
 .standings-table td.gdpos{color:var(--accent-d);font-weight:800}
@@ -268,9 +279,10 @@ html[data-theme="dark"] .badge.cold{border-color:rgba(73,184,255,.3)}
   font-style:normal;font-size:9px;font-weight:900;line-height:1;letter-spacing:0;
   min-width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;
 }
-.form i.f-W{background:var(--accent);color:var(--accent-ink)}
-.form i.f-D{background:var(--track);color:var(--muted)}
-.form i.f-L{background:var(--red);color:#fff}
+.form i.f-W{background:var(--accent);color:var(--accent-ink);box-shadow:inset 0 0 0 1px rgba(15,23,42,.06)}
+.form i.f-D{background:#f1b422;color:#3b2200;box-shadow:inset 0 0 0 1px rgba(15,23,42,.06)}
+.form i.f-L{background:var(--red);color:#fff;box-shadow:inset 0 0 0 1px rgba(15,23,42,.06)}
+html[data-theme="dark"] .form i.f-D{background:#fbbf24;color:#3b2200}
 html[data-theme="dark"] .form i.f-L{color:#2a0510}
 .form-empty{display:inline-block;min-width:15px;text-align:center;font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.08em}
 .mini-form .form-empty{min-width:12px;font-size:10px}
