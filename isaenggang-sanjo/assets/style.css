@@ -332,10 +332,13 @@ body.mode-real .row.metro { opacity: 0.42; }
 body.mode-real .row.metro button,
 body.mode-real .row.metro input { pointer-events: none; }
 
+/* 실제 음원 모드에서는 기준음 줄(전자음 전용)을 감춘다 */
+body.mode-real .row.refs { display: none; }
+
 /* 도크 줄이 늘어난 만큼 여백을 다시 잡는다 */
-:root { --dock-h: 302px; }
+:root { --dock-h: 322px; }
 @media (min-width: 820px) {
-  :root { --dock-h: 250px; }
+  :root { --dock-h: 292px; }
   .dock .row.src { grid-column: 1 / -1; grid-row: 1; }
   .dock .row.transport { grid-row: 2; }
   .dock .row.metro { grid-row: 2; }

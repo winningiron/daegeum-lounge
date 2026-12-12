@@ -278,6 +278,7 @@
       if (mode === "real" && realPlaying) realPause();
     });
     realAudio.addEventListener("ended", function () { realPause(); });
+    if (realAudio.readyState >= 1) realReady = true;
   }
 
   function setMode(next) {
@@ -290,6 +291,7 @@
     if (syncRow) syncRow.hidden = mode !== "real";
     if (btnMetro) { btnMetro.disabled = mode === "real"; btnMetro.classList.toggle("on", mode !== "real" && Player.state.metroOn); }
     if (metroVol) metroVol.disabled = mode === "real";
+    if (realAudio && realAudio.readyState >= 1) realReady = true;
     if (srcHint) srcHint.textContent = mode === "real" ? (realReady ? "" : "음원 불러오는 중…") : "";
     refreshTempoLabel(curBar);
     updateNow(curBar);
