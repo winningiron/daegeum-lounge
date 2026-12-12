@@ -5,7 +5,7 @@ GitHub Pages에 그대로 올려 쓰고, Firebase Realtime Database를 연결하
 
 - 라이브(현재): **https://winningiron.github.io/daegeum-lounge/fc-league/**
 - 전용 주소(저장소 `winningiron/fc-league` 생성 후): **https://winningiron.github.io/fc-league/**
-- 방장(관리자) 기본 PIN: **1234** (설정에서 변경)
+- PIN 잠금 없음: **링크를 아는 사람이면 누구나** 결과 입력·수정·순서 변경 가능 (수정 이력에는 각자 설정한 이름이 남음)
 - Firebase를 연결하지 않아도 **로컬 테스트 모드**로 모든 기능이 동작합니다.
 
 ---
@@ -13,7 +13,7 @@ GitHub Pages에 그대로 올려 쓰고, Firebase Realtime Database를 연결하
 ## 1. 바로 쓰기 (로컬 테스트 모드)
 
 1. 위 라이브 주소를 엽니다. 상단에 `💾 로컬 테스트 모드`가 보입니다.
-2. 오른쪽 위 `🔒 방장 모드` → PIN `1234` → 점수·대진 수정 가능.
+2. 경기의 `📝 결과 입력`을 누르면 바로 점수·대진을 수정할 수 있습니다(PIN 없음).
 3. `📅 일정` 탭 → `➕ 새 리그 만들기`로 참가자를 고르고 리그를 시작합니다.
 4. 끝나면 `📋 결과 복사`로 단톡방에 붙여넣습니다.
 
@@ -62,7 +62,7 @@ const firebaseConfig = {
 ### 2-4. 친구에게 공유
 - `⚙️` → **관전자 공유 링크**를 복사해 단톡방에 붙여넣습니다.
 - 링크에는 Firebase 설정값(공개 가능한 웹 설정)이 함께 담겨 있어, 친구는 아무것도 입력하지 않아도 바로 실시간으로 봅니다.
-- 친구 화면은 기본이 **보기 전용**입니다. 수정하려면 `방장 모드`에서 PIN을 넣어야 합니다.
+- 친구 화면에서도 바로 결과 입력·수정이 됩니다. 각자 `⚙️ → 수정 이력에 남길 이름`만 정해 두면 누가 고쳤는지 남습니다.
 
 ---
 
@@ -70,7 +70,7 @@ const firebaseConfig = {
 
 1. <https://aistudio.google.com/apikey> 에서 Gemini API 키 발급
 2. 앱 `⚙️` → **✨ Gemini Vision**에 키 저장 (모델: `gemini-2.0-flash` 권장)
-3. 방장 모드 → 경기 `📝 결과 입력` → 스크린샷 **업로드** 또는 **Ctrl+V** 붙여넣기
+3. 경기 `📝 결과 입력` → 스크린샷 **업로드** 또는 **Ctrl+V** 붙여넣기
 4. `✨ AI로 점수 읽기` → 인식된 점수·팀 이름 확인 → 필요하면 `⇄`로 좌우 변경 → `✅ 확정 저장`
 
 > 키는 **그 브라우저의 localStorage에만** 저장되며 코드/GitHub에 올라가지 않습니다.
@@ -96,7 +96,7 @@ const firebaseConfig = {
 ### 일정
 - 전체 경기 목록, 완료/대기, 개막전·최종전·디펜딩 챔피언 배지
 - 경기별 캡처 썸네일(클릭 확대)
-- 방장: 대기 경기 `▲▼` 순서 바꾸기 → NOW/NEXT 즉시 연동
+- 대기 경기 `▲▼` 순서 바꾸기 → NOW/NEXT 즉시 연동 (누구나 가능)
 
 ### 새 리그 · 연속 리그
 - 날짜 기반 이름 자동 생성(`2026년 12월 12일 1차 리그`)
@@ -147,7 +147,7 @@ README.md    이 문서
 | 리그·순위·기록 | `localStorage["fcleague.state.v1"]` + Firebase `fc-league/state` |
 | Firebase 설정 | `localStorage["fcleague.fb.v1"]` (또는 공유 링크 `#cfg=`) |
 | Gemini 키 | `localStorage["fcleague.gemini.v1"]` |
-| PIN·방장 이름 | `localStorage["fcleague.local.v1"]` |
+| 수정 이력 이름 | `localStorage["fcleague.local.v1"]` |
 
 `⚙️ → JSON 내보내기`로 백업하고 `JSON 가져오기`로 복원할 수 있습니다.
 

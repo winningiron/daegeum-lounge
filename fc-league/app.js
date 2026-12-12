@@ -9,7 +9,6 @@
   var LS_FB = 'fcleague.fb.v1';
   var LS_GEMINI = 'fcleague.gemini.v1';
   var LS_LOCAL = 'fcleague.local.v1';
-  var SS_ADMIN = 'fcleague.admin.v1';
   var SS_CEREMONY = 'fcleague.ceremony.v1';
   var LS_THEME = 'fcleague.theme.v1';
   var FB_PATH = 'fc-league/state';
@@ -117,8 +116,9 @@
     Object.keys(patch).forEach(function (k) { o[k] = patch[k]; });
     try { localStorage.setItem(LS_LOCAL, JSON.stringify(o)); } catch (e) {}
   }
-  function isAdmin() { try { return sessionStorage.getItem(SS_ADMIN) === '1'; } catch (e) { return false; } }
-  function adminName() { return localCfg().adminName || '방장'; }
+  // 누구나 결과 입력·수정·순서 변경 가능 (PIN 잠금 없음)
+  function canEdit() { return true; }
+  function editorName() { return localCfg().adminName || '참가자'; }
 
   // ─────────────────────────── 테마 (라이트 기본 / 다크 전환)
   function currentTheme() {
@@ -202,7 +202,7 @@
     if (!opts.remote) pushRemote();
   }
   function addLog(text) {
-    state.log.unshift({ at: Date.now(), by: adminName(), text: text });
+    state.log.unshift({ at: Date.now(), by: editorName(), text: text });
     state.log = state.log.slice(0, 120);
   }
 
@@ -274,14 +274,14 @@
         rtdb.ref(FB_PATH).on('value', function (snap) {
           var val = snap.val();
           if (!val || !val.league) {
-            if (isAdmin()) pushRemote();
+            if (canEdit()) pushRemote();
             firstSnap = false;
             return;
           }
           var incoming = Number(val.updatedAt) || 0;
           if (firstSnap) {
             firstSnap = false;
-            if (!isAdmin() || incoming > (state.updatedAt || 0)) adopt(val);
+            if (!canEdit() || incoming > (state.updatedAt || 0)) adopt(val);
             else pushRemote();
             return;
           }
@@ -593,8 +593,7 @@
     else if (fbStatus === 'err') { chip.className = 'mode-chip err'; chip.textContent = '⚠️ 동기화 오류 · 로컬 저장'; }
     else { chip.className = 'mode-chip'; chip.textContent = '💾 로컬 테스트 모드'; }
 
-    document.body.classList.toggle('is-admin', isAdmin());
-    $('#btnAdmin').textContent = isAdmin() ? '🔓 방장 모드 ON' : '🔒 방장 모드';
+    document.body.classList.add('is-admin');
   }
 
   // ─────────────────────────── 렌더: 중계
@@ -619,7 +618,7 @@
       '</div>' +
       '<div class="mc-foot">' +
         '<span class="mc-note">' + (done ? '경기 종료' : '대기 중') + ' · 대진 ' + m.no + '/' + L.matches.length + '</span>' +
-        (isAdmin() ? '<button class="btn sm ' + (kind === 'now' ? 'primary' : 'ghost') + '" data-act="openScore" data-m="' + m.id + '" type="button">' + (done ? '✏️ 수정' : '📝 결과 입력') + '</button>' : '') +
+        (canEdit() ? '<button class="btn sm ' + (kind === 'now' ? 'primary' : 'ghost') + '" data-act="openScore" data-m="' + m.id + '" type="button">' + (done ? '✏️ 수정' : '📝 결과 입력') + '</button>' : '') +
       '</div>';
   }
 
@@ -717,8 +716,8 @@
           (done && m.updatedAt ? '<span class="tag">' + timeLabel(m.updatedAt) + '</span>' : '') + '</div></div>' +
         '<div class="mact">' +
           (m.thumb ? '<img class="thumb" src="' + m.thumb + '" alt="' + m.no + '경기 캡처" data-act="zoom" data-src="' + m.id + '">' : '') +
-          (isAdmin() && !done ? '<div class="arrows"><button class="btn ghost" data-act="up" data-m="' + m.id + '" type="button" aria-label="위로">▲</button><button class="btn ghost" data-act="down" data-m="' + m.id + '" type="button" aria-label="아래로">▼</button></div>' : '') +
-          (isAdmin() ? '<button class="btn ghost" data-act="openScore" data-m="' + m.id + '" type="button">' + (done ? '✏️ 수정' : '📝 입력') + '</button>' : '') +
+          (canEdit() && !done ? '<div class="arrows"><button class="btn ghost" data-act="up" data-m="' + m.id + '" type="button" aria-label="위로">▲</button><button class="btn ghost" data-act="down" data-m="' + m.id + '" type="button" aria-label="아래로">▼</button></div>' : '') +
+          (canEdit() ? '<button class="btn ghost" data-act="openScore" data-m="' + m.id + '" type="button">' + (done ? '✏️ 수정' : '📝 입력') + '</button>' : '') +
         '</div></div>';
     }).join('');
   }
@@ -831,22 +830,16 @@
     $('#shareUrl').value = shareUrlBuild();
     $('#settingsFoot').textContent = '현재 모드: ' + (fbStatus === 'live' ? '실시간 동기화' : (fbStatus === 'err' ? '동기화 오류(로컬 저장)' : '로컬 테스트 모드')) +
       ' · 보관된 리그 ' + state.history.length + '개 · 모든 데이터는 이 브라우저와 Firebase에만 저장됩니다.';
-    if (isAdmin()) refreshSettingsInputs();
+    if (canEdit()) refreshSettingsInputs();
     var gl = $('#globalLog');
     if (gl) {
       gl.innerHTML = (state.log || []).length
-        ? state.log.slice(0, 25).map(function (l) { return '<li>' + timeLabel(l.at) + ' · ' + esc(l.by || '방장') + ' — ' + esc(l.text) + '</li>'; }).join('')
+        ? state.log.slice(0, 25).map(function (l) { return '<li>' + timeLabel(l.at) + ' · ' + esc(l.by || '참가자') + ' — ' + esc(l.text) + '</li>'; }).join('')
         : '<li>아직 수정 이력이 없습니다.</li>';
     }
   }
 
   // ─────────────────────────── 점수·경기 조작
-  function requireAdmin() {
-    if (isAdmin()) return true;
-    openModal('modalAdmin');
-    return false;
-  }
-
   function openScore(matchId) {
     var m = matchById(matchId);
     if (!m) return;
@@ -883,13 +876,13 @@
     var ul = $('#matchLog');
     if (!m || !m.history || !m.history.length) { ul.innerHTML = '<li>아직 수정 이력이 없습니다.</li>'; return; }
     ul.innerHTML = m.history.map(function (h) {
-      return '<li>' + timeLabel(h.at) + ' · ' + esc(h.by || '방장') + ' — ' + esc(h.text) + '</li>';
+      return '<li>' + timeLabel(h.at) + ' · ' + esc(h.by || '참가자') + ' — ' + esc(h.text) + '</li>';
     }).join('');
   }
 
   function pushMatchLog(m, text) {
     m.history = m.history || [];
-    m.history.unshift({ at: Date.now(), by: adminName(), text: text });
+    m.history.unshift({ at: Date.now(), by: editorName(), text: text });
     m.history = m.history.slice(0, 40);
   }
 
@@ -918,7 +911,7 @@
     var capture = pendingCapture;
     m.a = scoreState.a; m.b = scoreState.b;
     m.scoreA = sa; m.scoreB = sb; m.status = 'done';
-    m.updatedAt = Date.now(); m.updatedBy = adminName();
+    m.updatedAt = Date.now(); m.updatedBy = editorName();
     var msg = prev + ' → ' + sa + '-' + sb + (teamsChanged ? ' · 좌우 팀 변경' : '');
     if (capture) msg += ' · 캡처 첨부';
     var finish = function (thumb) {
@@ -940,7 +933,7 @@
     confirmDialog('결과 초기화', m.no + '경기 ' + pName(m.a) + ' vs ' + pName(m.b) + '의 결과를 지울까요?\n썸네일은 남겨 둡니다.', '초기화').then(function (ok) {
       if (!ok) return;
       var prev = m.status === 'done' ? (m.scoreA + '-' + m.scoreB) : '미입력';
-      m.status = 'pending'; m.scoreA = null; m.scoreB = null; m.updatedAt = Date.now(); m.updatedBy = adminName();
+      m.status = 'pending'; m.scoreA = null; m.scoreB = null; m.updatedAt = Date.now(); m.updatedBy = editorName();
       pushMatchLog(m, '결과 초기화 (' + prev + ')');
       addLog(m.no + '경기 결과 초기화');
       persist(); invalidate(); renderAll();
@@ -951,7 +944,6 @@
   }
 
   function moveMatch(matchId, dir) {
-    if (!requireAdmin()) return;
     var L = state.league;
     var i = -1;
     L.matches.forEach(function (m, k) { if (m.id === matchId) i = k; });
@@ -1123,7 +1115,6 @@
   }
 
   function openNewLeague() {
-    if (!requireAdmin()) return;
     var L = state.league;
     var today = kstDate();
     $('#newDate').value = today;
@@ -1331,7 +1322,6 @@
     $('#geminiKey').value = g.key || '';
     $('#geminiModel').value = g.model || 'gemini-2.0-flash';
     $('#adminName').value = localCfg().adminName || '';
-    $('#pinChange').value = '';
     $('#shareUrl').value = shareUrlBuild();
   }
   function saveFb() {
@@ -1351,7 +1341,7 @@
     initFirebase(cfg).then(function (ok) {
       if (ok) {
         toast('Firebase에 연결했습니다');
-        if (isAdmin()) pushRemote();
+        if (canEdit()) pushRemote();
       } else {
         toast('연결하지 못했습니다. databaseURL과 규칙을 확인하세요');
       }
@@ -1396,12 +1386,8 @@
   }
   function saveAdminSettings() {
     var name = $('#adminName').value.trim();
-    var pin = $('#pinChange').value.trim();
-    if (pin && !/^\d{4}$/.test(pin)) { toast('PIN은 숫자 4자리로 정해 주세요'); return; }
-    var patch = { adminName: name };
-    if (pin) patch.pin = pin;
-    setLocalCfg(patch);
-    toast(pin ? 'PIN을 변경했습니다' : '이름을 저장했습니다');
+    setLocalCfg({ adminName: name });
+    toast('수정 이력에 남길 이름을 저장했습니다');
   }
 
   // ─────────────────────────── 초기화
@@ -1418,7 +1404,7 @@
     renderAll();
     var cfg = getFbCfg();
     if (cfg) initFirebase(cfg).then(function () { renderAll(); });
-    if (isAdmin()) document.body.classList.add('is-admin');
+    document.body.classList.add('is-admin');
     booted = true;
     setTimeout(function () { maybeCeremony(); }, 500);
   }
@@ -1458,7 +1444,7 @@
       if (!el) return;
       var act = el.getAttribute('data-act');
       var id = el.getAttribute('data-m');
-      if (act === 'openScore') { if (requireAdmin()) openScore(id); }
+      if (act === 'openScore') { openScore(id); }
       else if (act === 'up') moveMatch(id, -1);
       else if (act === 'down') moveMatch(id, 1);
       else if (act === 'zoom') {
@@ -1474,31 +1460,6 @@
     });
 
     // 헤더
-    $('#btnAdmin').addEventListener('click', function () {
-      if (isAdmin()) {
-        try { sessionStorage.removeItem(SS_ADMIN); } catch (e) {}
-        renderAll();
-        toast('방장 모드를 종료했습니다 (보기 전용)');
-      } else {
-        $('#pinInput').value = '';
-        openModal('modalAdmin');
-        setTimeout(function () { $('#pinInput').focus(); }, 120);
-      }
-    });
-    $('#btnPinOk').addEventListener('click', function () {
-      var pin = $('#pinInput').value.trim();
-      var saved = localCfg().pin || '1234';
-      if (pin === saved) {
-        try { sessionStorage.setItem(SS_ADMIN, '1'); } catch (e) {}
-        closeModal('modalAdmin');
-        renderAll();
-        toast('방장 모드입니다. 점수와 대진을 수정할 수 있어요');
-      } else {
-        $('#pinHint').innerHTML = '<b style="color:var(--red)">PIN이 맞지 않습니다.</b> 기본 PIN은 1234입니다.';
-        $('#pinInput').value = '';
-      }
-    });
-    $('#pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#btnPinOk').click(); });
     $('#btnSettings').addEventListener('click', openSettings);
     $('#btnTheme').addEventListener('click', function () {
       var next = currentTheme() === 'dark' ? 'light' : 'dark';
@@ -1510,7 +1471,7 @@
       copyText(url).then(function (ok) { toast(ok ? '관전자 공유 링크를 복사했습니다' : '복사하지 못했어요'); });
     });
     $('#btnCopy').addEventListener('click', copyResults);
-    $('#btnNextLeague').addEventListener('click', function () { if (requireAdmin()) startNextLeague(); });
+    $('#btnNextLeague').addEventListener('click', startNextLeague);
     $('#btnNewLeague').addEventListener('click', openNewLeague);
     $('#btnCreateLeague').addEventListener('click', createLeagueFromDraft);
 
@@ -1669,6 +1630,6 @@
     buildResultText: buildResultText,
     rankedRows: rankedRows,
     theme: currentTheme,
-    version: '1.0.5'
+    version: '1.0.6'
   };
 })();

@@ -7,7 +7,7 @@
 <meta name="description" content="EA Sports FC 온라인 미니리그 실시간 순위·일정 라운지">
 <title>⚽ FC 미니리그 라운지</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=1.0.5">
+<link rel="stylesheet" href="style.css?v=1.0.6">
 <script>
 /* 저장된 테마를 첫 페인트 전에 적용해 깜빡임을 막는다 (기본: 라이트) */
 try{document.documentElement.setAttribute('data-theme',localStorage.getItem('fcleague.theme.v1')==='dark'?'dark':'light');}catch(e){}
@@ -22,7 +22,6 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       <span class="mode-chip" id="modeChip" title="동기화 상태">💾 로컬 테스트 모드</span>
       <div class="hdr-actions">
         <button class="btn ghost sm" id="btnShare" type="button" aria-label="공유">🔗<span class="lbl"> 공유</span></button>
-        <button class="btn ghost sm" id="btnAdmin" type="button">🔒 방장 모드</button>
         <button class="btn ghost sm icon" id="btnTheme" type="button" aria-label="다크 테마로 전환" title="다크 테마로 전환">🌙</button>
         <button class="btn ghost sm icon" id="btnSettings" type="button" aria-label="설정">⚙️</button>
       </div>
@@ -134,22 +133,6 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
 
 <div class="toast" id="toast" role="status"></div>
 
-<!-- ── 방장 PIN ───────────────────────────── -->
-<div class="modal" id="modalAdmin" aria-hidden="true">
-  <div class="modal-box sm">
-    <div class="modal-head"><h3>🔒 방장 모드</h3><button class="btn ghost icon close" data-close type="button">✕</button></div>
-    <div class="modal-body">
-      <p class="muted">방장 PIN을 입력하면 점수·대진을 수정할 수 있습니다.</p>
-      <input type="password" id="pinInput" class="input big" inputmode="numeric" autocomplete="off" placeholder="PIN 4자리">
-      <p class="hint" id="pinHint">기본 PIN은 <b>1234</b> 입니다. 설정에서 변경할 수 있어요.</p>
-      <div class="row gap">
-        <button class="btn primary grow" id="btnPinOk" type="button">입장</button>
-        <button class="btn" data-close type="button">취소</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- ── 설정 ───────────────────────────── -->
 <div class="modal" id="modalSettings" aria-hidden="true">
   <div class="modal-box">
@@ -201,9 +184,9 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       </section>
 
       <section class="set-sec">
-        <h4>🔑 방장</h4>
-        <label class="field"><span>수정 이력에 남길 이름</span><input class="input" id="adminName" placeholder="예: 승철"></label>
-        <label class="field"><span>PIN 변경 (4자리)</span><input class="input" id="pinChange" inputmode="numeric" maxlength="4" placeholder="새 PIN"></label>
+        <h4>✍️ 수정 이력에 남길 이름</h4>
+        <p class="muted small">PIN 없이 누구나 경기 결과·순서를 수정할 수 있습니다. 여기에 적은 이름이 이 기기가 남기는 수정 이력에 표시됩니다.</p>
+        <label class="field"><span>이름</span><input class="input" id="adminName" placeholder="예: 승철"></label>
         <button class="btn sm" id="btnSaveAdmin" type="button">저장</button>
       </section>
 
@@ -349,6 +332,6 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   </div>
 </div>
 
-<script src="app.js?v=1.0.5"></script>
+<script src="app.js?v=1.0.6"></script>
 </body>
 </html>
