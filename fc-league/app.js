@@ -1342,9 +1342,10 @@
     } catch (e) {}
   }
 
-  function openNewLeague(opts) {
-    opts = opts || {};
+  // opts 는 받지 않는다 — 창을 열어도 리그는 '리그 시작'을 눌러야 바뀐다.
+  function openNewLeague() {
     var L = state.league;
+    var isEmptyBoard = !!L.placeholder; // 첫 접속·아직 리그를 시작하지 않은 임시 판
     var today = kstDate();
     $('#newDate').value = today;
     var existing = state.history.filter(function (h) { return h.date === today; }).length + (L.date === today && !L.placeholder ? 1 : 0);
@@ -1355,13 +1356,13 @@
       draftParticipants = saved.map(function (p) {
         return { name: String(p.name).trim(), aliases: (p.aliases || []).slice(), late: !!p.late, checked: !!p.checked };
       });
-      if (opts.fresh) draftParticipants.forEach(function (p) { p.checked = false; });
+      if (isEmptyBoard) draftParticipants.forEach(function (p) { p.checked = false; });
     } else {
       draftParticipants = POOL.map(function (p) { return { name: p.name, aliases: p.aliases.slice(), late: false, checked: false }; });
     }
 
-    // 지금 리그의 멤버는 기본으로 선택해 둔다 (첫 방문·새로 시작한 판은 비워 둠)
-    if (!opts.fresh) {
+    // 지금 리그의 멤버는 기본으로 선택해 둔다 (임시 판은 비워 둠)
+    if (!isEmptyBoard) {
       L.participants.forEach(function (p) {
         var found = null;
         draftParticipants.forEach(function (d) { if (d.name === p.name) found = d; });
