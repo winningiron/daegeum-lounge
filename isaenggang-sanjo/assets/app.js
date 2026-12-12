@@ -119,7 +119,10 @@
     var t = Player.playing ? Player.now() : (mOf(curBar) ? mOf(curBar).start : 0);
     var s = sectionsUpTo(t);
     var g = curStage(t);
-    elCurSec.textContent = (g ? g.name : "") + (s && s.text ? " · " + s.text.replace(/^[0-9]+\.\s*/, "") : "");
+    var label = g ? g.name : '';
+    var note = s && s.text ? s.text.replace(/^[0-9]+\.\s*/, '') : '';
+    if (note === label) note = '';
+    elCurSec.textContent = label + (note ? ' · ' + note : '');
     $$(".secs .chip[data-stage]").forEach(function (b) {
       b.classList.toggle("on", !!g && b.dataset.stage === g.name);
     });
@@ -391,6 +394,8 @@
   window.addEventListener("wheel", () => { userScrollAt = Date.now(); }, { passive: true });
   window.addEventListener("touchmove", () => { userScrollAt = Date.now(); }, { passive: true });
   setInterval(() => { follow = Date.now() - userScrollAt > 2600; }, 900);
+  // 재생 중에는 마디가 바뀌지 않아도 장단·구간 이름을 따라가게 한다
+  setInterval(() => { if (Player.playing) paintSection(); }, 800);
 
   function hideHint() { setTimeout(() => { const h = $("#hint"); if (h) h.style.opacity = "0.55"; }, 9000); }
 
