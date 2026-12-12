@@ -418,6 +418,12 @@
     const now = (realAudio.currentTime || 0) * 1000;
     const delta = now - AUD[n - 1];
     if (!isFinite(delta) || Math.abs(delta) < 20) return;
+    // 마디 중간에서 잘못 누르면 장단 전체가 크게 밀리므로 3초를 넘으면 적용하지 않는다
+    if (Math.abs(delta) > 3000) {
+      if (syncInfo) syncInfo.textContent = "마디가 바뀌는 순간에 눌러 주세요(지금은 마디 중간 · " +
+        (delta > 0 ? "+" : "") + (delta / 1000).toFixed(1) + "초 차이)";
+      return;
+    }
     const last = stageEnd.get(n) || MAXBAR;
     for (let b = n; b <= last; b++) {
       const i = b - 1;
