@@ -1,18 +1,30 @@
 /* 이생강류 대금산조(원보 150320) — 화면 조작
-   실전 곡 공통 화면(rhythm-of-bamboo/assets/app.js)에서 마디 번호 0(다스름)과
-   장단·구간 이동을 더한 판. 마디는 번호로 찾는다(마디 0 이 있어 배열 index=n-1 이 아님). */
+   · 소리 두 가지: 🎹 전자음(원보 MusicXML을 장단 템포로 합성) / 🎧 실제 음원(이생강 1997 뿌리깊은나무)
+   · 실제 음원 모드에서는 마디별 음원 시각(data/score.json 의 measures[].a)을 따라 악보가 따라간다.
+   · 마디를 번호로 찾는다(배열 index = n-1). */
 (function () {
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
 
   let data = null;
   let MEAS = new Map();     // 마디번호 → measures 항목
-  let MAXBAR = 565;         // 마지막 마디(PDF 사보 565마디)
-  let bars = [];            // 마디 상자
-  let curBar = 0;
+  let MAXBAR = 565;
+  let bars = [];
+  let curBar = 1;
   let loopOn = false;
   let rate = 1;
   let follow = true;
+
+  // ---------- 소리 모드 ----------
+  let mode = "synth";              // "synth" | "real"
+  let AUD = [];                    // 마디번호-1 → 음원 시작(ms)
+  let realPlaying = false;
+  let pendingSeek = null;
+  let realReady = false;
+  const SYNC_BASE = "sanjo.realsync.v1";
+
+  let stageOf = new Map();         // 마디번호 → stage 객체
+  let stageEnd = new Map();        // 마디번호 → 그 장단의 마지막 마디번호
 
   const elCurBar = $("#curBar");
   const elCurMeter = $("#curMeter");
@@ -28,6 +40,16 @@
   const btnLoop = $("#btnLoop");
   const loopA = $("#loopA");
   const loopB = $("#loopB");
+
+  const srcSynth = $("#srcSynth");
+  const srcReal = $("#srcReal");
+  const srcHint = $("#srcHint");
+  const syncRow = $("#syncRow");
+  const btnSyncHere = $("#btnSyncHere");
+  const btnSyncClear = $("#btnSyncClear");
+  const btnSyncExport = $("#btnSyncExport");
+  const syncInfo = $("#syncInfo");
+  const realAudio = $("#realAudio");
 
   const BAR_ELEMS = new Map();
 
@@ -79,14 +101,18 @@
 
   function fmtRate(v) { return (v / 100).toFixed(2) + "×"; }
   function mOf(n) { return MEAS.get(n) || null; }
+  function isPlaying() { return mode === "real" ? realPlaying : Player.playing; }
 
-  // 장단별 한배 — 다스름은 자유박, 진양조 ♩.=40 · 중모리 ♩=84 · 중중모리 ♩.=80 · 자진모리 ♩.=100
   function barBpm(n) {
     var m = mOf(n) || mOf(MAXBAR);
     var b = (m && m.bpm) || (data && data.bpm) || 60;
     return { bpm: b, unit: (m && m.unit) || "♩" };
   }
   function tempoLabel(ratePct, bar) {
+    if (mode === "real") {
+      var pct = ratePct == null ? (tempo ? Number(tempo.value) : 100) : ratePct;
+      return (pct !== 100 ? fmtRate(pct) + " · " : "") + "실제 음원";
+    }
     var r = barBpm(bar);
     var v = ratePct == null ? r.bpm : r.bpm * ratePct / 100;
     return (ratePct == null ? "" : fmtRate(ratePct) + " · ") + r.unit + "=" + Math.round(v);
@@ -98,189 +124,181 @@
   }
 
   // ----- 구간(장단·조) -----
-  function sectionsUpTo(t) {
+  function sectionsUpToBar(bar) {
     var secs = (data && data.sections) || [];
     var best = null;
     for (var i = 0; i < secs.length; i++) {
-      if (secs[i].ms <= t + 1) best = secs[i]; else break;
+      if ((secs[i].bar || 1) <= bar) best = secs[i]; else break;
     }
     return best;
   }
-  function curStage(t) {
+  function stageForBar(bar) {
     var st = (data && data.stages) || [];
     var best = null;
     for (var i = 0; i < st.length; i++) {
-      if (st[i].ms <= t + 1) best = st[i]; else break;
+      if ((st[i].bar || 1) <= bar) best = st[i]; else break;
     }
     return best;
   }
   function paintSection() {
     if (!elCurSec) return;
-    var barStart = mOf(curBar) ? mOf(curBar).start : 0;
-    // 멈춰 있을 때도 방금 옮긴 위치를 따른다(장단 표기는 마디 중간에 있을 수 있다)
-    var t = Player.playing ? Player.now() : Math.max(Player.state.pos || 0, barStart);
-    var s = sectionsUpTo(t);
-    var g = curStage(t);
-    var label = g ? g.name : '';
-    var note = s && s.text ? s.text.replace(/^[0-9]+\.\s*/, '') : '';
-    if (note === label) note = '';
-    elCurSec.textContent = label + (note ? ' · ' + note : '');
+    var g = stageForBar(curBar);
+    var s = sectionsUpToBar(curBar);
+    var label = g ? g.name : "";
+    var note = s && s.text ? s.text.replace(/^[0-9]+\.\s*/, "") : "";
+    if (note === label) note = "";
+    elCurSec.textContent = label + (note ? " · " + note : "");
     $$(".secs .chip[data-stage]").forEach(function (b) {
       b.classList.toggle("on", !!g && b.dataset.stage === g.name);
     });
   }
 
-  async function boot() {
-    const res = await fetch("data/score.json", { cache: "no-cache" });
-    data = await res.json();
-    Player.setScore(data);
-    (data.measures || []).forEach(function (m) { MEAS.set(m.n, m); });
-    MAXBAR = Math.max.apply(null, (data.measures || []).map(m => m.n));
-    bars = data.bars;
-    buildBars();
-    buildSections();
-    setLoopInputs();
-    curBar = 1;
-    updateNow(1);
-    Player.onBar((bar) => { curBar = bar; updateNow(bar); });
-    if (!data.notes || !data.notes.length) {
-      const dock = document.getElementById("dock");
-      if (dock) {
-        ["btnPlay", "btnPause", "btnStop"].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = "none"; });
-        const hint = document.getElementById("hint");
-        if (hint) hint.textContent = "스캔 악보 — 마디 이동·구간 반복·메트로놈만 됩니다";
-      }
-    }
-    try { await Player.load(); } catch (e) { console.warn(e); }
-    // 악보 그림이 늦게 도착하면 페이지 높이가 바뀌므로, 다 그려진 뒤 현재 마디로 다시 맞춘다
-    $$(".page img").forEach(function (im) {
-      if (im.complete) return;
-      im.addEventListener("load", function () { if (follow && Player.playing) scrollToBar(curBar, true); }, { once: true });
-    });
-    scrollToBar(curBar, true);
-    hideHint();
-  }
+  // ----- 실제 음원 -----
+  function audioSig() { return (data && data.audio && data.audio.sig) || "v1"; }
+  function syncKey() { return SYNC_BASE + "." + audioSig(); }
 
-  function buildBars() {
-    const byPage = {};
-    bars.forEach(b => { (byPage[b.page] = byPage[b.page] || []).push(b); });
-    $$(".page").forEach(fig => {
-      const p = Number(fig.dataset.page);
-      const holder = fig.querySelector(".bars");
-      holder.innerHTML = "";
-      (byPage[p] || []).forEach(b => {
-        const d = document.createElement("div");
-        d.className = "bar";
-        d.dataset.bar = b.n;
-        d.style.left = (b.x0 * 100) + "%";
-        d.style.top = (b.y0 * 100) + "%";
-        d.style.width = ((b.x1 - b.x0) * 100) + "%";
-        d.style.height = ((b.y1 - b.y0) * 100) + "%";
-        d.title = b.n === 0 ? "다스름" : b.n + "마디";
-        d.addEventListener("click", () => onBarClick(b.n));
-        holder.appendChild(d);
-        BAR_ELEMS.set(b.n, d);
-      });
-    });
-    paintLoopMarks();
-  }
-
-  // 장단 칩과 전체 구간 목록
-  function buildSections() {
-    const chipBox = $("#stageChips");
-    if (chipBox) {
-      chipBox.innerHTML = "";
-      (data.stages || []).forEach(function (s) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "chip ghost";
-        b.dataset.stage = s.name;
-        b.textContent = s.name;
-        b.addEventListener("click", function () {
-          // 장단 표기는 마디 중간에 붙어 있을 수 있으니(예: 진양조 = 1마디 4백) 시간으로 마디를 찾는다
-          const m = measuresNear(s.ms) || mOf(1);
-          Player.seek(s.ms);
-          if (Player.playing) Player.start(s.ms);
-          curBar = m.n;
-          updateNow(m.n);
-          scrollToBar(m.n, true);
-        });
-        chipBox.appendChild(b);
-      });
-    }
-    const sel = $("#secAll");
-    if (sel) {
-      sel.innerHTML = "";
-      (data.sections || []).forEach(function (s, i) {
-        const o = document.createElement("option");
-        o.value = String(s.ms);
-        o.textContent = (s.measure || "") + " · " + s.text.replace(/^[0-9]+\.\s*/, "");
-        sel.appendChild(o);
-      });
-      sel.addEventListener("change", function () {
-        const ms = Number(sel.value);
-        Player.seek(ms);
-        if (Player.playing) Player.start(ms);
-        const m = measuresNear(ms);
-        if (m) { curBar = m.n; updateNow(m.n); scrollToBar(m.n, true); }
-      });
-    }
-  }
-
-  function measuresNear(ms) {
-    let best = null;
-    (data.measures || []).forEach(function (m) {
-      if (m.start <= ms + 1) best = m;
-    });
-    return best;
-  }
-
-  function onBarClick(n) {
-    seekBar(n);
-    if (!Player.playing) play();
-  }
-
-  function seekBar(n) {
-    const m = mOf(n);
-    if (!m) return;
-    curBar = n;
-    Player.seek(m.start);
-    updateNow(n);
-    scrollToBar(n, true);
-  }
-
-  function updateNow(n) {
-    const m = mOf(n);
-    if (elCurBar) elCurBar.textContent = (n === 0 || n === 1) ? "다스름" : String(n);
-    if (elCurMeter) {
-      if (!m) elCurMeter.textContent = "";
-      else if (m.n === 0 || m.n === 1 || m.senza) elCurMeter.textContent = "자유박";
-      else elCurMeter.textContent = m.ts[0] + "/" + m.ts[1];
-    }
-    refreshTempoLabel(n);
-    BAR_ELEMS.forEach((el, k) => el.classList.toggle("on", k === n));
-    paintSection();
-    if (follow && Player.playing) scrollToBar(n, false);
-  }
-
-  let lastScroll = 0;
-  function scrollToBar(n, force) {
-    const el = BAR_ELEMS.get(n);
-    if (!el) return;
-    const t = Date.now();
-    if (!force && t - lastScroll < 550) return;
-    lastScroll = t;
-    // 마디 상자를 화면 가운데로 — 브라우저 기본 스크롤에 맡겨 페이지 높이가 달라져도 어긋나지 않게 한다
+  function buildAudioTimes() {
+    AUD = (data.measures || []).map(function (m) { return Number(m.a) || 0; });
     try {
-      el.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" });
-    } catch (e) {
-      const r = el.getBoundingClientRect();
-      window.scrollTo(0, window.scrollY + r.top - window.innerHeight * 0.45);
-    }
+      const raw = localStorage.getItem(syncKey());
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (Array.isArray(saved) && saved.length === AUD.length) {
+          AUD = saved.map(function (v) { return Number(v) || 0; });
+        }
+      }
+    } catch (e) { /* 저장된 보정 없음 */ }
+    for (let i = 1; i < AUD.length; i++) if (AUD[i] < AUD[i - 1] + 80) AUD[i] = AUD[i - 1] + 80;
+    // 장단별 마지막 마디
+    stageEnd.clear();
+    (data.stages || []).forEach(function (st, i) {
+      const nextBar = (data.stages[i + 1] && data.stages[i + 1].bar) || (MAXBAR + 1);
+      for (let b = st.bar; b < nextBar; b++) stageEnd.set(b, nextBar - 1);
+    });
   }
 
+  function saveSync() {
+    try { localStorage.setItem(syncKey(), JSON.stringify(AUD.map(function (v) { return Math.round(v); }))); } catch (e) {}
+    paintSyncInfo();
+  }
+  function userSyncCount() {
+    try {
+      const raw = localStorage.getItem(syncKey());
+      if (!raw) return 0;
+      const saved = JSON.parse(raw);
+      if (!Array.isArray(saved)) return 0;
+      const base = (data.measures || []).map(function (m) { return Number(m.a) || 0; });
+      let n = 0;
+      for (let i = 0; i < base.length; i++) if (Math.abs((saved[i] || 0) - base[i]) > 1) n++;
+      return n;
+    } catch (e) { return 0; }
+  }
+  function paintSyncInfo() {
+    if (!syncInfo) return;
+    const n = userSyncCount();
+    syncInfo.textContent = n ? ("싱크 보정 " + n + "마디 저장됨") : "자동 싱크(12음 살리언스 DTW)";
+  }
+
+  function audioBarAt(ms) {
+    // AUD 는 마디 1부터 오름차순
+    let lo = 0, hi = AUD.length - 1, ans = 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (AUD[mid] <= ms + 1) { ans = mid + 1; lo = mid + 1; } else { hi = mid - 1; }
+    }
+    return Math.max(1, Math.min(MAXBAR, ans));
+  }
+  function audioEndOfBar(n) {
+    if (n < MAXBAR) return AUD[n];              // 다음 마디 시작
+    return (data.audio && data.audio.durMs) || AUD[n - 1] + 2400;
+  }
+
+  function setRealTime(ms) {
+    if (!realAudio) return;
+    const t = Math.max(0, ms / 1000);
+    if (realAudio.readyState >= 1) realAudio.currentTime = t;
+    else pendingSeek = ms;
+  }
+
+  function realTick() {
+    if (!realPlaying || mode !== "real") return;
+    const t = (realAudio.currentTime || 0) * 1000;
+    const bar = audioBarAt(t);
+    if (bar !== curBar) { curBar = bar; updateNow(bar); }
+    if (loopOn && t >= audioEndOfBar(Number(loopB.value)) - 10) {
+      const a = Number(loopA.value);
+      setRealTime(AUD[a - 1] || 0);
+    }
+    requestAnimationFrame(realTick);
+  }
+
+  function realPlay() {
+    if (!realAudio) return;
+    if (pendingSeek == null && !realPlaying) {
+      const startMs = AUD[curBar - 1] || 0;
+      // 지금 위치가 마디 안이면 그대로, 아니면 현재 마디 시작에서
+      const t = (realAudio.currentTime || 0) * 1000;
+      if (t < AUD[curBar - 1] || t > audioEndOfBar(curBar) + 400) setRealTime(startMs);
+    }
+    realAudio.playbackRate = rate;
+    const p = realAudio.play();
+    if (p && p.catch) p.catch(function () { realPause(); });
+    if (p && p.then) p.then(function () { realPlaying = true; }, function () { realPause(); });
+    realPlaying = true;
+    btnPlay.textContent = "재생 중";
+    btnPlay.disabled = true;
+    btnPause.disabled = false;
+    requestAnimationFrame(realTick);
+  }
+  function realPause() {
+    if (!realAudio) return;
+    try { realAudio.pause(); } catch (e) {}
+    realPlaying = false;
+    btnPlay.textContent = "재생";
+    btnPlay.disabled = false;
+    btnPause.disabled = true;
+  }
+
+  if (realAudio) {
+    realAudio.addEventListener("loadedmetadata", function () {
+      realReady = true;
+      if (pendingSeek != null) { realAudio.currentTime = Math.max(0, pendingSeek / 1000); pendingSeek = null; }
+      if (srcHint && mode === "real") srcHint.textContent = "";
+    });
+    realAudio.addEventListener("error", function () {
+      if (srcHint) srcHint.textContent = "음원을 불러오지 못했습니다";
+    });
+    realAudio.addEventListener("waiting", function () {
+      if (srcHint && mode === "real") srcHint.textContent = "음원 준비 중…";
+    });
+    realAudio.addEventListener("playing", function () {
+      if (srcHint && mode === "real") srcHint.textContent = "";
+    });
+    realAudio.addEventListener("pause", function () {
+      if (mode === "real" && realPlaying) realPause();
+    });
+    realAudio.addEventListener("ended", function () { realPause(); });
+  }
+
+  function setMode(next) {
+    if (next === mode) return;
+    if (mode === "real") realPause(); else if (Player.playing) pause();
+    mode = next;
+    bodyEl.classList.toggle("mode-real", mode === "real");
+    if (srcSynth) { srcSynth.classList.toggle("on", mode === "synth"); srcSynth.setAttribute("aria-pressed", String(mode === "synth")); }
+    if (srcReal) { srcReal.classList.toggle("on", mode === "real"); srcReal.setAttribute("aria-pressed", String(mode === "real")); }
+    if (syncRow) syncRow.hidden = mode !== "real";
+    if (btnMetro) { btnMetro.disabled = mode === "real"; btnMetro.classList.toggle("on", mode !== "real" && Player.state.metroOn); }
+    if (metroVol) metroVol.disabled = mode === "real";
+    if (srcHint) srcHint.textContent = mode === "real" ? (realReady ? "" : "음원 불러오는 중…") : "";
+    refreshTempoLabel(curBar);
+    updateNow(curBar);
+  }
+
+  // ----- 재생 조작 -----
   async function play() {
-    const m = mOf(curBar) || mOf(0);
+    if (mode === "real") return realPlay();
+    const m = mOf(curBar) || mOf(1);
     const at = Player.playing ? Player.now() : (Player.state.pos || m.start);
     await Player.start(at);
     btnPlay.textContent = "재생 중";
@@ -290,6 +308,7 @@
   }
 
   function pause() {
+    if (mode === "real") return realPause();
     Player.pause();
     btnPlay.textContent = "재생";
     btnPlay.disabled = false;
@@ -299,8 +318,12 @@
 
   function stop() {
     pause();
-    Player.seek(0);
-    Player.state.pos = 0;
+    if (mode === "real") {
+      setRealTime(AUD[0] || 0);
+    } else {
+      Player.seek(0);
+      Player.state.pos = 0;
+    }
     curBar = 1;
     updateNow(1);
     scrollToBar(1, true);
@@ -311,7 +334,7 @@
   function loopWatch() {
     if (loopTimer) clearTimeout(loopTimer);
     loopTimer = setTimeout(() => {
-      if (!Player.playing) return;
+      if (!Player.playing || mode === "real") return;
       if (loopOn) {
         const a = Number(loopA.value), b = Number(loopB.value);
         const mb = mOf(b), ma = mOf(a);
@@ -344,6 +367,202 @@
     paintLoopMarks();
   }
 
+  // ----- 마디 -----
+  function onBarClick(n) {
+    seekBar(n);
+    if (!isPlaying()) play();
+  }
+
+  function seekBar(n) {
+    n = Math.max(1, Math.min(MAXBAR, n));
+    curBar = n;
+    if (mode === "real") setRealTime(AUD[n - 1] || 0);
+    else { const m = mOf(n); if (m) Player.seek(m.start); }
+    updateNow(n);
+    scrollToBar(n, true);
+  }
+
+  function updateNow(n) {
+    const m = mOf(n);
+    if (elCurBar) elCurBar.textContent = (n === 1) ? "다스름" : String(n);
+    if (elCurMeter) {
+      if (!m) elCurMeter.textContent = "";
+      else if (m.n === 1 || m.senza) elCurMeter.textContent = "자유박";
+      else elCurMeter.textContent = m.ts[0] + "/" + m.ts[1];
+    }
+    refreshTempoLabel(n);
+    BAR_ELEMS.forEach((el, k) => el.classList.toggle("on", k === n));
+    paintSection();
+    if (follow && isPlaying()) scrollToBar(n, false);
+  }
+
+  let lastScroll = 0;
+  function scrollToBar(n, force) {
+    const el = BAR_ELEMS.get(n);
+    if (!el) return;
+    const t = Date.now();
+    if (!force && t - lastScroll < 550) return;
+    lastScroll = t;
+    try {
+      el.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" });
+    } catch (e) {
+      const r = el.getBoundingClientRect();
+      window.scrollTo(0, window.scrollY + r.top - window.innerHeight * 0.45);
+    }
+  }
+
+  // ----- 싱크 보정 -----
+  function syncHere() {
+    if (mode !== "real" || !realAudio) return;
+    const n = Math.max(1, curBar);
+    const now = (realAudio.currentTime || 0) * 1000;
+    const delta = now - AUD[n - 1];
+    if (!isFinite(delta) || Math.abs(delta) < 20) return;
+    const last = stageEnd.get(n) || MAXBAR;
+    for (let b = n; b <= last; b++) {
+      const i = b - 1;
+      AUD[i] = Math.max(0, AUD[i] + delta);
+      if (i > 0 && AUD[i] < AUD[i - 1] + 80) AUD[i] = AUD[i - 1] + 80;
+    }
+    saveSync();
+    const sgn = delta > 0 ? "+" : "";
+    if (syncInfo) syncInfo.textContent = "마디 " + n + " " + sgn + (delta / 1000).toFixed(2) + "초 맞춤 · " + (last - n + 1) + "마디 적용";
+    updateNow(n);
+  }
+
+  function syncClear() {
+    try { localStorage.removeItem(syncKey()); } catch (e) {}
+    AUD = (data.measures || []).map(function (m) { return Number(m.a) || 0; });
+    for (let i = 1; i < AUD.length; i++) if (AUD[i] < AUD[i - 1] + 80) AUD[i] = AUD[i - 1] + 80;
+    paintSyncInfo();
+    if (syncInfo) syncInfo.textContent = "보정을 지웠습니다(자동 싱크로 돌아감)";
+  }
+
+  function syncExport() {
+    const base = (data.measures || []).map(function (m) { return Number(m.a) || 0; });
+    const changed = [];
+    for (let i = 0; i < AUD.length; i++) {
+      const d = Math.round(AUD[i] - base[i]);
+      if (Math.abs(d) > 1) changed.push({ n: i + 1, a: Math.round(AUD[i]), delta: d });
+    }
+    const out = {
+      sig: audioSig(), exportedAt: new Date().toISOString(),
+      count: changed.length,
+      audioTimes: AUD.map(function (v) { return Math.round(v); }),
+      changes: changed
+    };
+    const txt = JSON.stringify(out, null, 1);
+    try {
+      const blob = new Blob([txt], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "sanjo-sync-" + new Date().toISOString().slice(0, 10) + ".json";
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    } catch (e) {}
+    if (syncInfo) syncInfo.textContent = changed.length + "마디 보정을 내려받았습니다";
+  }
+
+  // ----- boot -----
+  async function boot() {
+    const res = await fetch("data/score.json", { cache: "no-cache" });
+    data = await res.json();
+    Player.setScore(data);
+    (data.measures || []).forEach(function (m) { MEAS.set(m.n, m); });
+    MAXBAR = Math.max.apply(null, (data.measures || []).map(m => m.n));
+    bars = data.bars;
+    buildBars();
+    buildSections();
+    setLoopInputs();
+    buildAudioTimes();
+    paintSyncInfo();
+    curBar = 1;
+    updateNow(1);
+    Player.onBar((bar) => { if (mode === "synth") { curBar = bar; updateNow(bar); } });
+    if (!data.notes || !data.notes.length) {
+      const dock = document.getElementById("dock");
+      if (dock) {
+        ["btnPlay", "btnPause", "btnStop"].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = "none"; });
+        const hint = document.getElementById("hint");
+        if (hint) hint.textContent = "스캔 악보 — 마디 이동·구간 반복·메트로놈만 됩니다";
+      }
+    }
+    try { await Player.load(); } catch (e) { console.warn(e); }
+    $$(".page img").forEach(function (im) {
+      if (im.complete) return;
+      im.addEventListener("load", function () { if (follow && isPlaying()) scrollToBar(curBar, true); }, { once: true });
+    });
+    scrollToBar(curBar, true);
+    hideHint();
+  }
+
+  function buildBars() {
+    const byPage = {};
+    bars.forEach(b => { (byPage[b.page] = byPage[b.page] || []).push(b); });
+    $$(".page").forEach(fig => {
+      const p = Number(fig.dataset.page);
+      const holder = fig.querySelector(".bars");
+      holder.innerHTML = "";
+      (byPage[p] || []).forEach(b => {
+        const d = document.createElement("div");
+        d.className = "bar";
+        d.dataset.bar = b.n;
+        d.style.left = (b.x0 * 100) + "%";
+        d.style.top = (b.y0 * 100) + "%";
+        d.style.width = ((b.x1 - b.x0) * 100) + "%";
+        d.style.height = ((b.y1 - b.y0) * 100) + "%";
+        d.title = b.n === 1 ? "다스름" : b.n + "마디";
+        d.addEventListener("click", () => onBarClick(b.n));
+        holder.appendChild(d);
+        BAR_ELEMS.set(b.n, d);
+      });
+    });
+    paintLoopMarks();
+  }
+
+  function buildSections() {
+    const chipBox = $("#stageChips");
+    if (chipBox) {
+      chipBox.innerHTML = "";
+      (data.stages || []).forEach(function (s) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip ghost";
+        b.dataset.stage = s.name;
+        b.textContent = s.name;
+        b.addEventListener("click", function () {
+          const m = measuresNear(s.ms) || mOf(1);
+          seekBar(m.n);
+          if (mode === "synth") { Player.seek(s.ms); if (Player.playing) Player.start(s.ms); }
+        });
+        chipBox.appendChild(b);
+      });
+    }
+    const sel = $("#secAll");
+    if (sel) {
+      sel.innerHTML = "";
+      (data.sections || []).forEach(function (s, i) {
+        const o = document.createElement("option");
+        o.value = String(s.bar || 1);
+        o.textContent = (s.measure || "") + " · " + s.text.replace(/^[0-9]+\.\s*/, "");
+        sel.appendChild(o);
+      });
+      sel.addEventListener("change", function () {
+        const n = Math.max(1, Math.min(MAXBAR, Number(sel.value) || 1));
+        seekBar(n);
+        if (mode === "synth") { const m = mOf(n); if (m) { Player.seek(m.start); if (Player.playing) Player.start(m.start); } }
+      });
+    }
+  }
+
+  function measuresNear(ms) {
+    let best = null;
+    (data.measures || []).forEach(function (m) {
+      if (m.start <= ms + 1) best = m;
+    });
+    return best;
+  }
+
   // ----- wiring -----
   btnPlay.addEventListener("click", play);
   btnPause.addEventListener("click", pause);
@@ -351,11 +570,13 @@
 
   tempo.addEventListener("input", () => {
     rate = Number(tempo.value) / 100;
-    tempoOut.textContent = tempoLabel(Number(tempo.value));
-    Player.setRate(rate);
+    tempoOut.textContent = tempoLabel(Number(tempo.value), curBar);
+    if (mode === "real") { if (realAudio) realAudio.playbackRate = rate; }
+    else Player.setRate(rate);
   });
 
   btnMetro.addEventListener("click", () => {
+    if (mode === "real") return;
     const on = !btnMetro.classList.contains("on");
     btnMetro.classList.toggle("on", on);
     btnMetro.setAttribute("aria-pressed", String(on));
@@ -373,7 +594,7 @@
     btnLoop.classList.toggle("on", loopOn);
     btnLoop.setAttribute("aria-pressed", String(loopOn));
     paintLoopMarks();
-    if (loopOn && Player.playing) loopWatch();
+    if (loopOn && Player.playing && mode === "synth") loopWatch();
   });
 
   [loopA, loopB].forEach(inp => inp.addEventListener("change", () => {
@@ -394,20 +615,25 @@
 
   $$(".refs [data-midi]").forEach(b => b.addEventListener("click", () => Player.audition(Number(b.dataset.midi))));
 
+  if (srcSynth) srcSynth.addEventListener("click", () => setMode("synth"));
+  if (srcReal) srcReal.addEventListener("click", () => setMode("real"));
+  if (btnSyncHere) btnSyncHere.addEventListener("click", syncHere);
+  if (btnSyncClear) btnSyncClear.addEventListener("click", syncClear);
+  if (btnSyncExport) btnSyncExport.addEventListener("click", syncExport);
+
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && isFullscreen()) { exitFullscreen(); return; }
     if (e.target.matches("input, select")) return;
-    if (e.code === "Space") { e.preventDefault(); Player.playing ? pause() : play(); }
+    if (e.code === "Space") { e.preventDefault(); isPlaying() ? pause() : play(); }
     if (e.code === "ArrowRight") { e.preventDefault(); seekBar(Math.min(MAXBAR, curBar + 1)); }
-    if (e.code === "ArrowLeft") { e.preventDefault(); seekBar(Math.max(0, curBar - 1)); }
+    if (e.code === "ArrowLeft") { e.preventDefault(); seekBar(Math.max(1, curBar - 1)); }
   });
 
   let userScrollAt = 0;
   window.addEventListener("wheel", () => { userScrollAt = Date.now(); }, { passive: true });
   window.addEventListener("touchmove", () => { userScrollAt = Date.now(); }, { passive: true });
   setInterval(() => { follow = Date.now() - userScrollAt > 2600; }, 900);
-  // 재생 중에는 마디가 바뀌지 않아도 장단·구간 이름을 따라가게 한다
-  setInterval(() => { if (Player.playing) paintSection(); }, 800);
+  setInterval(() => { if (isPlaying()) paintSection(); }, 800);
 
   function hideHint() { setTimeout(() => { const h = $("#hint"); if (h) h.style.opacity = "0.55"; }, 9000); }
 

@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>이생강류 대금산조 · 다스름~자진모리 · 대금 연습</title>
-<meta name="description" content="이생강 연주 · 백대웅 채보 《이생강류 대금산조》 — 화면은 PDF 사보 38쪽 565마디, 소리는 원보 MusicXML을 장단별 템포(진양조·중모리·중중모리·자진모리)로 재생. 마디 클릭 이동, 장단 이동, 구간 반복, 속도 조절, 메트로놈.">
-<link rel="stylesheet" href="assets/style.css?v=2">
+<meta name="description" content="이생강 연주 · 백대웅 채보 《이생강류 대금산조》 — 화면은 PDF 사보 38쪽 565마디. 소리는 ① 전자음(원보 MusicXML을 장단별 템포로 합성) 또는 ② 실제 음원(이생강 1997 뿌리깊은나무)으로 듣고, 실제 음원 모드에서는 악보 하이라이트가 음원을 따라갑니다. 마디 클릭 이동, 장단 이동, 구간 반복, 속도 조절, 싱크 보정.">
+<link rel="stylesheet" href="assets/style.css?v=20">
 </head>
 <body>
 
 <header class="top">
   <div class="tit">
     <h1>이생강류 대금산조</h1>
-    <p>이생강 연주 · 백대웅 채보 · 다스름~자진모리 565마디 · 장단별 템포</p>
+    <p>이생강 연주 · 백대웅 채보 · 다스름~자진모리 565마디 · 실제 음원 자동 싱크</p>
     <p class="sec-now" id="curSec">다스름</p>
   </div>
   <div class="now">
@@ -22,7 +22,7 @@
   <button class="fs-btn" id="btnFs" type="button" aria-label="악보 전체화면으로 보기" aria-expanded="false">⛶ 전체화면</button>
 </header>
 
-<p class="copyright" style="margin-bottom:6px">※ 화면 악보는 백대웅 채보 <b>PDF 사보(38쪽)</b>이고, 소리는 같은 채보의 원보 MusicXML(150320)을 <b>장단별 템포</b>로 재생합니다 — 다스름은 자유박, 진양조 <b>♩.=40</b>, 중모리 <b>♩=84</b>, 중중모리 <b>♩.=80</b>, 자진모리 <b>♩.=100</b>. 원보에 장단별 템포 표기가 없어 문헌의 장단 빠르기(진양 35~50 · 중모리 84~92 · 중중모리 80~96 · 자진모리 96~144)로 계산했습니다. 전체 약 43분.</p>
+<p class="copyright" style="margin-bottom:6px">※ 화면 악보는 백대웅 채보 <b>PDF 사보(38쪽·565마디)</b>입니다. 소리는 두 가지 — <b>🎹 전자음</b>은 같은 채보의 원보 MusicXML(150320)을 장단별 템포(다스름 자유박 · 진양조 ♩.=40 · 중모리 ♩=84 · 중중모리 ♩.=80 · 자진모리 ♩.=100)로 합성한 것이고, <b>🎧 실제 음원</b>은 <b>이생강 대금산조 「뿌리깊은나무」(1997)</b> 실연 음원(44분 18초)입니다. 실제 음원 모드의 마디 시각은 장단 경계와 음높이 대조(DTW)로 자동 산출했고, 미세 오차는 <b>[지금 마디 싱크 맞추기]</b>로 들으면서 보정할 수 있습니다.</p>
 
 <main id="score" aria-label="악보">
   <figure class="page" data-page="1">
@@ -183,6 +183,15 @@
 <div class="dock" id="dock">
   <div class="grip" id="grip" aria-hidden="true"></div>
 
+  <div class="row src">
+    <span class="lab">소리</span>
+    <div class="src-chips" role="group" aria-label="소리 종류">
+      <button id="srcSynth" class="chip on" type="button" aria-pressed="true">🎹 전자음</button>
+      <button id="srcReal" class="chip" type="button" aria-pressed="false">🎧 실제 음원</button>
+    </div>
+    <span class="srchint" id="srcHint"></span>
+  </div>
+
   <div class="row transport">
     <button id="btnPlay" class="main" aria-label="재생">재생</button>
     <button id="btnPause" aria-label="일시정지" disabled>일시정지</button>
@@ -217,6 +226,13 @@
     <button id="btnLoopHere" class="chip ghost" title="지금 마디를 시작으로">A←현재</button>
   </div>
 
+  <div class="row syncer" id="syncRow" hidden>
+    <button id="btnSyncHere" class="chip" type="button" title="지금 재생 위치를 현재 마디의 시작으로">⏱ 지금 마디 싱크 맞추기</button>
+    <button id="btnSyncClear" class="chip ghost" type="button">보정 지우기</button>
+    <button id="btnSyncExport" class="chip ghost" type="button">내보내기</button>
+    <span class="srchint" id="syncInfo"></span>
+  </div>
+
   <div class="row refs">
     <span class="lab">기준음</span>
     <button class="chip ghost" data-midi="58">B♭3 저취</button>
@@ -227,7 +243,8 @@
 
 <button class="fs-exit" id="fsExit" type="button" aria-label="전체화면 나가기">✕ 전체화면 나가기</button>
 
+<audio id="realAudio" src="audio/sanjo-master.mp3" preload="metadata" playsinline></audio>
 <script src="assets/player.js?v=1"></script>
-<script src="assets/app.js?v=10"></script>
+<script src="assets/app.js?v=20"></script>
 </body>
 </html>

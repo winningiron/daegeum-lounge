@@ -319,3 +319,29 @@ body.fs-score .fs-exit { display: inline-flex; align-items: center; gap: 4px; }
 /* 장단 줄이 늘어난 만큼 아래 여백을 잡는다 */
 :root { --dock-h: 258px; }
 @media (min-width: 820px) { :root { --dock-h: 196px; } }
+
+/* ---------- 이생강류 대금산조: 소리 전환 · 싱크 보정 ---------- */
+.row.src .src-chips { display: flex; gap: 6px; }
+.row.src .chip { white-space: nowrap; }
+.srchint { font-size: 11.5px; color: var(--ink-3); margin-left: auto; text-align: right; word-break: keep-all; }
+.row.syncer[hidden] { display: none; }
+.row.syncer { gap: 6px; }
+.row.syncer .chip { font-size: 12px; padding: 6px 10px; }
+#btnSyncHere { font-weight: 600; border-color: rgba(138, 109, 59, 0.45); color: #6d5427; background: var(--accent-soft); }
+body.mode-real .row.metro { opacity: 0.42; }
+body.mode-real .row.metro button,
+body.mode-real .row.metro input { pointer-events: none; }
+
+/* 도크 줄이 늘어난 만큼 여백을 다시 잡는다 */
+:root { --dock-h: 302px; }
+@media (min-width: 820px) {
+  :root { --dock-h: 250px; }
+  .dock .row.src { grid-column: 1 / -1; grid-row: 1; }
+  .dock .row.transport { grid-row: 2; }
+  .dock .row.metro { grid-row: 2; }
+  .dock .row.speed { grid-row: 3; }
+  .dock .row.loop { grid-row: 3; }
+  .dock .row.secs { grid-row: 4; }
+  .dock .row.syncer { grid-column: 1 / -1; grid-row: 5; }
+  .dock .row.refs { grid-row: 6; }
+}
