@@ -1218,9 +1218,119 @@
     });
   }
 
+  // ─────────────────────────── 이달의 어워드 (참가·다득점·철벽 수비·다승·무승부·기부천사)
+  // 그 달(state.history + 현재 리그) 가운데 결과가 하나라도 난 리그만 센다. 진행 중인 리그도 포함.
+  function monthLeagues(month) {
+    var out = [];
+    (state.history || []).forEach(function (lg) {
+      if (lg && String(lg.date || '').slice(0, 7) === month) out.push(migrateHistory(lg));
+    });
+    var cur = state.league;
+    if (cur && !cur.placeholder && String(cur.date || '').slice(0, 7) === month) {
+      var dup = out.some(function (h) { return h.id && h.id === cur.id; });
+      if (!dup) out.push(cur);
+    }
+    return out.filter(function (L) {
+      return (L.matches || []).some(function (m) { return m.status === 'done'; });
+    });
+  }
+
+  function monthAgg(month) {
+    var agg = {};
+    var ensure = function (name) {
+      if (!agg[name]) agg[name] = { name: name, leagues: 0, matches: 0, goals: 0, conceded: 0, wins: 0, draws: 0, losses: 0 };
+      return agg[name];
+    };
+    monthLeagues(month).forEach(function (L) {
+      var byId = {};
+      (L.participants || []).forEach(function (p) { byId[p.id] = p.name; ensure(p.name).leagues++; });
+      (L.matches || []).forEach(function (m) {
+        if (m.status !== 'done') return;
+        var sa = Number(m.scoreA) || 0, sb = Number(m.scoreB) || 0;
+        var A = byId[m.a], B = byId[m.b];
+        if (!A || !B) return;
+        var a = ensure(A), b = ensure(B);
+        a.matches++; b.matches++;
+        a.goals += sa; a.conceded += sb;
+        b.goals += sb; b.conceded += sa;
+        if (sa > sb) { a.wins++; b.losses++; }
+        else if (sa < sb) { b.wins++; a.losses++; }
+        else { a.draws++; b.draws++; }
+      });
+    });
+    return Object.keys(agg).map(function (k) { return agg[k]; });
+  }
+
+  // 후보 중 1위(공동 포함) — score가 같은 사람을 모두 돌려준다.
+  function awardTop(list, score, filter) {
+    var pool = list.filter(function (r) { return !filter || filter(r); });
+    if (!pool.length) return [];
+    var best = -Infinity;
+    pool.forEach(function (r) { var v = score(r); if (v > best) best = v; });
+    return pool.filter(function (r) { return score(r) === best; })
+      .sort(function (a, b) { return (score(b) - score(a)) || a.name.localeCompare(b.name, 'ko'); });
+  }
+
+  function hallAwards(month) {
+    var list = monthAgg(month);
+    var defs = [
+      { icon: '🗓️', name: '참가상',
+        score: function (r) { return r.leagues * 1000 + r.matches; },
+        desc: function (r) { return r.leagues + '회 참여 · ' + r.matches + '경기'; } },
+      { icon: '⚽', name: '다득점상',
+        score: function (r) { return r.goals; }, filter: function (r) { return r.goals > 0; },
+        desc: function (r) { return '총 ' + r.goals + '골 · ' + r.matches + '경기'; } },
+      { icon: '🧱', name: '철벽 수비상',
+        score: function (r) { return -(r.conceded / r.matches); }, filter: function (r) { return r.matches >= 2; },
+        desc: function (r) { return '경기당 ' + (r.conceded / r.matches).toFixed(2) + '실점 · ' + r.matches + '경기 ' + r.conceded + '실점'; } },
+      { icon: '🔥', name: '다승왕',
+        score: function (r) { return r.wins; }, filter: function (r) { return r.wins > 0; },
+        desc: function (r) { return r.wins + '승 · ' + r.matches + '경기'; } },
+      { icon: '🤝', name: '무승부 장인',
+        score: function (r) { return r.draws; }, filter: function (r) { return r.draws > 0; },
+        desc: function (r) { return r.draws + '무 · ' + r.matches + '경기'; } },
+      { icon: '😇', name: '기부천사',
+        score: function (r) { return r.conceded; }, filter: function (r) { return r.conceded > 0; },
+        desc: function (r) { return r.conceded + '실점 · ' + r.matches + '경기'; } }
+    ];
+    return {
+      hasData: list.length > 0,
+      cards: defs.map(function (d) {
+        var top = awardTop(list, d.score, d.filter);
+        return { icon: d.icon, name: d.name, winners: top, desc: top.length ? d.desc(top[0]) : '' };
+      })
+    };
+  }
+
+  function renderHallAwards(month) {
+    var el = $('#hallAwards');
+    if (!el) return;
+    var a = hallAwards(month);
+    var word = month === kstMonth() ? '이달' : (Number(String(month).slice(5, 7)) + '월');
+    if (!a.hasData) {
+      el.innerHTML = '<div class="award-empty">' + word + ' 첫 리그가 끝나면 ' + word + '의 참가상·다득점상·철벽 수비상·다승왕·무승부 장인·기부천사가 여기에 걸립니다.</div>';
+      return;
+    }
+    el.innerHTML = a.cards.map(function (c) {
+      var shown = c.winners.slice(0, 3);
+      var who = shown.length
+        ? shown.map(function (w) {
+            return '<span class="aw-p">' + emblemSVG(w.name, 18) + '<b>' + esc(w.name) + '</b></span>';
+          }).join('') +
+          (c.winners.length > shown.length ? '<span class="aw-more">외 ' + (c.winners.length - shown.length) + '명</span>' : '')
+        : '<span class="aw-none">아직 없음</span>';
+      return '<div class="award-card' + (shown.length ? '' : ' dim') + '">' +
+        '<div class="aw-k">' + c.icon + ' ' + word + '의 ' + c.name + '</div>' +
+        '<div class="aw-who">' + who + '</div>' +
+        '<div class="aw-sub">' + (shown.length ? esc(c.desc) : '기록이 쌓이면 걸립니다') + '</div>' +
+        '</div>';
+    }).join('');
+  }
+
   function renderHall() {
     var p = hallMonth.split('-');
     $('#hallMonth').textContent = p[0] + '년 ' + Number(p[1]) + '월';
+    renderHallAwards(hallMonth);
     var rows = hallRows(hallMonth);
     var el = $('#hallList');
     if (!rows.length) {

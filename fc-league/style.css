@@ -463,6 +463,23 @@ html[data-theme="dark"] .count-picker button.on{border-color:rgba(198,255,61,.5)
 /* ── hall ── */
 .month-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 10px}
 .month-nav strong{font-size:15px}
+/* ── 월간 어워드 (6장 카드 그리드) ── */
+.awards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.award-card{
+  min-width:0;display:flex;flex-direction:column;gap:3px;
+  background:var(--card);border:1px solid var(--line);border-radius:13px;
+  padding:9px 11px;box-shadow:var(--card-shadow);
+}
+.award-card .aw-k{font-size:10.5px;font-weight:900;color:var(--th-txt);letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.award-card .aw-who{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.award-card .aw-p{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%}
+.award-card .aw-p b{font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:6.6em}
+.award-card .aw-more{font-size:10.5px;font-weight:800;color:var(--muted)}
+.award-card .aw-none{font-size:12.5px;font-weight:800;color:var(--muted)}
+.award-card .aw-sub{font-size:10.5px;font-weight:700;color:var(--note-txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.award-card.dim{opacity:.72;border-style:dashed}
+.award-empty{grid-column:1/-1;padding:12px;border:1px dashed var(--line);border-radius:12px;background:var(--input-bg);color:var(--muted);font-size:12px;line-height:1.5;text-align:center}
+@media (max-width:359px){.awards{grid-template-columns:1fr}}
 .hall-list{display:flex;flex-direction:column;gap:8px}
 .hrow{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px;box-shadow:var(--card-shadow)}
 .hrow .medal{font-size:22px;text-align:center}
