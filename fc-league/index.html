@@ -36,7 +36,7 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       <span class="progress-text" id="progressText">0 / 0경기 완료</span>
       <span class="hdr-sub-right">
         <span class="defending" id="defendingChip">디펜딩 챔피언 —</span>
-        <span class="ver-chip" id="verChip" title="앱 버전">v1.3.4</span>
+        <span class="ver-chip" id="verChip" role="button" tabindex="0" title="앱 버전 v1.3.4 · 업데이트 내역 보기" aria-label="앱 버전 v1.3.4, 업데이트 내역 보기">v1.3.4</span>
       </span>
     </div>
     <div class="progressbar"><i id="progressBar" style="width:0%"></i></div>
@@ -188,7 +188,7 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
     <section class="tab-panel" id="tab-history">
       <div class="section-head">
         <h2>과거 리그 기록</h2>
-        <span class="hint">날짜별 결과</span>
+        <span class="head-acts"><button class="btn ghost sm" id="btnNewsOpen2" type="button">📣 업데이트 내역</button></span>
       </div>
       <div id="historyList" class="history-list"></div>
     </section>
@@ -318,6 +318,7 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
             </select>
           </label>
           <button class="btn primary sm" id="btnSaveGemini" type="button">키 저장</button>
+          <button class="btn ghost sm" id="btnNewsOpen" type="button">📣 업데이트 내역 (v1.3.4)</button>
           <p class="hint">이전 2.5·2.0·1.5 모델은 제공이 종료되어, 저장된 모델은 자동으로 <b>gemini-3.5-flash-lite</b>로 바뀝니다(키는 그대로). 고른 모델이 404를 내면 3.8-flash → 2.5-flash-lite → 쓸 수 있는 flash 모델 순서로 자동 재시도합니다.</p>
           <p class="hint">키 발급: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></p>
         </section>
@@ -437,6 +438,23 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       <div class="row gap center">
         <button class="btn primary" id="btnCeremonyCopy" type="button">📋 결과 복사</button>
         <button class="btn" id="btnCeremonyClose" type="button">닫기</button>
+      </div>
+      <button class="btn ghost sm ceremony-never" id="btnCeremonyNever" type="button">👁️ 이 우승 다시 보지 않기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 업데이트 안내 ─────────────────────────── -->
+<div class="modal news" id="modalNews" aria-hidden="true">
+  <div class="modal-box news-box">
+    <div class="modal-head"><h3>📣 업데이트 내역</h3><button class="btn ghost icon close" data-close type="button">✕</button></div>
+    <div class="modal-body">
+      <div class="news-lead"><b>v1.3.4</b><span id="newsVersion">2026-12-13</span></div>
+      <ul class="news-list" id="newsList"></ul>
+      <p class="hint">이 안내는 헤더의 <b>버전 표기(v1.3.4)</b>나 <b>📣 업데이트 내역</b> 버튼으로 언제든 다시 볼 수 있습니다.</p>
+      <div class="row gap right">
+        <button class="btn ghost" id="btnNewsNever" type="button">이 버전 다시 보지 않기</button>
+        <button class="btn primary" id="btnNewsClose" type="button">닫기</button>
       </div>
     </div>
   </div>

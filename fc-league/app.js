@@ -12,7 +12,8 @@
   var LS_GEMINI = 'fcleague.gemini.v1';
   var LS_LOCAL = 'fcleague.local.v1';
   var LS_ROSTER = 'fcleague.roster.v1';
-  var SS_CEREMONY = 'fcleague.ceremony.v1';
+  var LS_CER_SEEN = 'fcleague.ceremonySeen.v1'; // 한 번 본/다시 보지 않은 우승 세레머니 (key · 리그 id)
+  var LS_NEWS = 'fcleague.news.v1';             // 업데이트 안내를 닫은 버전
   var LS_THEME = 'fcleague.theme.v1';
   var FB_PATH = 'fc-league/state';
   var FB_VER = '10.12.2';
@@ -1196,7 +1197,9 @@
   // ─────────────────────────── 렌더: 전당
   function hallRows(month) {
     var leagues = state.history.slice();
-    if (allDone(state.league)) leagues = leagues.concat([state.league]);
+    var seen = {};
+    leagues.forEach(function (h) { if (h && h.id) seen[h.id] = 1; });
+    if (state.league && allDone(state.league) && !seen[state.league.id]) leagues = leagues.concat([state.league]); // 같은 리그 중복 집계 방지
     var agg = {};
     leagues.forEach(function (lg) {
       if (!lg || !lg.participants || !lg.matches) return;
@@ -1461,39 +1464,56 @@
   }
 
   // ─────────────────────────── 렌더: 기록
+  function historyCardHTML(L, opts) {
+    opts = opts || {};
+    var table = computeTable(L);
+    var champs = table.filter(function (r) { return r.rank === 1; }).map(function (r) { return r.name; });
+    var complete = allDone(L);
+    var hid = esc(L.id || '');
+    var cur = !!opts.current;
+    return '<div class="hcard' + (cur ? ' now' : '') + '" data-hid="' + hid + '">' +
+      '<div class="hc-top"><h3>' + esc(L.name) + '</h3><span class="hc-date">' + esc(L.date || '') + (cur ? ' · 현재 리그' : (complete ? '' : ' · 중단')) + '</span>' +
+        (cur ? '' : '<button class="hc-dots" data-act="hmenu" data-id="' + hid + '" type="button" aria-label="기록 메뉴" aria-expanded="false">⋯</button>') +
+      '</div>' +
+      (cur ? '' : '<div class="hc-menu" hidden>' +
+        '<button class="hc-del" data-act="hdel" data-id="' + hid + '" type="button">🗑️ 이 기록 삭제</button>' +
+      '</div>') +
+      '<div class="champ-line">' + (complete ? '🏆 ' + esc(champs.join(' · ')) : '⚠️ 중단된 리그 — 월 집계 제외') + '</div>' +
+      '<table><thead><tr><th>#</th><th>참가자</th><th>승점</th><th>승</th><th>무</th><th>패</th><th>득실</th></tr></thead><tbody>' +
+        table.map(function (r) {
+          return '<tr><td>' + r.rank + '</td><td>' + esc(r.name) + '</td><td><b>' + r.pts + '</b></td><td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l + '</td><td>' + signed(r.gd) + '</td></tr>';
+        }).join('') +
+      '</tbody></table>' +
+      '<div class="hc-acts">' +
+        (complete ? '<button class="btn ghost sm" data-act="hcer" data-id="' + hid + '" type="button">🏆 세레머니 보기</button>' : '') +
+        '<button class="btn ghost sm" data-act="hdet" data-id="' + hid + '" type="button" aria-expanded="false">🔎 상세 보기</button>' +
+      '</div>' +
+      '<details class="hc-det"><summary>경기 스코어 보기</summary><div class="score-list">' +
+        (L.matches || []).map(function (m) {
+          return '<div>' + m.no + '. ' + esc(pNameIn(L, m.a)) + ' ' + (m.status === 'done' ? (m.scoreA + ' : ' + m.scoreB) : 'vs') + ' ' + esc(pNameIn(L, m.b)) + '</div>';
+        }).join('') +
+      '</div></details></div>';
+  }
+
   function renderHistory() {
     var el = $('#historyList');
+    if (!el) return;
     var items = state.history.slice().sort(function (a, b) {
       return String(b.date || '').localeCompare(String(a.date || '')) || (b.closedAt || 0) - (a.closedAt || 0);
     });
-    if (!items.length) {
+    var has = {};
+    items.forEach(function (lg) { if (lg && lg.id) has[lg.id] = 1; });
+    // 방금 끝난 현재 리그도 history 에 아직 안 들어갔을 뿐이지, 기록 목록 맨 위에 보여 준다(중복 없이).
+    var nowCard = '';
+    var L = state.league;
+    if (L && !L.placeholder && allDone(L) && L.matches && L.matches.length && !has[L.id]) {
+      nowCard = historyCardHTML(migrateHistory(L), { current: true });
+    }
+    if (!items.length && !nowCard) {
       el.innerHTML = '<div class="empty">아직 지난 리그 기록이 없습니다.<br>다음 리그를 시작하면 이곳에 보관됩니다.</div>';
       return;
     }
-    el.innerHTML = items.map(function (lg) {
-      var L = migrateHistory(lg);
-      var table = computeTable(L);
-      var champs = table.filter(function (r) { return r.rank === 1; }).map(function (r) { return r.name; });
-      var complete = allDone(L);
-      var hid = esc(lg.id || '');
-      return '<div class="hcard" data-hid="' + hid + '">' +
-        '<div class="hc-top"><h3>' + esc(L.name) + '</h3><span class="hc-date">' + esc(L.date || '') + (complete ? '' : ' · 중단') + '</span>' +
-          '<button class="hc-dots" data-act="hmenu" data-id="' + hid + '" type="button" aria-label="기록 메뉴" aria-expanded="false">⋯</button></div>' +
-        '<div class="hc-menu" hidden>' +
-          '<button class="hc-del" data-act="hdel" data-id="' + hid + '" type="button">🗑️ 이 기록 삭제</button>' +
-        '</div>' +
-        '<div class="champ-line">' + (complete ? '🏆 ' + esc(champs.join(' · ')) : '⚠️ 중단된 리그 — 월 집계 제외') + '</div>' +
-        '<table><thead><tr><th>#</th><th>참가자</th><th>승점</th><th>승</th><th>무</th><th>패</th><th>득실</th></tr></thead><tbody>' +
-          table.map(function (r) {
-            return '<tr><td>' + r.rank + '</td><td>' + esc(r.name) + '</td><td><b>' + r.pts + '</b></td><td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l + '</td><td>' + signed(r.gd) + '</td></tr>';
-          }).join('') +
-        '</tbody></table>' +
-        '<details><summary>경기 스코어 보기</summary><div class="score-list">' +
-          L.matches.map(function (m) {
-            return '<div>' + m.no + '. ' + esc(pNameIn(L, m.a)) + ' ' + (m.status === 'done' ? (m.scoreA + ' : ' + m.scoreB) : 'vs') + ' ' + esc(pNameIn(L, m.b)) + '</div>';
-          }).join('') +
-        '</div></details></div>';
-    }).join('');
+    el.innerHTML = nowCard + items.map(function (lg) { return historyCardHTML(migrateHistory(lg)); }).join('');
   }
 
   // 기록 카드 ⋯ → 삭제는 두 단계(메뉴 열기 → 확인 창)를 거친다.
@@ -1860,7 +1880,89 @@
     showResultPop(change, opts.ceremony ? function () { maybeCeremony(); } : null);
   }
 
+  // ─────────────────────────── 업데이트 안내
+  var UPDATE_NOTES = {
+    version: '1.3.4',
+    date: '2026-12-13',
+    items: [
+      { icon: '📊', title: '순위표를 더 읽기 쉽게', text: '경기수 바로 옆으로 승점을 옮기고, 승은 초록 · 무는 앰버 · 패는 빨강으로 구분했습니다. 0인 칸은 흐리게.' },
+      { icon: '✨', title: '저장된 캐처로도 AI 점수 읽기', text: '이미 저장되어 화면에 떠 있는 경기 캐처를 Ctrl+V 없이 그대로 읽어 점수를 넣습니다.' },
+      { icon: '🤖', title: 'Gemini 모델 자동 폴백', text: '기본을 gemini-3.5-flash-lite로 바꾸고, 404가 나면 다음 모델 → 쓸 수 있는 flash 모델 순서로 자동 재시도합니다.' },
+      { icon: '🏆', title: '전당 월간 어워드 6종', text: '참가상 · 다득점상 · 철벽 수비상 · 다승왕 · 무승부 장인 · 기부천사.' },
+      { icon: '⚔️', title: '1:1 상대 전적', text: '두 선수를 골라 이번 달·전체 통산 맞대결 전적과 승률, 득실을 봅니다.' },
+      { icon: '🔔', title: '우승 세레머니 다시 보지 않기', text: '한 번 본 우승 화면은 새로고침해도 다시 뜨지 않습니다. 필요할 때만 직접 엽니다.' }
+    ]
+  };
+
+  function newsStore() {
+    try { var o = JSON.parse(localStorage.getItem(LS_NEWS) || '{}') || {}; return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+  }
+  function newsShouldAuto() {
+    var o = newsStore();
+    if (o.never && String(o.never) === String(APP_VERSION)) return false;
+    return o.v !== String(APP_VERSION);
+  }
+  function newsMark(never) {
+    var o = newsStore();
+    o.v = String(APP_VERSION);
+    if (never) o.never = String(APP_VERSION);
+    try { localStorage.setItem(LS_NEWS, JSON.stringify(o)); } catch (e) {}
+  }
+  // force=true면 사용자가 버전 표기·버전 안내를 직접 눌렀을 때(닫았어도 언제든 다시 열기)
+  function showUpdateNotes(force) {
+    if (!force && !newsShouldAuto()) return false;
+    var list = $('#newsList');
+    if (list) {
+      list.innerHTML = UPDATE_NOTES.items.map(function (it) {
+        return '<li><span class="nw-ic">' + it.icon + '</span><div class="nw-tx"><b>' + esc(it.title) + '</b><p>' + esc(it.text) + '</p></div></li>';
+      }).join('');
+    }
+    var ver = $('#newsVersion');
+    if (ver) ver.textContent = 'v' + UPDATE_NOTES.version + (UPDATE_NOTES.date ? ' · ' + UPDATE_NOTES.date : '');
+    openModal('modalNews');
+    return true;
+  }
+
   // ─────────────────────────── 세레머니
+  function ceremonyStore() {
+    try { var o = JSON.parse(localStorage.getItem(LS_CER_SEEN) || '{}') || {}; return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+  }
+  function ceremonyList(name) {
+    var o = ceremonyStore();
+    return Array.isArray(o[name]) ? o[name].slice() : [];
+  }
+  function ceremonyRemember(name, val) {
+    if (!val) return;
+    var o = ceremonyStore();
+    var arr = Array.isArray(o[name]) ? o[name].slice() : [];
+    if (arr.indexOf(val) < 0) arr.push(val);
+    o[name] = arr.slice(-80);
+    try { localStorage.setItem(LS_CER_SEEN, JSON.stringify(o)); } catch (e) {}
+  }
+  function ceremonyKey(L, champs, complete) {
+    return L.id + ':' + champs.map(function (c) { return c.name; }).join(',') + ':' + (complete ? 'F' : 'C');
+  }
+  var curCeremony = null; // 지금 떠 있는 세레머니 — 닫을 때 '다시 보지 않기'를 리그 단위로 기록
+
+  function closeCeremony(never) {
+    if (curCeremony) {
+      if (curCeremony.key) ceremonyRemember('seen', curCeremony.key);
+      if (never && curCeremony.leagueId) ceremonyRemember('never', curCeremony.leagueId);
+    }
+    curCeremony = null;
+    closeModal('modalCeremony');
+  }
+
+  // 과거·마감 리그의 세레머니 다시 보기
+  function showCeremonyForLeague(L) {
+    if (!L) return;
+    var rows = computeTable(L);
+    var champs = rows.filter(function (r) { return r.rank === 1; });
+    if (!champs.length) { toast('이 리그에는 우승 기록이 없습니다'); return; }
+    var complete = allDone(L);
+    showCeremony(champs, rows, complete, { key: ceremonyKey(L, champs, complete), leagueId: L.id });
+  }
+
   function maybeCeremony() {
     var L = state.league;
     var rows = rankedRows();
@@ -1869,13 +1971,18 @@
     if (complete) champs = rows.filter(function (r) { return r.rank === 1; });
     else champs = rows.filter(function (r) { return r.minRank === 1 && r.maxRank === 1; });
     if (!champs.length) return;
-    var key = L.id + ':' + champs.map(function (c) { return c.name; }).join(',') + ':' + (complete ? 'F' : 'C');
-    try { if (sessionStorage.getItem(SS_CEREMONY) === key) return; sessionStorage.setItem(SS_CEREMONY, key); } catch (e) {}
-    showCeremony(champs, rows, complete);
+    var key = ceremonyKey(L, champs, complete);
+    // 그 리그를 '다시 보지 않기'로 정했거나, 이미 본 우승 화면이면 자동으로 띄우지 않는다.
+    if (ceremonyList('never').indexOf(L.id) >= 0) return;
+    if (ceremonyList('seen').indexOf(key) >= 0) return;
+    showCeremony(champs, rows, complete, { key: key, leagueId: L.id });
   }
 
-  function showCeremony(champs, rows, complete) {
+  // dropped: 세션 기억 대신 localStorage(LS_CER_SEEN)로 본 화면을 기억한다.
+  function showCeremony(champs, rows, complete, ctx) {
     var names = champs.map(function (c) { return c.name; });
+    if (ctx && ctx.key) ceremonyRemember('seen', ctx.key); // 한 번 띄운 화면은 새로고침해도 다시 안 뜨게
+    curCeremony = ctx || null;
     $('#ceremonyKicker').textContent = complete ? 'CHAMPION' : '우승 확정';
     $('#ceremonyName').textContent = names.join(' · ');
     $('#ceremonyLine').textContent = complete ? '리그 우승을 축하합니다!' : '남은 경기 결과와 상관없이 우승을 확정했습니다!';
@@ -1903,6 +2010,7 @@
     var L = state.league;
     if (!L || !L.matches.length) return;
     if (!L.matches.some(function (m) { return m.status === 'done'; })) return; // 아직 한 경기도 없으면 보관하지 않음
+    if ((state.history || []).some(function (h) { return h && h.id === L.id; })) return; // 같은 리그 중복 보관 방지
     var copy = JSON.parse(JSON.stringify(L));
     copy.matches = copy.matches.map(function (m) { var c = JSON.parse(JSON.stringify(m)); c.thumb = null; return c; });
     copy.closed = true; copy.closedAt = Date.now();
@@ -2969,7 +3077,8 @@
     if (cfg) initFirebase(cfg).then(function () { renderAll(); });
     document.body.classList.add('is-admin');
     booted = true;
-    setTimeout(function () { maybeCeremony(); }, 500);
+    // 새 버전 첫 진입: 업데이트 안내를 먼저 보여 주고, 없으면 우승 세레머니 자동 확인
+    if (!showUpdateNotes(false)) setTimeout(function () { maybeCeremony(); }, 500);
   }
 
   // 탭 구조: 확장은 TABS + index.html 탭 버튼 + TAB_RENDER 세 곳만 손대면 된다.
@@ -3002,10 +3111,16 @@
       var closer = e.target.closest('[data-close]');
       if (closer) {
         var modal = closer.closest('.modal');
-        if (modal) closeModal(modal.id);
+        if (modal) {
+          if (modal.id === 'modalCeremony') closeCeremony(false);
+          else if (modal.id === 'modalNews') { newsMark(false); closeModal('modalNews'); setTimeout(function () { maybeCeremony(); }, 400); }
+          else closeModal(modal.id);
+        }
         return;
       }
       if (e.target.classList && e.target.classList.contains('modal')) {
+        if (e.target.id === 'modalCeremony') { closeCeremony(false); return; }
+        if (e.target.id === 'modalNews') { newsMark(false); closeModal('modalNews'); setTimeout(function () { maybeCeremony(); }, 400); return; }
         if (e.target.classList.contains('ceremony') || e.target.classList.contains('zoom')) closeModal(e.target.id);
         else if (!e.target.closest('.modal-box')) closeModal(e.target.id);
         return;
@@ -3043,7 +3158,24 @@
       else if (act === 'copy') copyResults();
       else if (act === 'ceremony') {
         var rows = rankedRows();
-        showCeremony(rows.filter(function (r) { return r.rank === 1; }), rows, true);
+        var champs = rows.filter(function (r) { return r.rank === 1; });
+        showCeremony(champs, rows, allDone(state.league), { key: ceremonyKey(state.league, champs, allDone(state.league)), leagueId: state.league.id });
+      }
+      else if (act === 'hcer') {
+        var hid2 = el.getAttribute('data-id');
+        var hL = null;
+        (state.history || []).forEach(function (h) { if (h && h.id === hid2) hL = h; });
+        if (!hL && state.league && state.league.id === hid2) hL = state.league;
+        if (hL) showCeremonyForLeague(migrateHistory(hL));
+      }
+      else if (act === 'hdet') {
+        var card2 = el.closest('.hcard');
+        var det = card2 ? card2.querySelector('.hc-det') : null;
+        if (det) {
+          det.open = !det.open;
+          el.setAttribute('aria-expanded', det.open ? 'true' : 'false');
+          if (det.open) det.scrollIntoView({ block: 'nearest' });
+        }
       }
       else if (act === 'openEvent') openEventTab();
       else if (act === 'eventBet') pickBet();
@@ -3248,7 +3380,17 @@
 
     // 세레머니
     $('#btnCeremonyCopy').addEventListener('click', copyResults);
-    $('#btnCeremonyClose').addEventListener('click', function () { closeModal('modalCeremony'); });
+    $('#btnCeremonyClose').addEventListener('click', function () { closeCeremony(false); });
+    if ($('#btnCeremonyNever')) $('#btnCeremonyNever').addEventListener('click', function () { closeCeremony(true); });
+    // 업데이트 안내: 닫거나 '이 버전 다시 보지 않기' → 그 버전에서는 자동으로 안 뜨고, 버전 표기·버전 안내 버튼으로는 언제든 다시 열린다.
+    if ($('#btnNewsClose')) $('#btnNewsClose').addEventListener('click', function () { newsMark(false); closeModal('modalNews'); setTimeout(function () { maybeCeremony(); }, 400); });
+    if ($('#btnNewsNever')) $('#btnNewsNever').addEventListener('click', function () { newsMark(true); closeModal('modalNews'); setTimeout(function () { maybeCeremony(); }, 400); });
+    if ($('#verChip')) {
+      $('#verChip').addEventListener('click', function () { showUpdateNotes(true); });
+      $('#verChip').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showUpdateNotes(true); } });
+    }
+    if ($('#btnNewsOpen')) $('#btnNewsOpen').addEventListener('click', function () { showUpdateNotes(true); });
+    if ($('#btnNewsOpen2')) $('#btnNewsOpen2').addEventListener('click', function () { showUpdateNotes(true); });
 
     // 전당 월 이동
     $('#hallPrev').addEventListener('click', function () { shiftMonth(-1); });
