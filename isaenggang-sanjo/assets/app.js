@@ -7,7 +7,7 @@
 
   let data = null;
   let MEAS = new Map();     // 마디번호 → measures 항목
-  let MAXBAR = 560;         // 번호가 붙은 마지막 마디
+  let MAXBAR = 565;         // 마지막 마디(PDF 사보 565마디)
   let bars = [];            // 마디 상자
   let curBar = 0;
   let loopOn = false;
@@ -80,11 +80,11 @@
   function fmtRate(v) { return (v / 100).toFixed(2) + "×"; }
   function mOf(n) { return MEAS.get(n) || null; }
 
-  // 다스름과 장단별 인쇄 표기 — 원보에 장단별 템포 표기가 없어 ♩=120 하나로 계산했다
+  // 장단별 한배 — 다스름은 자유박, 진양조 ♩.=40 · 중모리 ♩=84 · 중중모리 ♩.=80 · 자진모리 ♩.=100
   function barBpm(n) {
     var m = mOf(n) || mOf(MAXBAR);
-    var b = (m && m.bpm) || (data && data.bpm) || 120;
-    return { bpm: b, unit: "♩" };
+    var b = (m && m.bpm) || (data && data.bpm) || 60;
+    return { bpm: b, unit: (m && m.unit) || "♩" };
   }
   function tempoLabel(ratePct, bar) {
     var r = barBpm(bar);

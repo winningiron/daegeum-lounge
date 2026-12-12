@@ -2,223 +2,26 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>이생강류 대금산조 · 대금 연습</title>
-<meta name="description" content="이생강류 대금산조 대금 연습 페이지 — 마디 클릭 이동, 구간 반복, 속도 조절, 메트로놈.">
-<link rel="stylesheet" href="assets/style.css?v=2">
+<link rel="canonical" href="../isaenggang-sanjo/">
+<meta http-equiv="refresh" content="0; url=../isaenggang-sanjo/">
+<meta name="robots" content="noindex">
+<style>
+  html,body{height:100%;margin:0;background:#12100e;color:#f4ecd8;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+  .w{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+  .b{max-width:34rem;text-align:center;line-height:1.7}
+  h1{font-size:1.35rem;margin:0 0 10px}
+  p{margin:0 0 14px;color:#cbbfa5;font-size:.98rem}
+  a{display:inline-block;margin-top:6px;padding:12px 20px;border-radius:999px;background:#d9b45a;color:#241c0c;font-weight:700;text-decoration:none}
+</style>
 </head>
 <body>
-
-<header class="top">
-  <div class="tit">
-    <h1>이생강류 대금산조</h1>
-    <p>이생강 연주 · 백대웅 채보</p>
-  </div>
-  <div class="now">
-    <span class="bar-n"><b id="curBar">1</b><i>/ 565</i></span>
-    <span class="meter" id="curMeter">6/4</span>
-  </div>
-  <button class="fs-btn" id="btnFs" type="button" aria-label="악보 전체화면으로 보기" aria-expanded="false">⛶ 전체화면</button>
-</header>
-
-<p class="copyright" style="margin-bottom:6px">※ 원본 악보(PDF)에서 다시 사보한 음원입니다. 산조의 자유로운 시김새·붙임줄은 근사값이니 소리로 한 번 확인해 주세요.</p>
-<main id="score" aria-label="악보">
-  <figure class="page" data-page="1">
-    <img src="scores/p1.png" alt="이생강류 대금산조 1페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="2">
-    <img src="scores/p2.png" alt="이생강류 대금산조 2페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="3">
-    <img src="scores/p3.png" alt="이생강류 대금산조 3페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="4">
-    <img src="scores/p4.png" alt="이생강류 대금산조 4페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="5">
-    <img src="scores/p5.png" alt="이생강류 대금산조 5페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="6">
-    <img src="scores/p6.png" alt="이생강류 대금산조 6페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="7">
-    <img src="scores/p7.png" alt="이생강류 대금산조 7페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="8">
-    <img src="scores/p8.png" alt="이생강류 대금산조 8페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="9">
-    <img src="scores/p9.png" alt="이생강류 대금산조 9페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="10">
-    <img src="scores/p10.png" alt="이생강류 대금산조 10페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="11">
-    <img src="scores/p11.png" alt="이생강류 대금산조 11페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="12">
-    <img src="scores/p12.png" alt="이생강류 대금산조 12페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="13">
-    <img src="scores/p13.png" alt="이생강류 대금산조 13페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="14">
-    <img src="scores/p14.png" alt="이생강류 대금산조 14페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="15">
-    <img src="scores/p15.png" alt="이생강류 대금산조 15페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="16">
-    <img src="scores/p16.png" alt="이생강류 대금산조 16페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="17">
-    <img src="scores/p17.png" alt="이생강류 대금산조 17페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="18">
-    <img src="scores/p18.png" alt="이생강류 대금산조 18페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="19">
-    <img src="scores/p19.png" alt="이생강류 대금산조 19페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="20">
-    <img src="scores/p20.png" alt="이생강류 대금산조 20페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="21">
-    <img src="scores/p21.png" alt="이생강류 대금산조 21페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="22">
-    <img src="scores/p22.png" alt="이생강류 대금산조 22페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="23">
-    <img src="scores/p23.png" alt="이생강류 대금산조 23페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="24">
-    <img src="scores/p24.png" alt="이생강류 대금산조 24페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="25">
-    <img src="scores/p25.png" alt="이생강류 대금산조 25페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="26">
-    <img src="scores/p26.png" alt="이생강류 대금산조 26페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="27">
-    <img src="scores/p27.png" alt="이생강류 대금산조 27페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="28">
-    <img src="scores/p28.png" alt="이생강류 대금산조 28페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="29">
-    <img src="scores/p29.png" alt="이생강류 대금산조 29페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="30">
-    <img src="scores/p30.png" alt="이생강류 대금산조 30페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="31">
-    <img src="scores/p31.png" alt="이생강류 대금산조 31페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="32">
-    <img src="scores/p32.png" alt="이생강류 대금산조 32페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="33">
-    <img src="scores/p33.png" alt="이생강류 대금산조 33페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="34">
-    <img src="scores/p34.png" alt="이생강류 대금산조 34페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="35">
-    <img src="scores/p35.png" alt="이생강류 대금산조 35페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="36">
-    <img src="scores/p36.png" alt="이생강류 대금산조 36페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="37">
-    <img src="scores/p37.png" alt="이생강류 대금산조 37페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="38">
-    <img src="scores/p38.png" alt="이생강류 대금산조 38페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <p class="copyright">이생강 연주 · 백대웅 채보</p>
-</main>
-
-<div class="dock" id="dock">
-  <div class="grip" id="grip" aria-hidden="true"></div>
-
-  <div class="row transport">
-    <button id="btnPlay" class="main" aria-label="재생">재생</button>
-    <button id="btnPause" aria-label="일시정지" disabled>일시정지</button>
-    <button id="btnStop" aria-label="처음부터">처음부터</button>
-    <div class="hint" id="hint">마디를 누르면 그 마디부터 재생</div>
-  </div>
-
-  <div class="row speed">
-    <label class="lab">속도</label>
-    <input type="range" id="tempo" min="50" max="150" step="5" value="100" aria-label="속도">
-    <output id="tempoOut" class="val">1.00× · ♩=60</output>
-  </div>
-
-  <div class="row metro">
-    <button id="btnMetro" class="chip on" aria-pressed="true">메트로놈</button>
-    <input type="range" id="metroVol" min="0" max="100" value="55" aria-label="메트로놈 볼륨">
-    <output id="metroOut" class="val sm">55</output>
-  </div>
-
-  <div class="row loop">
-    <button id="btnLoop" class="chip" aria-pressed="false">구간 반복</button>
-    <label class="loopf">시작 <input type="number" id="loopA" min="1" max="565" value="1" inputmode="numeric"></label>
-    <label class="loopf">끝 <input type="number" id="loopB" min="1" max="565" value="565" inputmode="numeric"></label>
-    <button id="btnLoopHere" class="chip ghost" title="지금 마디를 시작으로">A←현재</button>
-  </div>
-
-  <div class="row refs">
-    <span class="lab">기준음</span>
-    <button class="chip ghost" data-midi="58">B♭3 저취</button>
-    <button class="chip ghost" data-midi="70">B♭4 평취</button>
-    <button class="chip ghost" data-midi="82">B♭5 역취</button>
-  </div>
-</div>
-
-<script>window.__BPM__=60;</script>
-<button class="fs-exit" id="fsExit" type="button" aria-label="전체화면 나가기">✕ 전체화면 나가기</button>
-
-<script src="assets/player.js?v=4"></script>
-<script src="assets/app.js?v=4"></script>
+<div class="w"><div class="b">
+  <h1>이생강류 대금산조</h1>
+  <p>PDF 사보와 원보 MusicXML 소리를 하나로 합쳤습니다. 잠시 뒤 새 페이지로 넘어갑니다.</p>
+  <p><a href="../isaenggang-sanjo/">이생강류 대금산조 열기 →</a></p>
+</div></div>
+<script>location.replace("../isaenggang-sanjo/");</script>
 </body>
 </html>
