@@ -116,7 +116,9 @@
   }
   function paintSection() {
     if (!elCurSec) return;
-    var t = Player.playing ? Player.now() : (mOf(curBar) ? mOf(curBar).start : 0);
+    var barStart = mOf(curBar) ? mOf(curBar).start : 0;
+    // 멈춰 있을 때도 방금 옮긴 위치를 따른다(장단 표기는 마디 중간에 있을 수 있다)
+    var t = Player.playing ? Player.now() : Math.max(Player.state.pos || 0, barStart);
     var s = sectionsUpTo(t);
     var g = curStage(t);
     var label = g ? g.name : '';
