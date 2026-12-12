@@ -1944,6 +1944,7 @@
   // ─────────────────────────── 이벤트 매치 (랜덤 N판 + 멘트)
   var eventSel = null;   // 선택된 참가자 이름[]
   var eventSelTouched = false; // 사용자가 직접 고른 적이 있는지
+  var eventSelSyncedId = null; // 어느 이벤트의 참가자로 맞춰 두었는지
   var eventCount = 3;    // 판수
 
   function eventPoolNames() {
@@ -1964,6 +1965,7 @@
     if (state.event && state.event.players && state.event.players.length >= 2) eventSel = state.event.players.slice();
     if (state.event && state.event.count) eventCount = state.event.count;
     eventSelTouched = false;
+    eventSelSyncedId = state.event ? state.event.id : null;
   }
 
   // 중계·종료 배너의 🎲 이벤트 버튼 → 이벤트 탭으로
@@ -1977,6 +1979,12 @@
     var chips = $('#eventChips');
     if (!chips) return;
     if (!eventSel) initEventSel();
+    // 이벤트가 바뀌었으면(다른 기기에서 도착 포함) 그 이벤트의 참가자로 맞춘다
+    if (state.event && state.event.players && state.event.players.length >= 2 && eventSelSyncedId !== state.event.id) {
+      eventSel = state.event.players.slice();
+      eventSelTouched = false;
+      eventSelSyncedId = state.event.id;
+    }
     // 이벤트가 없고 사용자가 직접 고른 적이 없으면 현재 리그 멤버를 그대로 따라간다
     if (!state.event && !eventSelTouched) {
       var cur = (state.league.participants || []).map(function (p) { return p.name; }).filter(Boolean);
@@ -2079,6 +2087,7 @@
         id: uid(), createdAt: Date.now(), by: editorName(),
         players: eventSel.slice(), count: entries.length, entries: entries, bet: bet
       };
+      eventSelSyncedId = state.event.id;
       addLog('이벤트 매치 ' + entries.length + '판 편성 (' + eventSel.join('·') + ')');
       persist(); invalidate(); renderAll();
       toast('🎲 이벤트 매치 ' + entries.length + '판 편성!');
@@ -2100,6 +2109,8 @@
         id: uid(), createdAt: Date.now(), by: editorName(),
         players: players, count: entries.length, entries: entries
       };
+      eventSel = players.slice();
+      eventSelSyncedId = state.event.id;
       addLog('이벤트 매치 다시 뽑기 (' + entries.length + '판)');
       persist(); invalidate(); renderAll();
       toast('🎲 이벤트 매치를 다시 뽑았습니다');
