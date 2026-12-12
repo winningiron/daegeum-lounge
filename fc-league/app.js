@@ -230,10 +230,13 @@
     // placeholder: 실제로 시작한 리그가 아니라, 첫 방문에서 참가자를 고르기 전의 임시 판
     return { league: emptyBoard(), drawing: null, history: [], log: [], event: null, profiles: {}, updatedAt: Date.now(), rev: 0 };
   }
-  // 아직 시작한 리그가 없는 빈 판(첫 방문·현재 리그 지운 뒤). 참가자 프리셋만 깔아 두고 대진은 없다.
+  // 아직 시작한 리그가 없는 빈 판(첫 방문·현재 리그 지운 뒤). 대진·참가자는 비워 두고 안내만 띄운다.
   function emptyBoard() {
     var parts = PRESETS.map(function (p) { return { id: uid(), name: p.name, aliases: p.aliases.slice(), late: false }; });
-    return freshLeague(parts, { round: 1, placeholder: true });
+    var L = freshLeague(parts, { round: 1, placeholder: true });
+    L.name = '리그 준비 중';
+    L.matches = []; // 빈 판에는 대진이 없다 — 화면에는 안내·시작 버튼만
+    return L;
   }
   // 실시간 추첨(state.drawing) 값 정리 — 형식이 깨졌거나 참가자가 2명 미만이면 없는 것으로 본다.
   function sanitizeDrawing(d) {
@@ -843,7 +846,7 @@
     var tabLiveEv = $('#tabLiveBadgeEvent');
     if (tabLiveEv) tabLiveEv.hidden = !eventInProgress(state.event);
     var whileDraw = $('#btnClearLeague');
-    if (whileDraw) whileDraw.hidden = !!L.placeholder; // 빈 판에서는 지울 리그가 없다
+    if (whileDraw) whileDraw.style.display = L.placeholder ? 'none' : ''; // 빈 판에서는 지울 리그가 없다
 
     var chip = $('#modeChip');
     if (fbStatus === 'live') { chip.className = 'mode-chip live'; chip.textContent = '📡 실시간 동기화'; }
@@ -1088,27 +1091,33 @@
       '</div></div>';
   }
 
+  function emptyStartHTML() {
+    return '<div class="tl-hint">아직 시작한 리그가 없습니다.' +
+      '<span class="tl-hint-acts">' +
+        '<button class="btn primary sm" data-act="newLeague" type="button">➕ 새 리그 만들기</button>' +
+        '<button class="btn ghost sm" data-act="openEvent" type="button">🎲 이벤트 매치</button>' +
+      '</span></div>';
+  }
+
   function renderTimeline(rows) {
     var L = state.league;
     var el = $('#matchTimeline');
     if (!el) return;
     var n = L.matches.length;
+    var demo = !!L.placeholder; // 아직 시작하지 않은 임시 판 — 진행 중 강조 없이
     var sub = $('#timelineSub');
     if (sub) sub.textContent = n ? ('1~' + n + '경기') : '';
     if (!n) {
-      el.innerHTML = '<div class="empty">아직 대진이 없습니다.<br><b>➕ 새 리그</b>로 1경기부터 시작하세요.</div>';
+      el.innerHTML = demo
+        ? emptyStartHTML()
+        : '<div class="empty">아직 대진이 없습니다.<br><b>➕ 새 리그</b>로 1경기부터 시작하세요.</div>';
       return;
     }
     var pending = L.matches.filter(function (m) { return m.status !== 'done'; });
-    var demo = !!L.placeholder; // 아직 시작하지 않은 임시 판 — 진행 중 강조 없이
     var nowId = demo ? null : (pending[0] ? pending[0].id : null);
     var nextId = demo ? null : (pending[1] ? pending[1].id : null);
     var html = '';
-    if (demo) html += '<div class="tl-hint">아직 시작한 리그가 없습니다.' +
-      '<span class="tl-hint-acts">' +
-        '<button class="btn primary sm" data-act="newLeague" type="button">➕ 새 리그 만들기</button>' +
-        '<button class="btn ghost sm" data-act="openEvent" type="button">🎲 이벤트 매치</button>' +
-      '</span></div>';
+    if (demo) html += emptyStartHTML();
     if (!pending.length) html += finishBannerHTML(rows);
     L.matches.forEach(function (m) {
       var kind = m.status === 'done' ? 'done' : (m.id === nowId ? 'now' : (m.id === nextId ? 'next' : 'up'));
@@ -1123,6 +1132,11 @@
     var demo = !!L.placeholder;
     if (!rows.length) {
       $('#standingsBody').innerHTML = '<tr><td colspan="13" style="padding:18px;color:var(--muted)">참가자가 없습니다</td></tr>';
+      return;
+    }
+    if (!L.matches.length && demo) {
+      // 빈 판: 순위표 숫자를 늘어놓지 않고 안내 한 줄만
+      $('#standingsBody').innerHTML = '<tr><td colspan="13" style="padding:16px;color:var(--muted)">아직 리그가 없습니다 · <b>➕ 새 리그 만들기</b>로 시작하세요</td></tr>';
       return;
     }
     var rankCount = {};
