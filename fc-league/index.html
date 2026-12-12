@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f2f5f9" id="metaTheme">
-<meta name="description" content="EA Sports FC 온라인 미니리그 실시간 순위·일정 라운지">
+<meta name="description" content="EA Sports FC 온라인 미니리그 실시간 순위·경기 타임라인 라운지">
 <title>⚽ FC 미니리그 라운지</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=1.2.1">
+<link rel="stylesheet" href="style.css?v=1.3.0">
 <script>
 /* 저장된 테마를 첫 페인트 전에 적용해 깜빡임을 막는다 (기본: 라이트) */
 try{document.documentElement.setAttribute('data-theme',localStorage.getItem('fcleague.theme.v1')==='dark'?'dark':'light');}catch(e){}
@@ -36,7 +36,7 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       <span class="progress-text" id="progressText">0 / 0경기 완료</span>
       <span class="hdr-sub-right">
         <span class="defending" id="defendingChip">디펜딩 챔피언 —</span>
-        <span class="ver-chip" id="verChip" title="앱 버전">v1.2.1</span>
+        <span class="ver-chip" id="verChip" title="앱 버전">v1.3.0</span>
       </span>
     </div>
     <div class="progressbar"><i id="progressBar" style="width:0%"></i></div>
@@ -44,60 +44,98 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
 
   <main id="main">
 
-    <!-- 중계 -->
+    <!-- 중계: 실시간 순위 → 1~N경기 타임라인 → 이벤트 매치 -->
     <section class="tab-panel active" id="tab-live">
-      <div class="nownext">
-        <article class="match-card now" id="nowCard"></article>
-        <article class="match-card next" id="nextCard"></article>
-      </div>
 
       <div class="section-head">
-        <h2>실시간 순위</h2>
+        <h2>📊 실시간 순위</h2>
         <span class="hint">승점 › 득실 › 다득점 › 승자승</span>
       </div>
 
       <div class="standings-wrap">
-        <table class="standings-table" id="standingsDesktop">
-          <colgroup>
-            <col class="c-rk"><col class="c-name"><col class="c-n"><col class="c-pts">
-            <col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-gd">
-            <col class="c-badge">
-          </colgroup>
-          <thead>
-            <tr>
-              <th>#</th><th class="ta-l">참가자</th><th>경기</th><th>승점</th>
-              <th>승</th><th>무</th><th>패</th><th>득</th><th>실</th><th>득실</th>
-              <th class="ta-l badge-th">판정 / 확률</th>
-            </tr>
-          </thead>
-          <tbody id="standingsBody"></tbody>
-        </table>
+        <div class="standings-card">
+          <table class="standings-table" id="standingsTable">
+            <colgroup>
+              <col class="c-rk"><col class="c-name"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n">
+              <col class="c-n"><col class="c-n"><col class="c-gd"><col class="c-pts"><col class="c-form"><col class="c-nx"><col class="c-badge">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>#</th><th class="ta-l">참가자</th><th>경기</th>
+                <th>승</th><th>무</th><th>패</th><th>득</th><th>실</th><th>득실</th><th>승점</th>
+                <th class="form-th">최근 5경기</th><th class="ta-l nx-th">다음 상대</th>
+                <th class="ta-l badge-th">판정 / 확률</th>
+              </tr>
+            </thead>
+            <tbody id="standingsBody"></tbody>
+          </table>
+        </div>
       </div>
 
       <p class="assumption">※ 남은 경기 모든 경우의 수를 <b>동일 확률</b>로 가정한 참고 확률입니다. (승리는 1-0, 무승부는 0-0로 계산)</p>
 
       <div class="section-head">
-        <h2>전체 경기 일정 <span class="h2-sub" id="liveScheduleCount">1~6경기</span></h2>
-        <span class="hint admin-only">▲▼로 순서 변경</span>
+        <h2>⚽ 경기 타임라인 <span class="h2-sub" id="timelineSub"></span></h2>
+        <span class="head-acts">
+          <button class="btn ghost sm" id="btnNewLeague" type="button">➕ 새 리그</button>
+          <button class="btn ghost sm" id="btnEventMatch" type="button">🎲 이벤트 매치</button>
+        </span>
       </div>
-      <div id="liveScheduleList" class="schedule-list"></div>
+
+      <div id="matchTimeline" class="timeline"></div>
 
       <div class="live-actions">
         <button class="btn primary" id="btnCopy" type="button">📋 결과 복사</button>
         <button class="btn" id="btnNextLeague" type="button">🔄 현재 멤버로 다음 리그</button>
+        <button class="btn" id="btnNextLeagueNew" type="button">👥 새 멤버로 다음 리그</button>
       </div>
+
     </section>
 
-    <!-- 일정 -->
-    <section class="tab-panel" id="tab-schedule">
+    <!-- 이벤트: 랜덤 N판 + 멘트 + 벌칙·내기 -->
+    <section class="tab-panel" id="tab-event">
       <div class="section-head">
-        <h2>전체 경기 일정</h2>
-        <span class="hint admin-only">대기 경기는 ▲▼로 순서 변경</span>
+        <h2>🎲 이벤트 매치</h2>
+        <span class="hint">리그 순위와 무관한 랜덤 친선전</span>
       </div>
-      <div id="scheduleList" class="schedule-list"></div>
-      <div class="admin-only admin-panel">
-        <button class="btn" id="btnNewLeague" type="button">➕ 새 리그 만들기</button>
+      <p class="muted small ev-intro">리그가 끝난 뒤 아쉬움을 달랠 때, 인원과 판수를 고르면 상대를 랜덤으로 짜고 매치마다 멘트를 붙입니다. 결과는 친구 화면에도 함께 뜹니다.</p>
+
+      <div class="event-panel" id="eventPanel">
+        <div class="event-panel-head">
+          <h4>참가자 <span class="muted small" id="eventCount">0명</span></h4>
+          <span class="hint">현재 리그 멤버 · 눌러서 바꾸기</span>
+        </div>
+        <div id="eventChips" class="roster-chips"></div>
+
+        <h4 class="mt">판수</h4>
+        <div class="count-picker" id="eventCountPicker">
+          <button data-count="1" type="button">1판</button>
+          <button data-count="2" type="button">2판</button>
+          <button data-count="3" class="on" type="button">3판</button>
+          <button data-count="4" type="button">4판</button>
+          <button data-count="5" type="button">5판</button>
+          <button data-count="6" type="button">6판</button>
+        </div>
+
+        <button class="btn primary ev-start" id="btnStartEvent" type="button">🎲 이벤트 매치 뽑기</button>
+        <p class="hint">같은 상대가 연달아 나오지 않게, 멘트는 중복 없이 배정됩니다.</p>
       </div>
+
+      <div id="eventNow" hidden>
+        <div class="section-head">
+          <h2 id="eventSub">3판</h2>
+          <span class="hint" id="eventBy"></span>
+        </div>
+        <div class="ev-bet" id="eventBet" hidden></div>
+        <div id="eventList" class="event-list"></div>
+        <div class="row gap wrap event-acts">
+          <button class="btn ghost sm" data-act="eventReroll" type="button">🔄 다시 뽑기</button>
+          <button class="btn ghost sm" data-act="eventBet" type="button">🎁 뻘칙·내기 한 줄</button>
+          <button class="btn ghost sm danger" data-act="eventClear" type="button">🗑️ 이벤트 지우기</button>
+        </div>
+      </div>
+
+      <div id="eventEmpty" class="empty">아직 이벤트 매치가 없습니다.<br>위에서 인원과 판수를 고르고 <b>🎲 이벤트 매치 뽑기</b>를 누르면 바로 짜집니다.</div>
     </section>
 
     <!-- 전당 -->
@@ -126,11 +164,11 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
 
   </main>
 
-  <nav class="tabbar">
-    <button class="tab active" data-tab="live" type="button"><span>📺</span>중계</button>
-    <button class="tab" data-tab="schedule" type="button"><span>📅</span>일정</button>
-    <button class="tab" data-tab="hall" type="button"><span>🏆</span>전당</button>
-    <button class="tab" data-tab="history" type="button"><span>🗂️</span>기록</button>
+  <nav class="tabbar" id="tabbar">
+    <button class="tab active" data-tab="live" type="button"><span class="tab-ic">📺<em class="tab-live" id="tabLiveBadge" hidden>LIVE</em></span>중계</button>
+    <button class="tab" data-tab="event" type="button"><span class="tab-ic">🎲</span>이벤트</button>
+    <button class="tab" data-tab="hall" type="button"><span class="tab-ic">🏆</span>전당</button>
+    <button class="tab" data-tab="history" type="button"><span class="tab-ic">📁</span>기록</button>
   </nav>
 </div>
 
@@ -227,6 +265,12 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       </section>
 
       <section class="set-sec">
+        <h4>👕 선수 · 팀 관리</h4>
+        <p class="muted small">피파 아이디와 팀 엠블럼을 바꾸면 순위표·경기 카드에 바로 반영되고, 친구 화면에도 함께 저장됩니다.</p>
+        <div id="playerAdmin" class="player-admin"></div>
+      </section>
+
+      <section class="set-sec">
         <h4>🧾 최근 수정 이력</h4>
         <ul class="log-list" id="globalLog"></ul>
       </section>
@@ -253,6 +297,12 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       <label class="field"><span>리그 이름</span><input class="input" id="newName"></label>
       <label class="field"><span>날짜</span><input class="input" id="newDate" type="date"></label>
 
+      <h4 class="mt">멤버</h4>
+      <div class="seg" id="memberMode">
+        <button class="seg-btn on" data-mode="keep" type="button"><b>현재 멤버 그대로</b><small id="keepSub">지금 리그 멤버로 시작</small></button>
+        <button class="seg-btn" data-mode="reset" type="button"><b>새로 고르기</b><small>아래에서 직접 선택</small></button>
+      </div>
+
       <h4 class="mt">참가자 <span class="muted small" id="rosterCount">0명 선택</span></h4>
       <div id="rosterChips" class="roster-chips"></div>
       <p class="hint">오늘 함께하는 사람만 이름을 눌러 선택하세요. 새 이름은 아래에서 추가할 수 있습니다.</p>
@@ -261,6 +311,12 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       <div class="row gap add-row">
         <input class="input" id="newParticipantName" placeholder="새 참가자 이름">
         <button class="btn sm" id="btnAddParticipant" type="button">추가</button>
+      </div>
+
+      <h4 class="mt">경기 방식</h4>
+      <div class="seg" id="roundMode">
+        <button class="seg-btn on" data-rounds="1" type="button"><b>상대와 1번씩</b><small id="round1Sub">1라운드 · 3경기</small></button>
+        <button class="seg-btn" data-rounds="2" type="button"><b>상대와 2번씩</b><small id="round2Sub">2라운드 · 6경기</small></button>
       </div>
 
       <div class="roster-summary" id="rosterSummary"></div>
@@ -276,9 +332,9 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
 <!-- ── 점수 입력 / 캡처 ───────────────────────────── -->
 <div class="modal" id="modalScore" aria-hidden="true">
   <div class="modal-box">
-    <div class="modal-head"><h3>📝 경기 결과 입력</h3><button class="btn ghost icon close" data-close type="button">✕</button></div>
+    <div class="modal-head"><h3 id="scoreTitle">📝 경기 결과 입력</h3><button class="btn ghost icon close" data-close type="button">✕</button></div>
     <div class="modal-body">
-      <label class="field"><span>경기 선택</span><select class="input" id="scoreMatchSelect"></select></label>
+      <label class="field" id="scorePickField"><span>경기 선택</span><select class="input" id="scoreMatchSelect"></select></label>
 
       <div class="score-editor">
         <div class="se-side">
@@ -371,6 +427,6 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   </div>
 </div>
 
-<script src="app.js?v=1.2.1"></script>
+<script src="app.js?v=1.3.0"></script>
 </body>
 </html>

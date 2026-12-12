@@ -1,4 +1,4 @@
-/* ⚽ FC 미니리그 라운지 — 라이트 스포츠 매거진 테마(기본) / 다크 테마 지원 */
+/* ⚽ FC 미니리그 라운지 v1.3.0 — 라이트 스포츠 매거진 테마(기본) / 다크 테마 지원 */
 
 /* ── 테마 토큰 (라이트: 기본) ── */
 :root{
@@ -34,6 +34,7 @@
   --now-border:rgba(5,150,105,.45);
   --now-shadow:0 0 0 1px rgba(5,150,105,.10), 0 10px 30px -18px rgba(5,150,105,.45);
   --now-glow:radial-gradient(420px 140px at 50% -40px, rgba(5,150,105,.13), transparent);
+  --next-bg:linear-gradient(160deg,#eef4ff,#ffffff 70%);
   --toast-bg:#111827;
   --toast-txt:#f8fafc;
   --radius:16px;
@@ -74,6 +75,7 @@ html[data-theme="dark"]{
   --now-border:rgba(198,255,61,.55);
   --now-shadow:0 0 0 1px rgba(198,255,61,.12), 0 10px 30px -14px rgba(198,255,61,.35);
   --now-glow:radial-gradient(420px 140px at 50% -40px, rgba(198,255,61,.18), transparent);
+  --next-bg:linear-gradient(160deg,#11212f,#101a24 70%);
   --toast-bg:#1b2634;
   --toast-txt:#eef3fb;
 }
@@ -164,98 +166,58 @@ main{padding:12px 12px 0}
 .tab-panel{display:none;animation:fade .18s ease}
 .tab-panel.active{display:block}
 @keyframes fade{from{opacity:.2}to{opacity:1}}
-.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:16px 2px 8px}
-.section-head h2{font-size:15px;letter-spacing:.02em}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 2px 8px;flex-wrap:wrap}
+.section-head h2{font-size:15px;letter-spacing:.02em;min-width:0}
 .section-head .hint{margin:0;font-size:11px}
 .section-head .h2-sub{font-size:11px;font-weight:800;color:var(--muted);margin-left:4px}
+.head-acts{display:flex;gap:5px;flex:none}
+.head-acts .btn{padding:5px 8px;font-size:11.5px}
 
-/* ── NOW / NEXT ── */
-.nownext{display:grid;gap:10px}
-.match-card{
-  border-radius:var(--radius);border:1px solid var(--line);background:var(--card);
-  padding:12px 14px;position:relative;overflow:hidden;
-  box-shadow:var(--card-shadow);
+/* ── 실시간 순위 (조밀한 표) ── */
+.standings-wrap{display:flex;justify-content:center}
+.standings-card{
+  width:100%;max-width:100%;overflow:hidden;border-radius:var(--radius);
+  border:1px solid var(--line);background:var(--card);box-shadow:var(--card-shadow);
 }
-.match-card:empty{display:none}
-.match-card.now{
-  border-color:var(--now-border);
-  background:var(--now-bg);
-  box-shadow:var(--now-shadow);
-}
-.match-card.now::before{
-  content:"";position:absolute;inset:0;background:var(--now-glow);pointer-events:none;
-}
-.match-card.next{background:var(--bg2);opacity:.96;box-shadow:none}
-.mc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.mc-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--accent-d)}
-html[data-theme="dark"] .mc-label{color:var(--accent)}
-.match-card.next .mc-label{color:var(--blue)}
-.mc-tag{font-size:10px;font-weight:800;color:var(--gold);border:1px solid rgba(180,83,9,.3);border-radius:5px;padding:2px 6px;background:var(--gold-soft)}
-html[data-theme="dark"] .mc-tag{border-color:rgba(255,210,59,.35)}
-.mc-body{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
-.side{min-width:0}
-.side.right{text-align:right}
-.side .nm{font-size:17px;font-weight:900;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.side .ali{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.match-card.next .side .nm{font-size:15px}
-.sc{
-  font-size:34px;font-weight:900;letter-spacing:-.02em;line-height:1;
-  font-variant-numeric:tabular-nums;padding:0 8px;
-}
-.match-card.next .sc{font-size:20px;color:var(--muted)}
-.sc .vs{font-size:18px;color:var(--muted);font-weight:800;padding:0 4px}
-.mc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
-.mc-note{font-size:11px;color:var(--muted)}
-.inline-score{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.inline-score .nm{font-size:12px;font-weight:800;color:var(--txt);max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.inline-score .stepper{gap:4px}
-.inline-score .se-input{width:48px;padding:5px 4px;font-size:16px}
-
-/* ── stepper ── */
-.stepper{display:flex;align-items:center;gap:6px}
-.stepper-btn{
-  width:32px;height:32px;padding:0;border-radius:9px;font-size:17px;line-height:1;
-  background:var(--card2);border:1px solid var(--line);
-}
-.stepper-btn.plus{color:var(--accent-d)}
-.se-input{
-  width:62px;text-align:center;font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;
-  background:var(--input-bg);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:6px 2px;
-  -moz-appearance:textfield;appearance:textfield;
-}
-.se-input::-webkit-outer-spin-button,.se-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-
-/* ── standings ── */
-.standings-wrap{border-radius:var(--radius);border:1px solid var(--line);background:var(--card);overflow:hidden;box-shadow:var(--card-shadow)}
-.standings-table{width:100%;border-collapse:collapse;font-size:12px;display:table}
+.standings-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;font-variant-numeric:tabular-nums}
+.standings-table col.c-rk{width:6%}
+.standings-table col.c-name{width:28%}
+.standings-table col.c-n{width:8%}
+.standings-table col.c-pts{width:9%}
+.standings-table col.c-gd{width:9%}
+.standings-table col.c-form,.standings-table col.c-nx,.standings-table col.c-badge{width:0}
 .standings-table th{
   font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.02em;
-  padding:9px 3px;border-bottom:1px solid var(--line);text-align:center;background:var(--table-head);
-  white-space:nowrap;
+  padding:8px 1px;border-bottom:1px solid var(--line);text-align:center;background:var(--table-head);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-.standings-table th.ta-l{text-align:left;padding-left:6px}
-.standings-table td{padding:9px 3px;text-align:center;border-bottom:1px solid var(--line-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.standings-table th.ta-l{text-align:left;padding-left:7px}
+.standings-table td{padding:8px 1px;text-align:center;border-bottom:1px solid var(--line-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
 .standings-table tr:last-child td{border-bottom:none}
 .standings-table td.rk{font-weight:900;font-size:14px;color:var(--muted)}
 .standings-table tr.top td.rk{color:var(--gold)}
-.standings-table td.pname{text-align:left;font-weight:800;font-size:13px;min-width:0;max-width:150px}
+.standings-table td.pname{text-align:left;font-weight:900;font-size:15px;padding-left:7px;min-width:0}
 .standings-table td.pname .nm-txt{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.standings-table td.pname small{display:block;font-weight:500;color:var(--muted);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.standings-table td.pts{font-weight:900;color:var(--accent-d);font-size:14px}
+.standings-table td.pname small{display:none;font-weight:500;color:var(--muted);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.standings-table td.pts{font-weight:900;color:var(--accent-d);font-size:16px}
 html[data-theme="dark"] .standings-table td.pts{color:var(--accent)}
 .standings-table .badge-cell{text-align:left}
 .standings-table .prob{font-size:11px;font-weight:800;color:var(--blue);white-space:nowrap}
 .standings-table td.gdpos{color:var(--accent-d);font-weight:800}
 .standings-table td.gdneg{color:var(--red);font-weight:800}
 html[data-theme="dark"] .standings-table td.gdpos{color:var(--accent)}
-/* 모바일: 마지막 '판정/확률' 칸은 아래 줄로 내려 전 지표를 한 표에 */
-.standings-table th.badge-th,.standings-table td.badge-cell{display:none}
-.badge-row{display:none}
-.badge-row td{text-align:left;padding:0 4px 8px 22px;border-bottom:1px solid var(--line-soft)}
+/* 모바일: 최근 폼·다음 상대·판정은 이름 아래 줄로 내려 핵심 열만 꽉 차게 */
+.standings-table th.badge-th,.standings-table td.badge-cell,
+.standings-table th.form-th,.standings-table td.fcell,
+.standings-table th.nx-th,.standings-table td.nxcell{display:none}
+.badge-row{display:table-row}
+.badge-row td{text-align:left;padding:0 4px 8px 24px;border-bottom:1px solid var(--line-soft)}
 .mini-badges{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-variant-numeric:tabular-nums}
 .mini-badges .badge{font-size:9px;padding:1px 5px}
 .mini-badges .prob{font-size:10px;font-weight:800;color:var(--blue);white-space:nowrap}
 .mini-badges:empty{display:none}
+.prow-main td{border-bottom:0;padding-bottom:3px}
+.badge-row:last-child td{border-bottom:none}
 
 .badge{display:inline-block;font-size:11px;font-weight:900;padding:2px 6px;border-radius:5px;white-space:nowrap}
 .badge.champ{background:var(--gold-soft);color:var(--gold);border:1px solid rgba(180,83,9,.45)}
@@ -270,43 +232,179 @@ html[data-theme="dark"] .badge.hot{color:var(--accent);border-color:rgba(198,255
 html[data-theme="dark"] .badge.cold{border-color:rgba(73,184,255,.3)}
 .assumption{font-size:11px;color:var(--muted);margin:8px 2px 0;line-height:1.5}
 
-/* ── actions ── */
-.live-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
-.live-actions .btn{padding:11px 8px}
-
-/* ── schedule ── */
-.schedule-list{display:flex;flex-direction:column;gap:8px}
-.mrow{
-  display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;
-  background:var(--card);border:1px solid var(--line);border-radius:13px;padding:10px 12px;
-  box-shadow:var(--card-shadow);
+/* ── 엠블럼 · 폼 · 다음 상대 ── */
+.emb{display:inline-block;flex:none;vertical-align:-3px}
+.nm-row{display:flex;align-items:center;gap:5px;min-width:0}
+.nm-row .nm-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.form{display:inline-flex;gap:3px;align-items:center}
+.form i{
+  font-style:normal;font-size:9px;font-weight:900;line-height:1;letter-spacing:0;
+  min-width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;
 }
-.mrow.done{border-color:rgba(5,150,105,.25)}
-html[data-theme="dark"] .mrow.done{border-color:rgba(198,255,61,.18)}
-.mrow.pending{opacity:.97}
-.mrow .mno{font-size:11px;font-weight:900;color:var(--muted);min-width:26px;text-align:center}
-.mrow .mno em{display:block;font-style:normal;font-size:9px;color:var(--accent-d);letter-spacing:.04em}
-html[data-theme="dark"] .mrow .mno em{color:var(--accent)}
-.mrow .teams{min-width:0}
-.mrow .pair{display:flex;align-items:center;gap:7px;font-weight:800;font-size:14px;flex-wrap:wrap}
-.mrow .pair .sc-small{font-variant-numeric:tabular-nums;color:var(--accent-d);font-weight:900;font-size:15px}
-html[data-theme="dark"] .mrow .pair .sc-small{color:var(--accent)}
-.mrow .pair .win{color:var(--txt)}
-.mrow .pair .lose{color:var(--muted)}
-.mrow .meta{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
-.mrow .mact{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
-.mrow .mact .btn{font-size:11px;padding:4px 7px}
-.mrow .mact .arrows{display:flex;gap:4px}
-.mrow .thumb{width:34px;height:34px;border-radius:8px;object-fit:cover;border:1px solid var(--line);cursor:zoom-in}
-.tag{font-size:9px;font-weight:800;padding:1px 5px;border-radius:4px;border:1px solid var(--line);color:var(--muted)}
-.tag.gold{color:var(--gold);border-color:rgba(180,83,9,.4);background:var(--gold-soft)}
-.tag.lime{color:var(--accent-d);border-color:rgba(5,150,105,.35);background:var(--accent-soft)}
-html[data-theme="dark"] .tag.gold{border-color:rgba(255,210,59,.4)}
-html[data-theme="dark"] .tag.lime{color:var(--accent);border-color:rgba(198,255,61,.35)}
-.admin-panel{margin:14px 0 6px}
-.admin-only{display:none}
-body.is-admin .admin-only{display:flex}
-body.is-admin .admin-only.admin-panel{display:block}
+.form i.f-W{background:var(--accent);color:var(--accent-ink)}
+.form i.f-D{background:var(--track);color:var(--muted)}
+.form i.f-L{background:var(--red);color:#fff}
+html[data-theme="dark"] .form i.f-L{color:#2a0510}
+.nx{display:inline-flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}
+.nx b{font-weight:800}
+.nx em{font-style:normal;font-size:10px;color:var(--muted)}
+.mini-badges .mini-form{margin-left:2px}
+.mini-form .form i{min-width:12px;height:12px;font-size:8px}
+.mini-nx{font-size:10px;color:var(--muted);white-space:nowrap}
+.mini-nx b{color:var(--txt);font-weight:800}
+
+/* ── 경기 타임라인 (3열 대칭 스코어보드) ── */
+.timeline{display:flex;flex-direction:column;gap:8px}
+.tl-hint{
+  padding:10px 12px;border-radius:12px;border:1px dashed var(--line);
+  color:var(--muted);font-size:12px;line-height:1.5;background:var(--input-bg);
+}
+.tl-hint b{color:var(--accent-d);font-weight:800}
+html[data-theme="dark"] .tl-hint b{color:var(--accent)}
+.tl-card{
+  position:relative;overflow:hidden;
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:10px 12px;box-shadow:var(--card-shadow);
+}
+.tl-tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:2px}
+.tl-tag{font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:4px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tl-tag.gold{color:var(--gold);border-color:rgba(180,83,9,.4);background:var(--gold-soft)}
+.tl-tag.lime{color:var(--accent-d);border-color:rgba(5,150,105,.35);background:var(--accent-soft)}
+html[data-theme="dark"] .tl-tag.gold{border-color:rgba(255,210,59,.4)}
+html[data-theme="dark"] .tl-tag.lime{color:var(--accent);border-color:rgba(198,255,61,.35)}
+
+/* 3열: 홈 | 상태·스코어 | 원정  (좌우 1fr 로 항상 대칭) */
+.tl-board{display:grid;grid-template-columns:1fr minmax(90px,auto) 1fr;align-items:start;gap:8px}
+.tl-team{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;text-align:center}
+.tl-team .emb-wrap{display:flex;align-items:center;justify-content:center;height:34px}
+.tl-nm{display:block;max-width:100%;font-size:16px;font-weight:900;line-height:1.2;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-nm.dim{color:var(--muted);font-weight:700}
+.tl-ali{display:block;max-width:100%;font-size:10px;color:var(--muted);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-center{
+  display:grid;grid-template-rows:34px auto;align-items:center;justify-items:center;
+  gap:3px;min-width:90px;
+}
+.tl-state{font-size:10px;font-weight:800;color:var(--muted);white-space:nowrap;letter-spacing:.01em}
+.tl-state.next{color:var(--blue)}
+.tl-live{font-size:10.5px;font-weight:900;color:var(--red);white-space:nowrap;animation:liveSoft 1.15s ease-in-out infinite}
+@keyframes liveSoft{0%,100%{opacity:1}50%{opacity:.3}}
+.tl-score{display:block;font-size:32px;font-weight:900;line-height:1;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.tl-score b{font-weight:900}
+.tl-score i{font-style:normal;font-size:22px;font-weight:800;color:var(--muted);margin:0 4px}
+.tl-score .w{color:var(--accent-d)}
+html[data-theme="dark"] .tl-score .w{color:var(--accent)}
+.tl-score.ev{font-size:24px}
+.tl-score.ev i{font-size:16px;margin:0 3px}
+.tl-vs{display:block;font-size:18px;font-weight:900;letter-spacing:.14em;color:var(--muted)}
+.tl-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}
+.tl-meta{font-size:10.5px;color:var(--muted);min-width:0}
+.tl-acts{display:flex;align-items:center;gap:4px;margin-left:auto}
+.tl-acts .btn{font-size:11.5px;padding:5px 9px}
+.tl-acts .arrows{display:flex;gap:3px}
+.tl-acts .arrows .btn{padding:4px 7px;font-size:11px;min-width:26px}
+.tl-thumb{width:34px;height:34px;border-radius:8px;object-fit:cover;border:1px solid var(--line);cursor:zoom-in}
+
+/* 완료 경기 — 결과가 가운데에서 선명하게 */
+.tl-card.done{border-color:rgba(5,150,105,.22)}
+html[data-theme="dark"] .tl-card.done{border-color:rgba(198,255,61,.16)}
+
+/* 지금 경기 — 색깔 강조 + 빨간 깜빡임 */
+.tl-card.now{border-color:var(--now-border);background:var(--now-bg);box-shadow:var(--now-shadow)}
+.tl-card.now::before{content:"";position:absolute;inset:0;background:var(--now-glow);pointer-events:none}
+.tl-card.now .tl-nm{font-size:17px}
+.tl-card.now .tl-vs{color:var(--accent-d)}
+html[data-theme="dark"] .tl-card.now .tl-vs{color:var(--accent)}
+
+/* 다음 경기 — 살짝 구분되는 강조 */
+.tl-card.next{background:var(--next-bg);border-color:rgba(29,78,216,.30)}
+html[data-theme="dark"] .tl-card.next{border-color:rgba(73,184,255,.32)}
+
+/* 리그 종료 배너 */
+.tl-finish{
+  border-radius:14px;border:1px solid rgba(180,83,9,.4);
+  background:linear-gradient(160deg,var(--gold-soft),var(--card) 70%);
+  padding:12px 14px;box-shadow:var(--card-shadow);
+}
+.tl-finish .tf-top{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:900;letter-spacing:.08em;color:var(--gold)}
+.tl-finish .tf-name{font-size:22px;font-weight:900;margin-top:4px;line-height:1.2}
+.tl-finish .tf-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.tl-finish .tf-acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+
+/* 깜빡이는 LIVE 배지 (하단 탭) */
+.live-badge{
+  display:inline-flex;align-items:center;gap:5px;flex:none;
+  font-size:10px;font-weight:900;letter-spacing:.06em;
+  background:var(--red);color:#fff;border-radius:999px;padding:2px 8px 2px 6px;
+  animation:livePulse 1.4s ease-in-out infinite;
+}
+.live-badge i{width:6px;height:6px;border-radius:50%;background:#fff;animation:liveBlink .9s steps(1,end) infinite}
+@keyframes livePulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}
+  70%{box-shadow:0 0 0 7px rgba(220,38,38,0)}
+}
+@keyframes liveBlink{0%,49%{opacity:1}50%,100%{opacity:.25}}
+
+/* ── actions ── */
+.live-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 4px}
+.live-actions .btn{padding:11px 8px}
+.live-actions #btnCopy{grid-column:1 / -1}
+
+/* ── 이벤트 매치 ── */
+.ev-intro{margin:0 2px 10px;line-height:1.55}
+.event-panel{
+  padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);
+  box-shadow:var(--card-shadow);margin-bottom:6px;
+}
+.event-panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.event-panel h4{font-size:13px}
+.ev-start{width:100%;margin-top:12px;padding:12px}
+.ev-bet{
+  display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:9px 12px;border-radius:12px;
+  background:var(--gold-soft);border:1px solid rgba(180,83,9,.3);
+}
+.ev-bet-k{font-size:10.5px;font-weight:900;color:var(--gold);white-space:nowrap}
+.ev-bet-t{font-size:12.5px;font-weight:800;color:var(--txt);min-width:0;overflow:hidden;text-overflow:ellipsis}
+html[data-theme="dark"] .ev-bet{border-color:rgba(255,210,59,.3)}
+.event-sec{margin-top:20px}
+.event-list{display:flex;flex-direction:column;gap:8px}
+.ev-card{
+  background:var(--card);border:1px solid var(--line);border-radius:13px;
+  padding:10px 12px;box-shadow:var(--card-shadow);
+}
+.ev-card.now{border-color:var(--now-border);background:var(--now-bg);box-shadow:var(--now-shadow)}
+.ev-note{
+  font-size:11.5px;font-weight:800;color:var(--blue);text-align:center;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:5px;
+}
+html[data-theme="dark"] .ev-note{color:var(--blue)}
+.ev-card .tl-nm{font-size:15px}
+.ev-card .tl-center{min-width:76px;grid-template-rows:26px auto}
+.ev-card .tl-team .emb-wrap{height:28px}
+.ev-card .tl-vs{font-size:16px}
+.event-acts{margin-top:10px}
+
+/* ── segmented controls (새 리그: 멤버·경기 방식) ── */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 2px}
+.seg-btn{
+  display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;
+  padding:9px 11px;border-radius:11px;border:1px solid var(--line);background:var(--input-bg);
+  color:var(--muted);font-size:13px;font-weight:700;
+}
+.seg-btn b{font-size:13.5px;font-weight:900;color:var(--txt);letter-spacing:-.01em}
+.seg-btn small{font-size:10.5px;color:var(--muted);font-weight:600}
+.seg-btn.on{border-color:rgba(5,150,105,.55);background:var(--accent-soft)}
+.seg-btn.on b{color:var(--accent-d)}
+html[data-theme="dark"] .seg-btn.on{border-color:rgba(198,255,61,.5)}
+html[data-theme="dark"] .seg-btn.on b{color:var(--accent)}
+.seg-btn:disabled{opacity:.45;cursor:not-allowed}
+
+.count-picker{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:6px 0 2px}
+.count-picker button{
+  padding:9px 0;border-radius:10px;border:1px solid var(--line);background:var(--input-bg);
+  font-size:13px;font-weight:900;color:var(--muted);
+}
+.count-picker button.on{border-color:rgba(5,150,105,.55);background:var(--accent-soft);color:var(--accent-d)}
+html[data-theme="dark"] .count-picker button.on{border-color:rgba(198,255,61,.5);color:var(--accent)}
 
 /* ── hall ── */
 .month-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 10px}
@@ -318,7 +416,7 @@ body.is-admin .admin-only.admin-panel{display:block}
 .hrow .who .sub{font-size:11px;color:var(--muted);margin-top:2px}
 .hrow .stat{text-align:right;font-size:12px;color:var(--muted)}
 .hrow .stat b{display:block;font-size:18px;color:var(--gold);line-height:1.1}
-.empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:14px}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:14px;line-height:1.6}
 
 /* ── history ── */
 .history-list{display:flex;flex-direction:column;gap:10px}
@@ -343,13 +441,22 @@ body.is-admin .admin-only.admin-panel{display:block}
   border-top:1px solid var(--line);
 }
 .tabbar .tab{
+  position:relative;
   flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:2px;
   background:none;border:none;color:var(--muted);font-size:11px;font-weight:700;padding:6px 4px;border-radius:10px;
 }
-.tabbar .tab span{font-size:18px;line-height:1.1;filter:grayscale(.5);opacity:.75}
+.tabbar .tab .tab-ic{position:relative;font-size:18px;line-height:1.1;filter:grayscale(.5);opacity:.75}
 .tabbar .tab.active{color:var(--accent-d)}
-.tabbar .tab.active span{filter:none;opacity:1}
+.tabbar .tab.active .tab-ic{filter:none;opacity:1}
 html[data-theme="dark"] .tabbar .tab.active{color:var(--accent)}
+.tab-live{
+  position:absolute;top:-5px;right:-19px;
+  font-style:normal;font-size:7.5px;font-weight:900;letter-spacing:.03em;line-height:1;
+  background:var(--red);color:#fff;border-radius:999px;padding:2px 3px;
+  animation:liveBlink 1s steps(1,end) infinite;
+  box-shadow:0 0 0 2px var(--tabbar-bg);
+}
+.tab-live[hidden]{display:none}
 
 /* ── modal ── */
 .modal{
@@ -385,11 +492,37 @@ html[data-theme="dark"] .tabbar .tab.active{color:var(--accent)}
 .set-sec:last-of-type{border-bottom:none}
 .set-sec h4{font-size:13px;margin-bottom:6px}
 
+/* 설정 → 선수 · 팀 관리 */
+.player-admin{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.pa-row{display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--input-bg)}
+.pa-emb{display:flex;align-items:center;justify-content:center}
+.pa-main{min-width:0;display:grid;gap:5px}
+.pa-head{display:flex;align-items:center;gap:8px;min-width:0}
+.pa-head b{font-size:14px;font-weight:900}
+.pa-swap{
+  margin-left:auto;font-size:10.5px;font-weight:900;padding:3px 7px;border-radius:999px;
+  border:1px solid rgba(5,150,105,.45);background:var(--accent-soft);color:var(--accent-d);white-space:nowrap;
+}
+html[data-theme="dark"] .pa-swap{border-color:rgba(198,255,61,.45);color:var(--accent)}
+.pa-nick{font-size:13px;padding:7px 9px}
+.pa-team{font-size:12.5px;padding:7px 9px}
+
 /* score editor */
 .score-editor{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin:12px 0;padding:12px;background:var(--input-bg);border:1px solid var(--line);border-radius:14px}
 .se-side{text-align:center}
 .se-name{font-weight:900;font-size:14px;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .se-side .stepper{justify-content:center}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper-btn{
+  width:32px;height:32px;padding:0;border-radius:9px;font-size:17px;line-height:1;
+  background:var(--card2);border:1px solid var(--line);
+}
+.se-input{
+  width:62px;text-align:center;font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;
+  background:var(--input-bg);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:6px 2px;
+  -moz-appearance:textfield;appearance:textfield;
+}
+.se-input::-webkit-outer-spin-button,.se-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .swap{font-size:18px;padding:6px 8px}
 .capture-zone{
   border:1.5px dashed var(--line);border-radius:14px;min-height:120px;
@@ -448,26 +581,6 @@ html[data-theme="dark"] .tabbar .tab.active{color:var(--accent)}
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
-/* ── 좁은 화면: 순위표 컴팩트 ── */
-@media (max-width:719px){
-  .standings-table{font-size:11.5px;table-layout:fixed}
-  .standings-table th{font-size:9.5px;padding:7px 1px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis}
-  .standings-table td{padding:7px 2px;overflow:hidden;text-overflow:ellipsis}
-  .standings-table td.pname{font-size:12.5px;max-width:none}
-  .standings-table td.pname small{display:none}
-  .standings-table td.rk{font-size:13px}
-  .standings-table td.pts{font-size:13px}
-  .standings-table th:first-child,.standings-table td:first-child{width:20px}
-  .standings-table col.c-rk{width:20px}
-  .standings-table col.c-name{width:auto}
-  .standings-table col.c-n{width:26px}
-  .standings-table col.c-pts{width:32px}
-  .standings-table col.c-gd{width:38px}
-  .standings-table col.c-badge{width:0}
-  .badge-row{display:table-row}
-  .prow-main td{border-bottom:0;padding-bottom:3px}
-  .badge-row:last-child td{border-bottom:none}
-}
 @media (max-width:430px){
   .hdr-top{gap:6px}
   .hdr-actions{gap:4px}
@@ -475,38 +588,55 @@ html[data-theme="dark"] .tabbar .tab.active{color:var(--accent)}
   .hdr-actions .btn.icon{min-width:28px;padding:6px 6px}
   .hdr-actions .lbl{display:none}
   .mode-chip{font-size:10px;padding:3px 7px}
-  /* 헤더 부제목: 경기 수 › 디펜딩 › 버전이 한 줄에 들어가고, 넘치면 디펜딩만 줄임표 */
   .hdr-sub{font-size:11.5px;gap:6px}
   .progress-text{flex:none}
   .ver-chip{font-size:10px;padding:3px 5px}
+  .section-head h2{font-size:14px}
+  .head-acts .btn{padding:5px 7px;font-size:11px}
+  .tl-nm{font-size:16px}
+  .tl-card.now .tl-nm{font-size:17px}
 }
 
 /* ── desktop ── */
 @media (min-width:720px){
   body{font-size:15px}
-  .standings-table th.badge-th,.standings-table td.badge-cell{display:table-cell}
-  .standings-table col.c-name{width:210px}
+  /* 넓은 화면에서도 참가자 ↔ 숫자 사이가 벌어지지 않도록 표를 내용 폭에 맞춰 가운데 */
+  .standings-card{width:auto;max-width:100%}
+  .standings-table{width:auto;max-width:100%;table-layout:auto;font-size:14.5px}
+  .standings-table col.c-rk,.standings-table col.c-name,.standings-table col.c-n,.standings-table col.c-pts,.standings-table col.c-gd,.standings-table col.c-form,.standings-table col.c-nx,.standings-table col.c-badge{width:auto}
+  .standings-table th.badge-th,.standings-table td.badge-cell,
+  .standings-table th.form-th,.standings-table td.fcell,
+  .standings-table th.nx-th,.standings-table td.nxcell{display:table-cell}
+  .standings-table th{font-size:10.5px;padding:9px 8px;overflow:visible}
+  .standings-table td{padding:9px 8px;font-size:14.5px;overflow:visible}
+  .standings-table td.rk{font-size:15px;padding-left:12px;padding-right:4px}
+  .standings-table td.pname{font-size:15.5px;padding-left:6px;padding-right:6px}
   .standings-table td.pname small{display:block}
+  .standings-table td.pts{font-size:16px;padding-right:12px}
+  .standings-table td.fcell{padding-left:4px;padding-right:4px}
+  .badge-row{display:none}
   .mini-badges{display:none}
   .league-title{font-size:26px}
-  .nownext{grid-template-columns:1.25fr .9fr;align-items:stretch}
-  .match-card.next{display:flex;flex-direction:column;justify-content:center}
-  .sc{font-size:44px}
-  .match-card.next .sc{font-size:26px}
-  .side .nm{font-size:20px}
-  .live-actions{grid-template-columns:auto auto}
-  .live-actions .btn{padding:11px 22px}
+  .tl-nm{font-size:18px}
+  .tl-score{font-size:36px}
+  .tl-score i{font-size:24px}
+  .tl-card{padding:12px 16px}
+  .live-actions{grid-template-columns:auto auto auto}
+  .live-actions #btnCopy{grid-column:auto}
+  .live-actions .btn{padding:11px 20px}
   main{padding:16px 18px 0}
   .hdr{padding:12px 18px 14px}
+  .event-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tab-live{right:-26px}
 }
 @media (max-width:380px){
   .league-title{font-size:18px}
-  .sc{font-size:28px}
-  .side .nm{font-size:15px}
+  .tl-score{font-size:22px}
+  .tl-nm{font-size:15px}
   .mode-chip{font-size:10px;padding:3px 7px}
-  .standings-table{font-size:11px}
-  .standings-table td{padding:6px 1px}
-  .standings-table td.pname{max-width:86px;font-size:12px}
+  .standings-table td{font-size:13px}
+  .standings-table td.pname{font-size:14px}
+  .standings-table td.pts{font-size:15px}
 }
 
 /* ── 경기 결과 · 다음 경기 안내 팝업 ── */
@@ -554,6 +684,7 @@ html[data-theme="dark"] .rp-bar i{background:linear-gradient(90deg,var(--accent)
 }
 @media (prefers-reduced-motion:reduce){
   .result-pop{transition:none}
+  .live-badge,.live-badge i,.tab-live{animation:none}
 }
 
 /* ── 새 리그: 참가자 칩 선택 ── */
