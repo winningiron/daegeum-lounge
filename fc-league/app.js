@@ -1695,6 +1695,18 @@
 
   // ─────────────────────────── 초기화
   function boot() {
+    // 구버전 캐시 HTML 방어: 1.1.1 이전 index.html이 캐시에 남아 있으면 새 참가자 칩 UI가 없다.
+    // 이 경우 1회만 강제 새로고침해서 새 HTML/JS를 받아오게 한다(무한 새로고침 방지 플래그).
+    if (!$('#rosterChips')) {
+      var RK = 'fcleague.reload.v111';
+      var done = false;
+      try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
+      if (!done) {
+        try { sessionStorage.setItem(RK, '1'); } catch (e) {}
+        location.replace(location.pathname + '?r=' + Date.now());
+        return;
+      }
+    }
     state = loadState();
     setDirty(readDirty());
     // 공유 링크의 Firebase 설정
@@ -1798,7 +1810,8 @@
     $('#btnCopyShare').addEventListener('click', function () {
       copyText($('#shareUrl').value).then(function (ok) { toast(ok ? '공유 링크를 복사했습니다' : '복사 실패'); });
     });
-    $('#rpClose').addEventListener('click', hideResultPop);
+    var rpCloseEl = $('#rpClose');
+    if (rpCloseEl) rpCloseEl.addEventListener('click', hideResultPop);
     $('#btnExport').addEventListener('click', function () {
       download('fc-league-' + kstDate() + '.json', JSON.stringify(state, null, 2));
       toast('백업 파일을 내려받았습니다');
@@ -1829,28 +1842,32 @@
       });
     });
 
-    // 참가자 선택(칩) · 늦게 합류 · 별칭
-    $('#rosterChips').addEventListener('click', function (e) {
+    // 참가자 선택(칩) · 늦게 합류 · 별칭 (구버전 HTML 캐시에서는 요소가 없으므로 널 체크)
+    var rosterChipsEl = $('#rosterChips');
+    if (rosterChipsEl) rosterChipsEl.addEventListener('click', function (e) {
       var b = e.target.closest('[data-chip]');
       if (!b) return;
       toggleChip(b.getAttribute('data-chip'));
     });
-    $('#newParticipants').addEventListener('click', function (e) {
+    var newParticipantsEl = $('#newParticipants');
+    if (newParticipantsEl) newParticipantsEl.addEventListener('click', function (e) {
       var b = e.target.closest('[data-draft="remove"]');
       if (!b) return;
       var i = Number(b.getAttribute('data-i'));
       if (draftParticipants && draftParticipants[i]) draftParticipants[i].checked = false;
       renderRoster();
     });
-    $('#newParticipants').addEventListener('input', function (e) {
+    if (newParticipantsEl) newParticipantsEl.addEventListener('input', function (e) {
       var t = e.target, i = Number(t.getAttribute('data-i'));
       var kind = t.getAttribute('data-draft');
       if (!draftParticipants || !draftParticipants[i]) return;
       if (kind === 'aliases') draftParticipants[i].aliases = t.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
       if (kind === 'late') draftParticipants[i].late = t.checked;
     });
-    $('#btnAddParticipant').addEventListener('click', addParticipantFromInput);
-    $('#newParticipantName').addEventListener('keydown', function (e) {
+    var btnAddParticipantEl = $('#btnAddParticipant');
+    if (btnAddParticipantEl) btnAddParticipantEl.addEventListener('click', addParticipantFromInput);
+    var newParticipantNameEl = $('#newParticipantName');
+    if (newParticipantNameEl) newParticipantNameEl.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); addParticipantFromInput(); }
     });
     $('#newDate').addEventListener('change', function () {
@@ -1952,6 +1969,6 @@
     buildResultText: buildResultText,
     rankedRows: rankedRows,
     theme: currentTheme,
-    version: '1.1.1'
+    version: '1.1.2'
   };
 })();
