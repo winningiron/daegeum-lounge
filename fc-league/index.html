@@ -7,7 +7,7 @@
 <meta name="description" content="EA Sports FC 온라인 미니리그 실시간 순위·경기 타임라인 라운지">
 <title>⚽ FC 미니리그 라운지</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=1.3.4-3">
+<link rel="stylesheet" href="style.css?v=1.3.5">
 <script>
 /* 저장된 테마를 첫 페인트 전에 적용해 깜빡임을 막는다 (기본: 라이트) */
 try{document.documentElement.setAttribute('data-theme',localStorage.getItem('fcleague.theme.v1')==='dark'?'dark':'light');}catch(e){}
@@ -36,7 +36,7 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       <span class="progress-text" id="progressText">0 / 0경기 완료</span>
       <span class="hdr-sub-right">
         <span class="defending" id="defendingChip">디펜딩 챔피언 —</span>
-        <span class="ver-chip" id="verChip" role="button" tabindex="0" title="앱 버전 v1.3.4 · 업데이트 내역 보기" aria-label="앱 버전 v1.3.4, 업데이트 내역 보기">v1.3.4</span>
+        <span class="ver-chip" id="verChip" role="button" tabindex="0" title="앱 버전 v1.3.5 · 업데이트 내역 보기" aria-label="앱 버전 v1.3.5, 업데이트 내역 보기">v1.3.5</span>
       </span>
     </div>
     <div class="progressbar"><i id="progressBar" style="width:0%"></i></div>
@@ -95,6 +95,7 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
         <button class="btn primary" id="btnCopy" type="button">📋 결과 복사</button>
         <button class="btn" id="btnNextLeague" type="button">🔄 현재 멤버로 다음 리그</button>
         <button class="btn" id="btnNextLeagueNew" type="button">👥 새 멤버로 다음 리그</button>
+        <button class="btn ghost sm danger" id="btnClearLeague" type="button">🗑️ 현재 리그 지우기</button>
       </div>
 
     </section>
@@ -211,9 +212,10 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
 <div class="draw-veil" id="drawVeil" aria-hidden="true">
   <div class="draw-box">
     <div class="draw-kicker">DRAW</div>
-    <div class="draw-title">🎲 대진 추첨 중</div>
+    <div class="draw-title" id="drawTitle">🎲 대진표 추첨 중!</div>
+    <div class="draw-pool" id="drawPool"></div>
     <div class="draw-slots" id="drawSlots"></div>
-    <div class="draw-sub" id="drawSub">두루루루…</div>
+    <div class="draw-sub" id="drawSub">두구두구…</div>
     <div class="draw-bar"><i></i></div>
   </div>
 </div>
@@ -325,7 +327,7 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
 
       <section class="set-sec">
         <h4>📣 앱 정보</h4>
-        <p class="muted small">현재 버전 <b>v1.3.4</b> — 업데이트 내역은 언제든 다시 볼 수 있습니다.</p>
+        <p class="muted small">현재 버전 <b>v1.3.5</b> — 업데이트 내역은 언제든 다시 볼 수 있습니다.</p>
         <button class="btn ghost sm" id="btnNewsOpen" type="button">📣 업데이트 내역 보기</button>
       </section>
 
@@ -454,9 +456,9 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   <div class="modal-box news-box">
     <div class="modal-head"><h3>📣 업데이트 내역</h3><button class="btn ghost icon close" data-close type="button">✕</button></div>
     <div class="modal-body">
-      <div class="news-lead"><b>v1.3.4</b><span id="newsVersion">2026-12-13</span></div>
+      <div class="news-lead"><b>v1.3.5</b><span id="newsVersion">2026-12-13</span></div>
       <ul class="news-list" id="newsList"></ul>
-      <p class="hint">이 안내는 헤더의 <b>버전 표기(v1.3.4)</b>나 <b>📣 업데이트 내역</b> 버튼으로 언제든 다시 볼 수 있습니다.</p>
+      <p class="hint">이 안내는 헤더의 <b>버전 표기(v1.3.5)</b>나 <b>📣 업데이트 내역</b> 버튼으로 언제든 다시 볼 수 있습니다.</p>
       <div class="row gap right">
         <button class="btn ghost" id="btnNewsNever" type="button">이 버전 다시 보지 않기</button>
         <button class="btn primary" id="btnNewsClose" type="button">닫기</button>
@@ -487,6 +489,6 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   </div>
 </div>
 
-<script src="app.js?v=1.3.4-3"></script>
+<script src="app.js?v=1.3.5"></script>
 </body>
 </html>

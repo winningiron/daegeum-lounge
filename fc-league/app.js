@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.3.4'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.3.5'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -227,9 +227,29 @@
     };
   }
   function freshState() {
-    var parts = PRESETS.map(function (p) { return { id: uid(), name: p.name, aliases: p.aliases.slice(), late: false }; });
     // placeholder: 실제로 시작한 리그가 아니라, 첫 방문에서 참가자를 고르기 전의 임시 판
-    return { league: freshLeague(parts, { round: 1, placeholder: true }), history: [], log: [], event: null, profiles: {}, updatedAt: Date.now(), rev: 0 };
+    return { league: emptyBoard(), drawing: null, history: [], log: [], event: null, profiles: {}, updatedAt: Date.now(), rev: 0 };
+  }
+  // 아직 시작한 리그가 없는 빈 판(첫 방문·현재 리그 지운 뒤). 참가자 프리셋만 깔아 두고 대진은 없다.
+  function emptyBoard() {
+    var parts = PRESETS.map(function (p) { return { id: uid(), name: p.name, aliases: p.aliases.slice(), late: false }; });
+    return freshLeague(parts, { round: 1, placeholder: true });
+  }
+  // 실시간 추첨(state.drawing) 값 정리 — 형식이 깨졌거나 참가자가 2명 미만이면 없는 것으로 본다.
+  function sanitizeDrawing(d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+    var startedAt = Number(d.startedAt) || 0;
+    if (!startedAt) return null;
+    var names = Array.isArray(d.names) ? d.names.map(function (n) { return String(n == null ? '' : n).trim(); }).filter(Boolean) : [];
+    if (names.length < 2) return null;
+    return {
+      id: d.id || uid(),
+      title: String(d.title || ''),
+      names: names,
+      roundMode: Number(d.roundMode) === 2 ? 2 : 1,
+      startedAt: startedAt,
+      by: String(d.by || '')
+    };
   }
   function migrateEvent(ev) {
     if (!ev || !Array.isArray(ev.entries) || !ev.entries.length) return null;
@@ -260,6 +280,7 @@
     });
     s.league.rounds = s.league.rounds === 2 ? 2 : 1;
     s.event = migrateEvent(s.event);
+    s.drawing = sanitizeDrawing(s.drawing);
     s.profiles = (s.profiles && typeof s.profiles === 'object' && !Array.isArray(s.profiles)) ? s.profiles : {};
     s.rev = s.rev || 0;
     s.updatedAt = s.updatedAt || Date.now();
@@ -821,6 +842,8 @@
     if (tabLive) tabLive.hidden = !leagueInProgress(L);
     var tabLiveEv = $('#tabLiveBadgeEvent');
     if (tabLiveEv) tabLiveEv.hidden = !eventInProgress(state.event);
+    var whileDraw = $('#btnClearLeague');
+    if (whileDraw) whileDraw.hidden = !!L.placeholder; // 빈 판에서는 지울 리그가 없다
 
     var chip = $('#modeChip');
     if (fbStatus === 'live') { chip.className = 'mode-chip live'; chip.textContent = '📡 실시간 동기화'; }
@@ -1081,7 +1104,11 @@
     var nowId = demo ? null : (pending[0] ? pending[0].id : null);
     var nextId = demo ? null : (pending[1] ? pending[1].id : null);
     var html = '';
-    if (demo) html += '<div class="tl-hint">아직 시작한 리그가 없습니다. <b>➕ 새 리그</b> 또는 <b>🎲 이벤트 매치</b>로 시작하세요.</div>';
+    if (demo) html += '<div class="tl-hint">아직 시작한 리그가 없습니다.' +
+      '<span class="tl-hint-acts">' +
+        '<button class="btn primary sm" data-act="newLeague" type="button">➕ 새 리그 만들기</button>' +
+        '<button class="btn ghost sm" data-act="openEvent" type="button">🎲 이벤트 매치</button>' +
+      '</span></div>';
     if (!pending.length) html += finishBannerHTML(rows);
     L.matches.forEach(function (m) {
       var kind = m.status === 'done' ? 'done' : (m.id === nowId ? 'now' : (m.id === nextId ? 'next' : 'up'));
@@ -1555,6 +1582,7 @@
     if (bootEl) bootEl.hidden = !awaitingSync;
     document.body.classList.toggle('is-booting', !!awaitingSync);
     renderHeader();
+    syncDrawOverlay();
     var rows = rankedRows();
     renderStandings(rows);
     renderTimeline(rows);
@@ -1882,15 +1910,13 @@
 
   // ─────────────────────────── 업데이트 안내
   var UPDATE_NOTES = {
-    version: '1.3.4',
+    version: '1.3.5',
     date: '2026-12-13',
     items: [
-      { icon: '📊', title: '순위표를 더 읽기 쉽게', text: '경기수 바로 옆으로 승점을 옮기고, 승은 초록 · 무는 앰버 · 패는 빨강으로 구분했습니다. 0인 칸은 흐리게.' },
-      { icon: '✨', title: '저장된 캡처로도 AI 점수 읽기', text: '이미 저장되어 화면에 떠 있는 경기 캡처를 Ctrl+V 없이 그대로 읽어 점수를 넣습니다.' },
-      { icon: '🤖', title: 'Gemini 모델 자동 폴백', text: '기본을 gemini-3.5-flash-lite로 바꾸고, 404가 나면 다음 모델 → 쓸 수 있는 flash 모델 순서로 자동 재시도합니다.' },
-      { icon: '🏆', title: '전당 월간 어워드 6종', text: '참가상 · 다득점상 · 철벽 수비상 · 다승왕 · 무승부 장인 · 기부천사.' },
-      { icon: '⚔️', title: '1:1 상대 전적', text: '두 선수를 골라 이번 달·전체 통산 맞대결 전적과 승률, 득실을 봅니다.' },
-      { icon: '🔔', title: '우승 세레머니 다시 보지 않기', text: '한 번 본 우승 화면은 새로고침해도 다시 뜨지 않습니다. 필요할 때만 직접 엽니다.' }
+      { icon: '🎲', title: '대진 추첨을 친구들과 함께 본다', text: '리그를 시작하면 접속한 모든 화면에 추첨 오버레이가 뜹니다. 참가자 이름이 1.8초 섞인 뒤, 모두의 화면에서 동시에 확정 대진이 나타납니다.' },
+      { icon: '🗑️', title: '실수로 만든 리그 지우기', text: '리그 탭 맨 아래 [🗑️ 현재 리그 지우기]로 현재 리그를 정리합니다. 확인 창을 한 번 거치고, 지우면 아직 시작한 리그가 없는 빈 화면으로 돌아갑니다.' },
+      { icon: '🛡️', title: '늦게 들어와도 지난 추첨은 안 뜸', text: '추첨 시작 5초 이내일 때만 오버레이를 보여 줍니다. 추첨 중인 화면이 남아 멈추는 일이 없습니다.' },
+      { icon: '📊', title: '순위표·전당·세레머니', text: '1.3.4의 정리된 순위표, 월간 어워드 6종, 1:1 상대 전적, 우승 다시 보지 않기는 그대로입니다.' }
     ]
   };
 
@@ -2051,6 +2077,27 @@
       persist(); invalidate(); renderAll();
       closeModal('modalCeremony');
       toast(next.name + ' 시작!');
+    });
+  }
+
+  // ─────────────────────────── 현재 리그 지우기 (실수로 만든 리그 정리)
+  // 지운 뒤에는 빈 판(placeholder)으로 돌려 '아직 시작한 리그가 없습니다' + '➕ 새 리그 만들기'가 뜬다.
+  // 확인 창을 거치지 않고는 절대 지우지 않는다(되돌릴 수 없음).
+  function clearCurrentLeague() {
+    var L = state.league;
+    if (!L || L.placeholder) { toast('지울 리그가 없습니다'); return; }
+    var doneN = (L.matches || []).filter(function (m) { return m.status === 'done'; }).length;
+    var msg = '현재 진행 중인 리그를 지울까요? (되돌릴 수 없습니다)' +
+      (doneN ? '\n입력한 ' + doneN + '경기 결과도 함께 사라집니다.' : '');
+    confirmDialog('현재 리그 지우기', msg, '지우기').then(function (ok) {
+      if (!ok) return;
+      var nm = L.name;
+      state.league = emptyBoard();
+      state.drawing = null;
+      state.event = null;
+      addLog((nm || '리그') + ' 지우기');
+      persist(); invalidate(); renderAll();
+      toast('현재 리그를 지웠습니다');
     });
   }
 
@@ -2252,24 +2299,42 @@
     toast(name + ' 추가');
   }
 
-  // ─────────────────────────── 대진 추첨 연출(두루루루)
+  // ─────────────────────────── 대진 추첨 연출(두루루루) — 접속한 모두의 화면에서 함께 본다
+  // 생성 측: ① state.drawing 을 먼저 Firebase에 올려 친구들 화면에도 추첨 오버레이를 띄우고
+  //          ② 1.8초 뒤 실제 대진(state.league)을 확정 저장하며 state.drawing = null 로 해제한다.
+  // 구경하는 쪽: startedAt 이 최근 5초 이내일 때만 오버레이를 띄운다(늦게 들어온 사람에게 옛 추첨이 뜨지 않게).
+  var DRAW_MS = 1800;
+  var DRAW_GUARD_MS = 5000;
   var drawTimer = null;
+  var drawShownId = null;
+  var drawDeadline = 0;
 
-  function runDrawAnimation(parts, done) {
+  function prefersReduced() {
+    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+  }
+
+  function drawOverlayShow(d) {
     var veil = $('#drawVeil'), slots = $('#drawSlots');
-    var reduce = false;
-    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-    if (!veil || !slots || reduce) { done(); return; }
+    if (!veil || !slots) return;
+    if (prefersReduced()) return; // 움직임 줄이기 설정: 연출 없이 바로 확정 화면
 
-    var names = parts.map(function (p) { return p.name; });
+    var names = (d.names || []).slice();
     var rows = Math.min(3, Math.max(1, Math.floor(names.length / 2)));
+    var pool = $('#drawPool');
+    if (pool) {
+      pool.innerHTML = names.map(function (n) {
+        return '<span class="dp-chip">' + emblemSVG(n, 15) + '<b>' + esc(n) + '</b></span>';
+      }).join('');
+    }
+    var title = $('#drawTitle');
+    if (title) title.textContent = '🎲 대진표 추첨 중!';
     var html = '';
     for (var i = 0; i < rows; i++) {
       html += '<div class="draw-slot"><span class="ds-no">' + (i + 1) + '경기</span>' +
         '<span class="ds-a">—</span><i>vs</i><span class="ds-b">—</span></div>';
     }
     slots.innerHTML = html;
-    $('#drawSub').textContent = names.length + '명 · 대진을 섞는 중…';
+    $('#drawSub').textContent = '두구두구… ' + names.length + '명 · 대진을 섞는 중';
     veil.classList.add('show');
     veil.setAttribute('aria-hidden', 'false');
     var btn = $('#btnCreateLeague');
@@ -2277,38 +2342,75 @@
 
     var A = Array.prototype.slice.call(slots.querySelectorAll('.ds-a'));
     var B = Array.prototype.slice.call(slots.querySelectorAll('.ds-b'));
-    var t0 = Date.now(), DUR = 1500;
 
     function paint() {
-      var pool = names.slice();
-      for (var i = pool.length - 1; i > 0; i--) {
+      if (!A.length) return;
+      var mix = names.slice();
+      for (var i = mix.length - 1; i > 0; i--) {
         var j = Math.floor(Math.random() * (i + 1));
-        var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+        var t = mix[i]; mix[i] = mix[j]; mix[j] = t;
       }
       for (var k = 0; k < A.length; k++) {
-        A[k].textContent = pool[(k * 2) % pool.length] || '—';
-        B[k].textContent = pool[(k * 2 + 1) % pool.length] || '—';
+        A[k].textContent = mix[(k * 2) % mix.length] || '—';
+        B[k].textContent = mix[(k * 2 + 1) % mix.length] || '—';
       }
     }
     paint();
     clearInterval(drawTimer);
+    // 생성 측이 중간에 사라져도 오버레이가 화면에 남지 않게 스스로 끝난다.
+    drawDeadline = Date.now() + DRAW_MS + 260;
     drawTimer = setInterval(function () {
-      if (Date.now() - t0 >= DUR) {
-        clearInterval(drawTimer); drawTimer = null;
-        veil.classList.remove('show');
-        veil.setAttribute('aria-hidden', 'true');
-        setTimeout(done, 220);
-        return;
-      }
+      if (Date.now() >= drawDeadline) { drawOverlayHide(); return; }
       paint();
     }, 80);
+  }
+
+  function drawOverlayHide() {
+    clearInterval(drawTimer); drawTimer = null;
+    var veil = $('#drawVeil');
+    if (veil) { veil.classList.remove('show'); veil.setAttribute('aria-hidden', 'true'); }
+    var btn = $('#btnCreateLeague');
+    if (btn) btn.disabled = false;
+  }
+
+  // 렌더할 때마다: state.drawing 이 살아 있으면 오버레이를 띄우고, 끝났으면 내린다.
+  function syncDrawOverlay() {
+    var d = sanitizeDrawing(state.drawing);
+    var fresh = !!d && (Date.now() - d.startedAt) <= DRAW_GUARD_MS;
+    if (fresh) {
+      if (drawShownId !== d.id) { drawShownId = d.id; drawOverlayShow(d); }
+    } else if (drawShownId) {
+      drawShownId = null;
+      drawOverlayHide();
+    }
   }
 
   function createLeagueFromDraft() {
     var parts = (draftParticipants || []).filter(function (p) { return p.checked && String(p.name || '').trim(); });
     if (parts.length < 2) { toast('참가자를 2명 이상 선택해 주세요'); return; }
+    if (state.drawing && (Date.now() - state.drawing.startedAt) <= DRAW_GUARD_MS) { toast('추첨이 끝난 뒤에 시작해 주세요'); return; }
     saveRoster();
-    runDrawAnimation(parts, function () { finalizeLeague(parts); });
+    var date = $('#newDate').value || kstDate();
+    var title = ($('#newName').value || '').trim() || autoName(date, state.league.round + 1);
+    // ① 추첨 시작을 먼저 서버에 올린다 → 접속한 모두의 화면에 동시에 추첨 오버레이가 뜬다.
+    var drawing = {
+      id: uid(),
+      title: title,
+      names: parts.map(function (p) { return String(p.name).trim(); }),
+      roundMode: draftRounds === 2 ? 2 : 1,
+      startedAt: Date.now(),
+      by: editorName()
+    };
+    state.drawing = drawing;
+    persist();
+    // ② 내 화면 연출도 같은 시작 시각에
+    drawShownId = drawing.id;
+    drawOverlayShow(drawing);
+    // ③ 1.8초 뒤 확정 대진을 저장하며 state.drawing 을 해제 → 모두의 화면에서 동시에 대진표 등장
+    setTimeout(function () {
+      if (!state.drawing || state.drawing.id !== drawing.id) return; // 이미 정리됨
+      finalizeLeague(parts);
+    }, DRAW_MS);
   }
 
   function finalizeLeague(parts) {
@@ -2332,6 +2434,7 @@
       defendingChampion: prevChamps.length ? prevChamps.join(' · ') : state.league.defendingChampion
     });
     state.league = next;
+    state.drawing = null; // 추첨 종료 — 같은 저장으로 모두의 화면에서 오버레이가 내려간다
     state.event = null; // 새 리그를 시작하면 지난 이벤트 매치는 정리
     addLog(prevName + ' 보관 → ' + next.name + ' 시작 (' + built.length + '명 · ' + (draftRounds === 2 ? '2라운드' : '1라운드') + ')');
     saveRoster();
@@ -3041,13 +3144,13 @@
 
   // ─────────────────────────── 초기화
   function boot() {
-    // 구버전 캐시 HTML 방어: 1.3.4 이전 index.html이 캐시에 남아 있으면(구 Gemini 모델 옵션 등) 새 HTML/JS를 받아오게 한다.
+    // 구버전 캐시 HTML 방어: 1.3.5 이전 index.html이 캐시에 남아 있으면(추첨 동기화·리그 지우기 UI 없음) 새 HTML/JS를 받아오게 한다.
     // 이 경우 1회만 강제 새로고침한다(무한 새로고침 방지 플래그).
     var gmSel = $('#geminiModel');
     if (!$('#matchTimeline') || !$('#tabLiveBadge') || !$('#tabLiveBadgeEvent') || !$('#btnEventMatch') || !$('#rosterChips') || !$('#verChip') ||
-        !$('#bootLoading') || !$('#tabbarInner') || !$('#evPreview') || !$('#advServer') ||
+        !$('#bootLoading') || !$('#tabbarInner') || !$('#evPreview') || !$('#advServer') || !$('#drawPool') || !$('#btnClearLeague') ||
         !gmSel || !gmSel.querySelector('option[value="gemini-3.5-flash-lite"]')) {
-      var RK = 'fcleague.reload.v134';
+      var RK = 'fcleague.reload.v135';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
@@ -3178,6 +3281,8 @@
         }
       }
       else if (act === 'openEvent') openEventTab();
+      else if (act === 'newLeague') openNewLeague({});
+      else if (act === 'clearLeague') clearCurrentLeague();
       else if (act === 'eventBet') pickBet();
       else if (act === 'eventReroll') rerollEvent();
       else if (act === 'eventClear') clearEventMatch();
@@ -3201,6 +3306,7 @@
     $('#btnNewLeague').addEventListener('click', function () { openNewLeague({}); });
     $('#btnEventMatch').addEventListener('click', openEventTab);
     $('#btnCreateLeague').addEventListener('click', createLeagueFromDraft);
+    if ($('#btnClearLeague')) $('#btnClearLeague').addEventListener('click', clearCurrentLeague);
 
     // 새 리그 창: 현재 멤버 유지 / 새로 고르기, 1라운드 / 2라운드
     var memberModeEl = $('#memberMode');

@@ -392,6 +392,9 @@ html[data-theme="dark"] .tl-card.next{border-color:rgba(73,184,255,.32)}
 .live-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 4px}
 .live-actions .btn{padding:11px 8px}
 .live-actions #btnCopy{grid-column:1 / -1}
+.live-actions #btnClearLeague{grid-column:1 / -1;font-size:12.5px;min-height:38px;padding:9px 8px}
+.tl-hint-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.tl-hint-acts .btn{min-height:40px}
 
 /* ── 이벤트 매치 ── */
 .ev-intro{margin:0 2px 10px;line-height:1.55}
@@ -909,6 +912,20 @@ html[data-theme="dark"] .roster-summary.warn{color:var(--gold);border-color:rgba
 }
 .draw-kicker{font-size:10px;letter-spacing:.4em;color:var(--muted);font-weight:900}
 .draw-title{font-size:19px;font-weight:900;margin-top:4px}
+/* 참가자 엠블럼·이름 칩 — 추첨 내내 빠르게 흔들리며 섞인다 */
+.draw-pool{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:10px}
+.dp-chip{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 9px 3px 4px;border-radius:999px;
+  background:var(--card2);border:1px solid var(--line);font-size:11.5px;font-weight:900;white-space:nowrap;
+  animation:drawchip .46s ease-in-out infinite alternate;
+}
+.dp-chip b{font-weight:900}
+.dp-chip:nth-child(2n){animation-delay:.1s}
+.dp-chip:nth-child(3n){animation-delay:.2s}
+.dp-chip:nth-child(4n){animation-delay:.28s}
+@keyframes drawchip{from{transform:translateY(0) scale(1);opacity:.72}to{transform:translateY(-3px) scale(1.05);opacity:1}}
+.draw-veil.show .draw-slot{animation:drawslot .3s linear infinite alternate}
+@keyframes drawslot{from{transform:translateX(-1px)}to{transform:translateX(1px)}}
 .draw-slots{display:grid;gap:6px;margin:14px 0 10px}
 .draw-slot{
   display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px;align-items:center;
@@ -924,3 +941,6 @@ html[data-theme="dark"] .roster-summary.warn{color:var(--gold);border-color:rgba
 .draw-bar i{display:block;height:100%;width:5%;border-radius:99px;background:linear-gradient(90deg,var(--accent),#34d399);animation:drawbar 1.5s linear forwards}
 html[data-theme="dark"] .draw-bar i{background:linear-gradient(90deg,var(--accent),#7ef7b0)}
 @keyframes drawbar{from{width:5%}to{width:100%}}
+@media (prefers-reduced-motion:reduce){
+  .dp-chip,.draw-veil.show .draw-slot,.draw-bar i{animation:none}
+}
