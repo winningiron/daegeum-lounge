@@ -17,6 +17,20 @@
   var FB_VER = '10.12.2';
   var SIM_LIMIT = 60000;
 
+  // ─────────────────────────── 기본 연결 (승철 님 Firebase 프로젝트 fc-league-sync)
+  // 이 라운지 전용 Firebase. 별도 설정(#cfg=·localStorage)이 없으면 이 값으로 바로 실시간 동기화된다.
+  // 친구들은 링크만 열면 되고, 설정 모달의 [연결 해제]를 누른 브라우저만 로컬 테스트 모드로 남는다.
+  var DEFAULT_FB = {
+    apiKey: 'AIzaSyBoXgzu-pdP68Fqv5j_hx3Ki8dtEuZhoQU',
+    authDomain: 'fc-league-sync.firebaseapp.com',
+    databaseURL: 'https://fc-league-sync-default-rtdb.asia-southeast1.firebasedatabase.app',
+    projectId: 'fc-league-sync',
+    storageBucket: 'fc-league-sync.firebasestorage.app',
+    messagingSenderId: '625282427868',
+    appId: '1:625282427868:web:c81a9c4c827d4dde35fd19'
+  };
+  var LS_FB_OFF = 'fcleague.fboff.v1'; // 설정 모달에서 [연결 해제]를 누른 브라우저 표시
+
   var PRESETS = [
     { name: '승철', aliases: ['중요무형유산', 'winningiron'] },
     { name: '재혁', aliases: ['산토리생맥주'] },
@@ -231,13 +245,31 @@
   }
 
   // ─────────────────────────── Firebase
-  function getFbCfg() {
+  // 이 브라우저에 직접 저장한 설정(localStorage)만 읽는다.
+  function storedFbCfg() {
     try {
       var raw = localStorage.getItem(LS_FB);
       var o = raw ? JSON.parse(raw) : null;
       if (o && o.databaseURL && o.apiKey) return o;
     } catch (e) {}
     return null;
+  }
+  function fbOff() {
+    try { return localStorage.getItem(LS_FB_OFF) === '1'; } catch (e) { return false; }
+  }
+  function setFbOff(v) {
+    try {
+      if (v) localStorage.setItem(LS_FB_OFF, '1');
+      else localStorage.removeItem(LS_FB_OFF);
+    } catch (e) {}
+  }
+  function isDefaultCfg(cfg) { return !!cfg && fbConfigKey(cfg) === fbConfigKey(DEFAULT_FB); }
+  // 연결 설정 우선순위: ① 이 브라우저에 저장한 설정 → ② [연결 해제]로 끈 브라우저는 없음 → ③ 내장 기본 연결
+  function getFbCfg() {
+    var o = storedFbCfg();
+    if (o) return o;
+    if (fbOff()) return null;
+    return DEFAULT_FB;
   }
   function hashCfg() {
     var m = (location.hash || '').match(/cfg=([^&]+)/);
@@ -300,8 +332,15 @@
           rtdb.ref(FB_PATH).on('value', function (snap) {
             var val = snap.val();
             if (!val || !val.league) {
-              // 원격이 비어 있으면 이 브라우저의 리그를 올려 둔다
-              if (firstSnap) { firstSnap = false; pushRemote(); }
+              // 원격이 비어 있으면 이 브라우저의 실제 리그를 올려 둔다.
+              // 참가자를 고르기 전의 임시 판(placeholder)은 올리지 않는다 — 서버는 빈 채로 두고,
+              // 리그를 시작할 때(첫 저장) 올라간다.
+              if (firstSnap) {
+                firstSnap = false;
+                clearTimeout(connTimer);
+                var isPh = !!(state.league && state.league.placeholder);
+                if (!isPh && (dirty || hadLocalState)) pushRemote();
+              }
               return;
             }
             var incoming = Number(val.updatedAt) || 0;
@@ -309,8 +348,10 @@
               firstSnap = false;
               clearTimeout(connTimer);
               // 이 브라우저에서 아직 못 보낸 수정이 있고 그게 더 최신일 때만 올리고,
-              // 그 외에는 원격 데이터를 받아들인다(새 기기가 기본 리그로 덮어쓰는 사고 방지)
-              if (dirty && (state.updatedAt || 0) > incoming) pushRemote();
+              // 그 외에는 원격 데이터를 받아들인다(새 기기가 기본 리그로 덮어쓰는 사고 방지).
+              // 참가자를 고르기 전의 임시 판은 절대 서버 데이터를 덮어쓰지 않는다.
+              var ph = !!(state.league && state.league.placeholder);
+              if (!ph && dirty && (state.updatedAt || 0) > incoming) pushRemote();
               else applyIncoming(val, { detect: false });
               return;
             }
@@ -1621,11 +1662,23 @@
     $('#fbApiKey').value = cfg.apiKey || '';
     $('#fbDatabaseURL').value = cfg.databaseURL || '';
     $('#fbProjectId').value = cfg.projectId || '';
+    var note = $('#fbDefaultNote');
+    if (note) {
+      note.textContent = fbOff()
+        ? '이 브라우저는 연결을 해제해 로컬 테스트 모드입니다. [기본 설정]을 누르면 이 라운지 기본 연결로 다시 붙습니다.'
+        : (storedFbCfg()
+          ? '이 브라우저에 저장한 설정으로 연결합니다. [기본 설정]을 누르면 내장 기본 연결(fc-league-sync)로 돌아갑니다.'
+          : '기본으로 이 라운지 전용 Firebase(fc-league-sync)에 자동 연결됩니다 — 아무것도 입력하지 않아도 📡 실시간 동기화가 켜집니다.');
+    }
     var g = geminiConfig();
     $('#geminiKey').value = g.key || '';
     $('#geminiModel').value = g.model || 'gemini-2.0-flash';
     $('#adminName').value = localCfg().adminName || '';
     $('#shareUrl').value = shareUrlBuild();
+  }
+  function detachFirebase() {
+    if (rtdb) { try { rtdb.ref(FB_PATH).off(); } catch (e) {} }
+    fbWatching = false; fbCfgActive = null; fbStatus = 'off';
   }
   function saveFb() {
     var cfg = {
@@ -1635,12 +1688,14 @@
     };
     if (!cfg.apiKey || !cfg.databaseURL) {
       try { localStorage.removeItem(LS_FB); } catch (e) {}
-      fbWatching = false; fbStatus = 'off';
-      toast('Firebase 설정을 비웠습니다 · 로컬 테스트 모드');
+      setFbOff(true); // 비운 뒤 내장 기본 연결로 저절로 되돌아가지 않게 이 브라우저는 로컬 모드로 둔다
+      detachFirebase();
+      toast('Firebase 연결을 해제했습니다 · 로컬 테스트 모드');
       renderAll();
       return;
     }
     try { localStorage.setItem(LS_FB, JSON.stringify(cfg)); } catch (e) {}
+    setFbOff(false);
     initFirebase(cfg).then(function (ok) {
       if (ok) {
         toast('Firebase에 연결했습니다');
@@ -1648,6 +1703,16 @@
       } else {
         toast('연결하지 못했습니다. databaseURL과 규칙을 확인하세요');
       }
+      renderAll();
+    });
+  }
+  // 내장 기본 연결로 되돌린다(직접 넣은 설정·연결 해제를 모두 지우고 기본 프로젝트에 붙인다)
+  function useDefaultFb() {
+    try { localStorage.removeItem(LS_FB); } catch (e) {}
+    setFbOff(false);
+    refreshSettingsInputs();
+    initFirebase(DEFAULT_FB).then(function (ok) {
+      toast(ok ? '기본 연결(fc-league-sync)로 연결했습니다' : '기본 연결에 실패했습니다 — 잠시 뒤 다시 시도해 주세요');
       renderAll();
     });
   }
@@ -1671,15 +1736,16 @@
   function shareUrlBuild() {
     var base = location.origin + location.pathname;
     var cfg = getFbCfg();
-    if (cfg && cfg.databaseURL && cfg.apiKey) {
+    // 내장 기본 연결은 링크에 담지 않는다 — 링크만 열면 앱이 스스로 붙으므로 주소가 짧고 깔끔하다.
+    if (cfg && cfg.databaseURL && cfg.apiKey && !isDefaultCfg(cfg)) {
       try { return base + '#cfg=' + b64enc(JSON.stringify({ apiKey: cfg.apiKey, databaseURL: cfg.databaseURL, projectId: cfg.projectId || '' })); } catch (e) {}
     }
     return base;
   }
   function clearFb() {
     try { localStorage.removeItem(LS_FB); } catch (e) {}
-    if (rtdb) { try { rtdb.ref(FB_PATH).off(); } catch (e) {} }
-    fbWatching = false; fbStatus = 'off';
+    setFbOff(true);
+    detachFirebase();
     toast('Firebase 연결을 해제했습니다 · 로컬 테스트 모드');
     renderAll();
   }
@@ -1695,10 +1761,10 @@
 
   // ─────────────────────────── 초기화
   function boot() {
-    // 구버전 캐시 HTML 방어: 1.1.1 이전 index.html이 캐시에 남아 있으면 새 참가자 칩 UI가 없다.
+    // 구버전 캐시 HTML 방어: 1.2.0 이전 index.html이 캐시에 남아 있으면 새 기본 연결 안내·버튼이 없다.
     // 이 경우 1회만 강제 새로고침해서 새 HTML/JS를 받아오게 한다(무한 새로고침 방지 플래그).
-    if (!$('#rosterChips')) {
-      var RK = 'fcleague.reload.v111';
+    if (!$('#rosterChips') || !$('#fbDefaultNote')) {
+      var RK = 'fcleague.reload.v120';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
@@ -1709,10 +1775,11 @@
     }
     state = loadState();
     setDirty(readDirty());
-    // 공유 링크의 Firebase 설정
+    // 공유 링크의 Firebase 설정 (내장 기본 연결과 같은 값이면 그대로 둔다)
     var hc = hashCfg();
-    if (hc && !getFbCfg()) {
+    if (hc && !isDefaultCfg(hc) && fbConfigKey(hc) !== fbConfigKey(storedFbCfg())) {
       try { localStorage.setItem(LS_FB, JSON.stringify(hc)); } catch (e) {}
+      setFbOff(false);
     }
     saveLocal();
     applyTheme(currentTheme());
@@ -1802,6 +1869,8 @@
     $('#btnFbSave').addEventListener('click', saveFb);
     $('#btnFbTest').addEventListener('click', testFb);
     $('#btnFbClear').addEventListener('click', clearFb);
+    var btnFbDefaultEl = $('#btnFbDefault');
+    if (btnFbDefaultEl) btnFbDefaultEl.addEventListener('click', useDefaultFb);
     $('#btnSaveGemini').addEventListener('click', saveGemini);
     $('#btnSaveAdmin').addEventListener('click', saveAdminSettings);
     $('#btnCopyRules').addEventListener('click', function () {
@@ -1969,6 +2038,8 @@
     buildResultText: buildResultText,
     rankedRows: rankedRows,
     theme: currentTheme,
-    version: '1.1.2'
+    get fbCfg() { return getFbCfg(); },
+    get usingDefaultFb() { return !storedFbCfg() && !fbOff(); },
+    version: '1.2.0'
   };
 })();
