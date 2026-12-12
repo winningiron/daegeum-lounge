@@ -263,6 +263,12 @@
     if (follow && Player.playing) scrollToBar(n, false);
   }
 
+  function elScrollTop(box, dy) {
+    const y = box.scrollTop + dy;
+    requestAnimationFrame(function () { box.scrollTop = y; });
+    return y;
+  }
+
   let lastScroll = 0;
   function scrollToBar(n, force) {
     const el = BAR_ELEMS.get(n);
@@ -272,10 +278,17 @@
     lastScroll = t;
     const r = el.getBoundingClientRect();
     const dy = r.top - window.innerHeight * 0.38;
+    // 아주 먼 곳(장단 이동)은 부드러운 스크롤이 중간에 멈추므로 바로 옮긴다
+    const far = Math.abs(dy) > window.innerHeight * 1.5;
+    const behavior = (force && !far) ? "smooth" : "auto";
     if (isFullscreen() && elScore) {
-      elScore.scrollTo({ top: elScore.scrollTop + dy, behavior: force ? "smooth" : "auto" });
+      elScore.scrollTo({ top: elScrollTop(elScore, dy), behavior: behavior });
+    } else if (far) {
+      const y = window.scrollY + dy;
+      window.scrollTo(0, y);
+      requestAnimationFrame(function () { window.scrollTo(0, y); });
     } else {
-      window.scrollTo({ top: window.scrollY + dy, behavior: force ? "smooth" : "auto" });
+      window.scrollTo({ top: window.scrollY + dy, behavior: behavior });
     }
   }
 
