@@ -1063,6 +1063,7 @@
   function archiveCurrent() {
     var L = state.league;
     if (!L || !L.matches.length) return;
+    if (!L.matches.some(function (m) { return m.status === 'done'; })) return; // 아직 한 경기도 없으면 보관하지 않음
     var copy = JSON.parse(JSON.stringify(L));
     copy.matches = copy.matches.map(function (m) { var c = JSON.parse(JSON.stringify(m)); c.thumb = null; return c; });
     copy.closed = true; copy.closedAt = Date.now();
@@ -1347,13 +1348,13 @@
     };
     if (!cfg.apiKey || !cfg.databaseURL) { toast('apiKey와 databaseURL을 입력해 주세요'); return; }
     toast('연결을 확인하는 중…');
-    var url = cfg.databaseURL + '/fc-league/state.json?shallow=true&auth=' + encodeURIComponent(cfg.apiKey);
-    fetch(url).then(function (res) {
+    var url = cfg.databaseURL + '/fc-league/state.json?shallow=true';
+    fetch(url, { cache: 'no-store' }).then(function (res) {
       if (res.status === 401 || res.status === 403) throw new Error('권한이 없습니다(규칙 확인)');
       if (!res.ok && res.status !== 404) throw new Error('HTTP ' + res.status);
       toast('연결 성공! 이제 [저장]을 누르세요');
     }).catch(function (e) {
-      toast('연결 실패: ' + (e.message || '주소 확인').slice(0, 60));
+      toast('연결 실패: ' + (e.message || 'databaseURL 확인').slice(0, 60));
     });
   }
   function shareUrlBuild() {
