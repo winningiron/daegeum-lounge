@@ -140,7 +140,8 @@
     buildBars();
     buildSections();
     setLoopInputs();
-    updateNow(0);
+    curBar = 1;
+    updateNow(1);
     Player.onBar((bar) => { curBar = bar; updateNow(bar); });
     if (!data.notes || !data.notes.length) {
       const dock = document.getElementById("dock");
@@ -191,7 +192,7 @@
         b.textContent = s.name;
         b.addEventListener("click", function () {
           // 장단 표기는 마디 중간에 붙어 있을 수 있으니(예: 진양조 = 1마디 4백) 시간으로 마디를 찾는다
-          const m = measuresNear(s.ms) || mOf(0);
+          const m = measuresNear(s.ms) || mOf(1);
           Player.seek(s.ms);
           if (Player.playing) Player.start(s.ms);
           curBar = m.n;
@@ -244,10 +245,10 @@
 
   function updateNow(n) {
     const m = mOf(n);
-    if (elCurBar) elCurBar.textContent = n === 0 ? "다스름" : String(n);
+    if (elCurBar) elCurBar.textContent = (n === 0 || n === 1) ? "다스름" : String(n);
     if (elCurMeter) {
       if (!m) elCurMeter.textContent = "";
-      else if (m.n === 0 || m.senza) elCurMeter.textContent = "자유박";
+      else if (m.n === 0 || m.n === 1 || m.senza) elCurMeter.textContent = "자유박";
       else elCurMeter.textContent = m.ts[0] + "/" + m.ts[1];
     }
     refreshTempoLabel(n);
@@ -294,9 +295,9 @@
     pause();
     Player.seek(0);
     Player.state.pos = 0;
-    curBar = 0;
-    updateNow(0);
-    scrollToBar(0, true);
+    curBar = 1;
+    updateNow(1);
+    scrollToBar(1, true);
   }
 
   // ----- loop -----
