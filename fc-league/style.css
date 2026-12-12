@@ -613,6 +613,7 @@ html[data-theme="dark"] .pa-swap{border-color:rgba(198,255,61,.45);color:var(--a
   .standings-table td.pname{font-size:15.5px;padding-left:6px;padding-right:6px}
   .standings-table td.pname small{display:block}
   .standings-table td.pts{font-size:16px;padding-right:12px}
+  .standings-table td.badge-cell{padding-right:14px}
   .standings-table td.fcell{padding-left:4px;padding-right:4px}
   .badge-row{display:none}
   .mini-badges{display:none}

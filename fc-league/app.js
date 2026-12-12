@@ -1035,7 +1035,7 @@
     if (!el) return;
     var n = L.matches.length;
     var sub = $('#timelineSub');
-    if (sub) sub.textContent = n ? ('1~' + n + '경기' + (L.rounds === 2 ? ' · 2라운드' : '')) : '';
+    if (sub) sub.textContent = n ? ('1~' + n + '경기') : '';
     if (!n) {
       el.innerHTML = '<div class="empty">아직 대진이 없습니다.<br><b>➕ 새 리그</b>로 1경기부터 시작하세요.</div>';
       return;
