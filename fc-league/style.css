@@ -1237,7 +1237,8 @@ html[data-theme="dark"] .scn-rk{color:var(--accent)}
 .ev22-side.a{border-color:rgba(var(--acc-rgb),.38);background:linear-gradient(170deg,var(--accent-soft),var(--card) 74%)}
 .ev22-club{display:flex;justify-content:center;margin-bottom:3px}
 .ev22-club-nm{font-size:13.5px;font-weight:900;line-height:1.2}
-.ev22-own{font-size:10.5px;font-weight:800;line-height:1.25;margin-top:2px;color:var(--accent-d)}
+.ev22-own{font-size:10.5px;font-weight:800;line-height:1.25;margin-top:2px;color:var(--accent-d);
+  word-break:keep-all;overflow-wrap:break-word}
 html[data-theme="dark"] .ev22-own{color:var(--accent)}
 .ev22-mems{display:flex;flex-direction:column;gap:5px;margin:9px 0 7px}
 .ev22-m{display:flex;align-items:center;justify-content:center;gap:5px;font-size:14px;font-weight:900;line-height:1.2;min-width:0}
@@ -1324,6 +1325,10 @@ body.aw-open{overflow:hidden}
 @keyframes awShoutPop{0%{transform:scale(.82)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
 .aw-cards{display:grid;gap:9px;margin:8px 0 4px}
 .aw-card{position:relative;perspective:1000px}
+/* 아직 등장하지 않은 자리 — 빈 무대가 아니라 '기다리는 자리'로 보이게 얇은 점선만 */
+.aw-card:not(.on)::before{content:'';position:absolute;inset:0;border-radius:18px;
+  border:1px dashed rgba(255,255,255,.16);background:rgba(255,255,255,.035)}
+.aw-card.p1:not(.on)::before{border-color:color-mix(in srgb,var(--aw-accent,#ffd23b) 45%,transparent)}
 .aw-card-in{
   display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;text-align:left;
   border-radius:18px;padding:11px 13px;border:1.5px solid var(--medal,#ffd23b);
