@@ -4221,6 +4221,16 @@
       var t = e.target;
       if (t && t.classList && t.classList.contains('qs-num')) qTyped(t);
     });
+    // 숫자칸을 벗어날 때 값이 0~99 밖이거나 글자가 섞였으면 정리해서 다시 보여 준다
+    document.addEventListener('focusout', function (e) {
+      var t = e.target;
+      if (!t || !t.classList || !t.classList.contains('qs-num')) return;
+      var kind = t.getAttribute('data-kind') === 'event' ? 'event' : 'league';
+      var m = resolveMatch(t.getAttribute('data-q'), kind);
+      if (!m) return;
+      var d = qDraft(kind, m.id, m);
+      t.value = d[t.getAttribute('data-side')];
+    }, true);
 
     // 점수 모달 (리그 경기 · 이벤트 매치 공통)
     $('#scoreMatchSelect').addEventListener('change', function () { openScore(this.value, scoreState.kind); });
