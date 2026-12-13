@@ -2020,6 +2020,7 @@
     var pv = $('#evPreview');
     if (pv) pv.hidden = has;
     renderEventPicker();
+    renderEvent22(); // 1:1 이벤트가 없어도 2:2 보드는 항상 최신 상태로
     if (!has) {
       var list0 = $('#eventList');
       if (list0) list0.innerHTML = '';
@@ -2062,7 +2063,6 @@
           '<div class="tl-acts">' + btn + '</div></div>' +
         '</article>';
     }).join('');
-    renderEvent22();
   }
 
   // ─────────────────────────── 렌더: 전당
