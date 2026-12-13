@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이생강류 대금산조 · 이용구 채보 손사보 35쪽 · 대금 연습</title>
+<meta name="description" content="이용구가 1989년 8월 손으로 채보한 《이생강류 대금산조》 35쪽. 종이 얼룩·그림자를 걷어낸 손사보를 진양(p1)·중모리(p9)·중중모리(p18)·자진모리(p27) 장단 바로가기와 장단별 메트로놈으로 연습합니다. 1~2쪽 앞부분은 같은 악보를 시범으로 읽어 만든 전자 악보(시범 XML)로 전환해 전자음으로 들을 수 있습니다.">
+<link rel="stylesheet" href="assets/style.css?v=1">
+</head>
+<body>
+
+<header class="top">
+  <div class="tit">
+    <h1>이생강류 대금산조</h1>
+    <p>이용구 채보 (1989. 8. 19) · 손사보 35쪽 · 진양 ~ 자진모리</p>
+  </div>
+  <div class="now">
+    <span class="pg"><b id="curPage">1</b><i>/ 35쪽</i></span>
+    <span class="meter" id="curSec">진양</span>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="악보 종류">
+  <button class="tab on" type="button" data-view="scan" role="tab" aria-selected="true">📄 손사보 <span>35쪽</span></button>
+  <button class="tab" type="button" data-view="xml" role="tab" aria-selected="false">🎼 시범 XML 사보 <span>1~2쪽</span></button>
+</nav>
+
+<div class="jumpbar">
+  <span class="lab">장단</span>
+  <div class="chips" id="secChips" role="group" aria-label="장단으로 이동"></div>
+  <div class="pager">
+    <button id="btnPrev" type="button" class="pbtn" aria-label="이전 쪽">◀</button>
+    <label class="pnum">쪽 <input id="pageInput" type="number" min="1" max="35" value="1" inputmode="numeric" aria-label="쪽 번호"> <span>/ 35</span></label>
+    <button id="btnNext" type="button" class="pbtn" aria-label="다음 쪽">▶</button>
+  </div>
+</div>
+
+<main id="viewScan">
+  <p class="note">
+    ※ <b>이용구 님이 1989년 8월 19일 손으로 채보한 《이생강류 대금산조》 35쪽</b>입니다. 스캔본의 종이 얼룩·가장자리 그림자만 걷어내고 잉크 획(오선·작은 음표·시김새 선)은 그대로 두었습니다.
+    장단은 <b>진양 1쪽 · 중모리 9쪽 · 중중모리 18쪽 · 자진모리 27쪽</b>에서 시작하고, 위 <b>장단</b>을 누르면 그 장단 첫 쪽으로 가면서 메트로놈도 그 장단 빠르기로 맞춰집니다.
+  </p>
+
+  <section id="score" aria-label="손사보 악보"></section>
+  <p class="copyright">이용구 채보 · 1989. 8. 19</p>
+</main>
+
+<main id="viewXml" hidden>
+  <p class="note">
+    ※ <b>1~2쪽 진양 앞부분</b>을 눈으로 읽어 만든 <b>시범 전자 악보</b>입니다(6/8 · ♩.=40 · 전 36마디). 마디를 누르면 그 마디부터 들을 수 있고, 지금 우는 마디가 화면에 표시됩니다.
+    손글씨라 시김새(농현·꺾는소리)와 잔가락은 단순하게 옮겼으니 <b>음정·리듬의 흐름을 확인하는 참고용</b>으로 봐 주세요. 원본 MusicXML도 함께 올려 두었습니다(<a href="data/demo.musicxml" download>demo.musicxml</a>).
+  </p>
+
+  <div class="xml-bar" id="xmlBar">
+    <div class="xml-play">
+      <button id="xPlay" class="main" type="button">재생</button>
+      <button id="xPause" type="button" disabled>일시정지</button>
+      <button id="xStop" type="button">처음부터</button>
+    </div>
+    <div class="xml-now"><span><b id="xBar">1</b><i> / 36마디</i></span><span id="xSec">진양 · 6/8</span></div>
+  </div>
+  <div class="xml-bar thin">
+    <label class="lab" for="xTempo">속도</label>
+    <input type="range" id="xTempo" min="60" max="130" step="5" value="100" aria-label="재생 속도">
+    <output id="xTempoOut" class="val">1.00× · ♩.=40</output>
+    <label class="lab" for="xPitch">음높이</label>
+    <input type="range" id="xPitch" min="-2" max="2" step="0.5" value="0" aria-label="음높이(반음)">
+    <output id="xPitchOut" class="val">0 반음</output>
+    <button id="xMetro" class="chip on" type="button" aria-pressed="true">메트로놈</button>
+    <button id="xReset" class="chip ghost" type="button">원래대로</button>
+  </div>
+
+  <section id="xmlSheet" aria-label="시범 XML 악보"></section>
+  <p class="copyright">시범 채보 · 이용구 손사보 1~2쪽</p>
+</main>
+
+<div class="dock open" id="dock">
+  <div class="grip" id="grip" aria-hidden="true"></div>
+
+  <div class="row secs">
+    <span class="lab">장단</span>
+    <div class="sec-chips" id="metroSecs" role="group" aria-label="장단별 메트로놈"></div>
+  </div>
+
+  <div class="row tempo">
+    <label class="lab" for="tempo">빠르기</label>
+    <button class="step" id="btnTempoDown" type="button" aria-label="느리게">−</button>
+    <input type="range" id="tempo" min="30" max="140" step="1" value="40" aria-label="메트로놈 빠르기">
+    <button class="step" id="btnTempoUp" type="button" aria-label="빠르게">＋</button>
+    <output class="val" id="tempoOut">♩.=40</output>
+    <button class="chip ghost" id="btnTempoReset" type="button" title="장단 기본 빠르기로">기본</button>
+  </div>
+
+  <div class="row metro">
+    <button id="btnMetro" class="main" type="button" aria-pressed="false">메트로놈 시작</button>
+    <div class="beats" id="beats" aria-hidden="true"></div>
+    <label class="vol" title="메트로놈 볼륨">🔈 <input id="metroVol" type="range" min="0" max="100" value="60" aria-label="메트로놈 볼륨"></label>
+    <button class="chip" id="btnSub" type="button" aria-pressed="false" title="한 박을 셋으로 쪼개서 짚기">쪼개기</button>
+    <button class="chip" id="btnFollow" type="button" aria-pressed="true" title="지금 보고 있는 쪽의 장단으로 자동 전환">쪽 따라가기</button>
+  </div>
+</div>
+
+<script src="assets/player.js?v=1"></script>
+<script src="assets/app.js?v=2"></script>
+<script src="assets/xml.js?v=1"></script>
+</body>
+</html>
