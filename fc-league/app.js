@@ -3136,6 +3136,8 @@
     showCeremony(champs, rows, complete, { key: ceremonyKey(L, champs, complete), leagueId: L.id });
   }
 
+  // v1.6.1 — 자동으로는 어디서도 부르지 않는다. 🎉 세레머니는 종료 배너의 버튼을 눌렀을 때만 뜨고,
+  // 마지막 경기 뒤 다 같이 보는 것은 [🏆 시상식] 하나로 정리했다. (아래 함수는 그 판단 로직을 남겨 둔 것)
   function maybeCeremony() {
     var L = state.league;
     // 아직 시작하지 않은 빈 판이나 한 경기도 치르지 않은 리그에서는 우승 연출을 띄우지 않는다
@@ -5042,14 +5044,14 @@
         var modal = closer.closest('.modal');
         if (modal) {
           if (modal.id === 'modalCeremony') closeCeremony(false);
-          else if (modal.id === 'modalNews') { newsMark(false); closeModal('modalNews'); setTimeout(function () { maybeCeremony(); }, 400); }
+          else if (modal.id === 'modalNews') { newsMark(false); closeModal('modalNews'); }
           else closeModal(modal.id);
         }
         return;
       }
       if (e.target.classList && e.target.classList.contains('modal')) {
         if (e.target.id === 'modalCeremony') { closeCeremony(false); return; }
-        if (e.target.id === 'modalNews') { newsMark(false); closeModal('modalNews'); setTimeout(function () { maybeCeremony(); }, 400); return; }
+        if (e.target.id === 'modalNews') { newsMark(false); closeModal('modalNews'); return; }
         if (e.target.classList.contains('ceremony') || e.target.classList.contains('zoom')) closeModal(e.target.id);
         else if (!e.target.closest('.modal-box')) closeModal(e.target.id);
         return;
@@ -5408,8 +5410,8 @@
     $('#btnCeremonyClose').addEventListener('click', function () { closeCeremony(false); });
     if ($('#btnCeremonyNever')) $('#btnCeremonyNever').addEventListener('click', function () { closeCeremony(true); });
     // 업데이트 안내: 닫거나 '이 버전 다시 보지 않기' → 그 버전에서는 자동으로 안 뜨고, 버전 표기·버전 안내 버튼으로는 언제든 다시 열린다.
-    if ($('#btnNewsClose')) $('#btnNewsClose').addEventListener('click', function () { newsMark(false); closeModal('modalNews'); setTimeout(function () { maybeCeremony(); }, 400); });
-    if ($('#btnNewsNever')) $('#btnNewsNever').addEventListener('click', function () { newsMark(true); closeModal('modalNews'); setTimeout(function () { maybeCeremony(); }, 400); });
+    if ($('#btnNewsClose')) $('#btnNewsClose').addEventListener('click', function () { newsMark(false); closeModal('modalNews'); });
+    if ($('#btnNewsNever')) $('#btnNewsNever').addEventListener('click', function () { newsMark(true); closeModal('modalNews'); });
     if ($('#verChip')) {
       $('#verChip').addEventListener('click', function () { showUpdateNotes(true); });
       $('#verChip').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showUpdateNotes(true); } });
