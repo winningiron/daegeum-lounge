@@ -4,7 +4,7 @@
   const NS = 'http://www.w3.org/2000/svg';
 
   const X = {
-    loaded: false, data: null, svg: null, measures: [], hl: [], cur: 1, rate: 1, shown: false
+    loaded: false, data: null, svg: null, measures: [], hl: [], cur: 1, rate: 1, shown: false, endTimer: null
   };
 
   function setButton(playing) {
@@ -14,34 +14,42 @@
   }
 
   function paint(bar) {
-    if (bar === X.cur && X.hl[bar]) return;
+    if (!X.hl.length) return;
     X.cur = bar;
     $('#xBar').textContent = bar;
     X.hl.forEach((r, i) => {
-      if (!r) return;
-      r.setAttribute('opacity', (i + 1 === bar) ? '1' : '0');
+      if (r) r.setAttribute('opacity', (i + 1 === bar) ? '1' : '0');
     });
     const m = X.hl[bar - 1];
     if (m && Player.state.playing) {
       const rect = m.getBoundingClientRect();
       const vh = window.innerHeight;
-      const dockHidden = true;
-      if (rect.top < 120 || rect.bottom > vh - 20) {
+      if (rect.top < 140 || rect.bottom > vh - 30) {
         const y = rect.top + window.scrollY - vh * 0.42;
         window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
       }
     }
   }
 
-  function tempoText(rate) {
-    return rate.toFixed(2) + '× · ♩.=' + Math.round(40 * rate);
+  function watchEnd() {
+    if (X.endTimer) clearInterval(X.endTimer);
+    X.endTimer = setInterval(() => {
+      if (!Player.state.playing) { clearInterval(X.endTimer); X.endTimer = null; return; }
+      if (Player.now() >= (X.data.totalMs - 60)) {
+        Player.pause();
+        Player.seek(0);
+        paint(1);
+        setButton(false);
+        clearInterval(X.endTimer); X.endTimer = null;
+      }
+    }, 300);
   }
 
   async function load() {
     if (X.loaded) return;
     const [json, svgText] = await Promise.all([
-      fetch('data/demo.json').then((r) => r.json()),
-      fetch('data/demo_p1.svg').then((r) => r.text())
+      fetch('data/demo.json?v=2').then((r) => r.json()),
+      fetch('data/demo_p1.svg?v=2').then((r) => r.text())
     ]);
     X.data = json;
 
@@ -49,33 +57,33 @@
     host.innerHTML = svgText;
     const svg = host.querySelector('svg');
     X.svg = svg;
-    // 반응형: 보이는 크기는 CSS 로, 좌표계는 원래 크기로
     const w = svg.getAttribute('width');
     const h = svg.getAttribute('height');
     if (w && h) svg.setAttribute('viewBox', '0 0 ' + parseFloat(w) + ' ' + parseFloat(h));
-    svg.removeAttribute('height');
     svg.setAttribute('width', '100%');
     svg.setAttribute('height', 'auto');
 
     const ms = Array.from(svg.querySelectorAll('g.measure'));
     X.measures = ms;
+    // 마디 강조 — 오선(staff) 영역만 덮는 옅은 띠
     X.hl = ms.map((g, i) => {
+      const staff = g.querySelector('g.staff');
       let box;
-      try { box = g.getBBox(); } catch (e) { return null; }
+      try { box = (staff || g).getBBox(); } catch (e) { return null; }
       const r = document.createElementNS(NS, 'rect');
-      r.setAttribute('x', box.x - 2);
-      r.setAttribute('y', box.y + box.height * 0.10);
-      r.setAttribute('width', box.width + 4);
-      r.setAttribute('height', box.height * 0.80);
-      r.setAttribute('rx', '4');
-      r.setAttribute('fill', 'rgba(168,122,58,0.13)');
+      r.setAttribute('x', box.x - 4);
+      r.setAttribute('y', box.y - 16);
+      r.setAttribute('width', box.width + 8);
+      r.setAttribute('height', box.height + 32);
+      r.setAttribute('rx', '8');
+      r.setAttribute('fill', 'rgba(176,122,46,0.16)');
+      r.setAttribute('stroke', 'none');
       r.setAttribute('opacity', i === 0 ? '1' : '0');
       r.setAttribute('pointer-events', 'none');
       g.parentNode.insertBefore(r, g);
       return r;
     });
 
-    // 마디 누르면 그 마디부터
     ms.forEach((g, i) => {
       g.style.cursor = 'pointer';
       g.addEventListener('click', async () => {
@@ -83,7 +91,7 @@
         const wasPlaying = Player.state.playing;
         Player.seek(t);
         paint(i + 1);
-        if (!wasPlaying) { await Player.start(t); setButton(true); }
+        if (!wasPlaying) { await Player.start(t); setButton(true); watchEnd(); }
       });
     });
 
@@ -102,14 +110,19 @@
       const from = Player.state.pos > 0 ? Player.state.pos : 0;
       await Player.start(from);
       setButton(true);
+      watchEnd();
     });
-    $('#xPause').addEventListener('click', () => { Player.pause(); setButton(false); });
+    $('#xPause').addEventListener('click', () => {
+      Player.pause(); setButton(false);
+      if (X.endTimer) { clearInterval(X.endTimer); X.endTimer = null; }
+    });
     $('#xStop').addEventListener('click', () => {
       Player.pause(); Player.seek(0); paint(1); setButton(false);
+      if (X.endTimer) { clearInterval(X.endTimer); X.endTimer = null; }
     });
     $('#xTempo').addEventListener('input', (e) => {
       X.rate = Number(e.target.value) / 100;
-      $('#xTempoOut').textContent = tempoText(X.rate);
+      $('#xTempoOut').textContent = X.rate.toFixed(2) + '× · ♩.=' + Math.round(40 * X.rate);
       Player.setRate(X.rate);
     });
     $('#xPitch').addEventListener('input', (e) => {
@@ -124,7 +137,8 @@
       Player.setMetro(on);
     });
     $('#xReset').addEventListener('click', () => {
-      $('#xTempo').value = 100; X.rate = 1; $('#xTempoOut').textContent = tempoText(1); Player.setRate(1);
+      $('#xTempo').value = 100; X.rate = 1;
+      $('#xTempoOut').textContent = '1.00× · ♩.=40'; Player.setRate(1);
       $('#xPitch').value = 0; $('#xPitchOut').textContent = '0 반음'; Player.setPitchCents(0);
     });
   }
