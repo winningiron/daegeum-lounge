@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#faf6f0" id="metaTheme">
 <meta name="description" content="EA Sports FC 온라인 미니리그 실시간 순위·경기 타임라인 라운지">
-<meta name="fc-app-version" content="1.4.0">
+<meta name="fc-app-version" content="1.5.0">
 <title>⚽ FC 미니리그 라운지</title>
 <!-- 링크 공유(카톡·문자) 미리보기 -->
 <meta property="og:type" content="website">
@@ -22,7 +22,7 @@
 <meta name="twitter:description" content="친구끼리 실시간 순위 · 대진 추첨 · 1:1 상대 전적을 한 화면에서.">
 <meta name="twitter:image" content="https://winningiron.github.io/daegeum-lounge/fc-league/assets/og-thumb.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=1.4.0">
+<link rel="stylesheet" href="style.css?v=1.5.0">
 <script>
 /* 저장된 테마를 첫 페인트 전에 적용해 깜빡임을 막는다 (기본: 라이트) */
 try{document.documentElement.setAttribute('data-theme',localStorage.getItem('fcleague.theme.v1')==='dark'?'dark':'light');}catch(e){}
@@ -60,7 +60,7 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       <span class="progress-text" id="progressText">0 / 0경기 완료</span>
       <span class="hdr-sub-right">
         <span class="defending" id="defendingChip">디펜딩 챔피언 —</span>
-        <span class="ver-chip" id="verChip" role="button" tabindex="0" title="앱 버전 v1.4.0 · 업데이트 내역 보기" aria-label="앱 버전 v1.4.0, 업데이트 내역 보기">v1.4.0</span>
+        <span class="ver-chip" id="verChip" role="button" tabindex="0" title="앱 버전 v1.5.0 · 업데이트 내역 보기" aria-label="앱 버전 v1.5.0, 업데이트 내역 보기">v1.5.0</span>
       </span>
     </div>
     <div class="progressbar"><i id="progressBar" style="width:0%"></i></div>
@@ -123,11 +123,12 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
         <button class="btn" id="btnSaveStandings" type="button">🖼️ 순위표 저장</button>
         <button class="btn" id="btnSaveBracket" type="button">🖼️ 대진표 저장</button>
         <button class="btn undo" id="btnUndoScore" type="button" hidden>↩️ 되돌리기</button>
+        <button class="btn" id="btnAddPlayer" type="button">👤 인원 추가</button>
         <button class="btn" id="btnNextLeague" type="button">🔄 현재 멤버로 다음 리그</button>
         <button class="btn" id="btnNextLeagueNew" type="button">👥 새 멤버로 다음 리그</button>
         <button class="btn ghost sm danger" id="btnClearLeague" type="button">🗑️ 현재 리그 지우기</button>
       </div>
-      <p class="assumption">※ 경기 카드의 <b>점수(VS)</b>를 누르면 그 자리에서 바로 입력·수정할 수 있어요. 저장한 점수는 옆의 <b>↩️ 되돌리기</b>로 한 번에 되돌립니다.</p>
+      <p class="assumption">※ 지금 경기 카드의 <b>[⚽ +1]</b>을 누르면 관전자도 실시간으로 골을 올릴 수 있고, 모든 화면의 스코어가 함께 올라갑니다. 잘못 눌렀을 때는 <b>[−1]</b>로 되돌리고, 끝나면 <b>[✅ 이 스코어로 경기 종료]</b>로 결과를 저장하세요.<br>※ 경기 카드의 <b>점수(VS)</b>를 누르면 그 자리에서 점수를 직접 입력·수정할 수 있어요. 저장한 점수는 옆의 <b>↩️ 되돌리기</b>로 한 번에 되돌립니다.</p>
 
     </section>
 
@@ -276,6 +277,17 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   <div class="rp-bar"><i id="rpBar"></i></div>
 </div>
 
+<!-- ── ⚽ 골 축하 — 모든 화면에서 같은 순간에 1.9초 ───────────── -->
+<div class="goal-fx" id="goalFx" role="status" aria-live="polite" aria-hidden="true">
+  <div class="gf-inner">
+    <div class="gf-burst" id="gfBurst" aria-hidden="true"></div>
+    <div class="gf-kicker">GOAL!</div>
+    <div class="gf-team" id="gfTeam">—</div>
+    <div class="gf-score" id="gfScore">0 : 0</div>
+    <div class="gf-sub" id="gfSub"></div>
+  </div>
+</div>
+
 <!-- ── 설정 ───────────────────────────── -->
 <div class="modal" id="modalSettings" aria-hidden="true">
   <div class="modal-box">
@@ -286,6 +298,12 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
         <h4>👕 선수 · 팀 관리</h4>
         <p class="muted small">피파 아이디와 팀 엠블럼을 바꾸면 순위표·경기 카드에 바로 반영되고, 친구 화면에도 함께 저장됩니다.</p>
         <div id="playerAdmin" class="player-admin"></div>
+      </section>
+
+      <section class="set-sec">
+        <h4>🎉 골 축하 애니메이션</h4>
+        <p class="muted small">골이 올라갈 때 화면 가운데 배너와 불꽃이 1.9초 동안 뜨집니다. 스코어는 꺼도 그대로 올라갑니다.</p>
+        <label class="chk-row"><input type="checkbox" id="goalFxChk" checked> 이 기기에서 골 축하 애니메이션 보기</label>
       </section>
 
       <section class="set-sec">
@@ -363,7 +381,7 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
 
       <section class="set-sec">
         <h4>📣 앱 정보</h4>
-        <p class="muted small">현재 버전 <b>v1.4.0</b> — 업데이트 내역은 언제든 다시 볼 수 있습니다.</p>
+        <p class="muted small">현재 버전 <b>v1.5.0</b> — 업데이트 내역은 언제든 다시 볼 수 있습니다.</p>
         <button class="btn ghost sm" id="btnNewsOpen" type="button">📣 업데이트 내역 보기</button>
       </section>
 
@@ -406,6 +424,36 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       <p class="hint">별칭은 쉼표(,)로 여러 개. 🎲 리그 시작을 누를 때마다 대진 순서와 홈·원정이 새로 뽑힙니다. 늦게 합류한 참가자의 경기는 대진 후반부로 자동 배치됩니다.</p>
       <div class="row gap">
         <button class="btn primary grow" id="btnCreateLeague" type="button">🎲 리그 시작</button>
+        <button class="btn" data-close type="button">취소</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 진행 중 인원 추가 ───────────────────────────── -->
+<div class="modal" id="modalAddPlayer" aria-hidden="true">
+  <div class="modal-box">
+    <div class="modal-head"><h3>👤 진행 중 인원 추가</h3><button class="btn ghost icon close" data-close type="button">✕</button></div>
+    <div class="modal-body">
+      <p class="muted small">리그 도중에 온 사람을 넣습니다. <b>이미 끝난 경기 결과는 그대로</b> 두고, 남은 경기만 새 인원을 포함해 다시 짭니다.</p>
+
+      <h4 class="mt">누구를 추가할까요</h4>
+      <div id="addPlayerChips" class="roster-chips"></div>
+      <div class="row gap add-row">
+        <input class="input" id="addPlayerName" placeholder="새 참가자 이름">
+      </div>
+      <label class="chk-row"><input type="checkbox" id="addPlayerLate" checked> 늦게 합류 — 남은 일정 뒤쪽에 배치</label>
+
+      <h4 class="mt">지금 경기는 어떻게 할까요</h4>
+      <div class="seg" id="addKeepMode">
+        <button class="seg-btn on" data-keep="1" type="button"><b>지금 경기는 그대로</b><small>마저 하고 나머지만</small></button>
+        <button class="seg-btn" data-keep="0" type="button"><b>전체 다시 짜기</b><small>지금 경기까지 취소</small></button>
+      </div>
+
+      <div class="roster-summary" id="addPlayerSummary"></div>
+      <p class="hint">상대와 1번씩(2라운드는 2번씩) · 3연전 회피 · 홈/원정 교대는 그대로 지킵니다.</p>
+      <div class="row gap">
+        <button class="btn primary grow" id="btnAddPlayerGo" type="button">➕ 추가하고 일정 재편성</button>
         <button class="btn" data-close type="button">취소</button>
       </div>
     </div>
@@ -492,9 +540,9 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   <div class="modal-box news-box">
     <div class="modal-head"><h3>📣 업데이트 내역</h3><button class="btn ghost icon close" data-close type="button">✕</button></div>
     <div class="modal-body">
-      <div class="news-lead"><b>v1.4.0</b><span id="newsVersion">2026-12-13</span></div>
+      <div class="news-lead"><b>v1.5.0</b><span id="newsVersion">2026-12-14</span></div>
       <ul class="news-list" id="newsList"></ul>
-      <p class="hint">이 안내는 헤더의 <b>버전 표기(v1.4.0)</b>나 <b>📣 업데이트 내역</b> 버튼으로 언제든 다시 볼 수 있습니다.</p>
+      <p class="hint">이 안내는 헤더의 <b>버전 표기(v1.5.0)</b>나 <b>📣 업데이트 내역</b> 버튼으로 언제든 다시 볼 수 있습니다.</p>
       <div class="row gap right">
         <button class="btn ghost" id="btnNewsNever" type="button">이 버전 다시 보지 않기</button>
         <button class="btn primary" id="btnNewsClose" type="button">닫기</button>
@@ -525,6 +573,6 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   </div>
 </div>
 
-<script src="app.js?v=1.4.0"></script>
+<script src="app.js?v=1.5.0"></script>
 </body>
 </html>

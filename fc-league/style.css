@@ -1095,3 +1095,79 @@ html[data-theme="dark"] .draw-bar i{background:linear-gradient(90deg,var(--accen
 @media (prefers-reduced-motion:reduce){
   .dp-chip,.dp-chip.hit,.draw-dice,.draw-veil.show .draw-slot,.draw-slot.locked,.draw-box.done{animation:none}
 }
+
+/* ══════════════════════════════════════════════════════════════
+   v1.5.0 — 실시간 골(+1/−1) · 골 축하 애니메이션 · 진행 중 인원 추가
+   ══════════════════════════════════════════════════════════════ */
+
+/* 진행 중 실시간 스코어 — 가운데 스코어가 살아 있게 */
+.tl-card.has-live{border-color:rgba(13,122,83,.42);box-shadow:0 0 0 1px rgba(13,122,83,.10),var(--card-shadow)}
+html[data-theme="dark"] .tl-card.has-live{border-color:rgba(74,222,128,.40)}
+.tl-score.live{animation:scorePop .5s ease}
+.tl-score.live b{color:var(--green)}
+.tl-score.live i{color:var(--muted)}
+@keyframes scorePop{0%{transform:scale(1)}40%{transform:scale(1.16)}100%{transform:scale(1)}}
+
+/* 카드 안 실시간 골 줄 */
+.tl-goal{display:none;margin-top:8px;padding:8px 9px 9px;border:1px solid rgba(var(--acc-rgb),.26);border-radius:11px;background:var(--accent-soft)}
+.tl-goal.on{display:block}
+.gl-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;min-height:18px}
+.gl-tag{font-size:10.5px;font-weight:900;color:var(--accent-d);letter-spacing:.01em;white-space:nowrap}
+html[data-theme="dark"] .gl-tag{color:var(--accent)}
+.gl-live{font-size:15px;font-weight:900;color:var(--green);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.gl-hint{font-size:10.5px;color:var(--muted)}
+.gl-sides{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.gl-side{display:flex;flex-direction:column;gap:4px;min-width:0}
+.gl-nm{font-size:11.5px;font-weight:800;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gl-btns{display:grid;grid-template-columns:1fr 40px;gap:4px}
+.gl-btn{min-height:42px;padding:0 4px;border-radius:9px;border:1px solid transparent;font:inherit;font-size:13px;font-weight:900;cursor:pointer;touch-action:manipulation}
+.gl-btn.plus{background:linear-gradient(180deg,#12a06b,#0a6444);color:#fff;box-shadow:0 6px 14px -10px rgba(10,100,68,.9)}
+.gl-btn.minus{background:var(--card);border-color:var(--line);color:var(--txt);font-size:15px}
+.gl-btn:active{transform:scale(.96)}
+.gl-end{display:block;width:100%;margin-top:7px;min-height:38px;border-radius:9px;background:var(--card);border-color:rgba(13,122,83,.45);color:var(--green);font-weight:900;font-size:12px}
+html[data-theme="dark"] .gl-end{border-color:rgba(74,222,128,.45);color:var(--green)}
+.gl-end:active{background:var(--green-soft)}
+
+/* 체크박스 줄 (설정·인원 추가) */
+.chk-row{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13px;font-weight:700;cursor:pointer}
+.chk-row input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+
+/* ⚽ 골 축하 — 화면 가운데 1.9초, 접속한 모두 같은 순간 */
+.goal-fx{
+  position:fixed;inset:0;z-index:130;display:none;align-items:center;justify-content:center;
+  pointer-events:none;background:radial-gradient(560px 320px at 50% 45%,rgba(13,122,83,.20),rgba(0,0,0,.28) 70%);
+}
+.goal-fx.show{display:flex;animation:gfFade .16s ease}
+@keyframes gfFade{from{opacity:0}to{opacity:1}}
+.gf-inner{
+  position:relative;text-align:center;padding:18px 30px 16px;border-radius:22px;overflow:hidden;
+  background:linear-gradient(160deg,#fffdfa,#fdf1ea 78%);
+  border:1px solid rgba(var(--acc-rgb),.30);
+  box-shadow:0 34px 90px -34px rgba(20,8,4,.7), inset 0 0 0 1px rgba(255,255,255,.7);
+  animation:gfPop 1.9s cubic-bezier(.2,.9,.3,1);
+}
+@keyframes gfPop{0%{transform:scale(.7);opacity:0}14%{transform:scale(1.06);opacity:1}26%{transform:scale(1)}80%{transform:scale(1);opacity:1}100%{transform:scale(1.02);opacity:0}}
+.gf-kicker{font-size:11px;font-weight:900;letter-spacing:.3em;color:var(--accent)}
+.gf-team{font-size:24px;font-weight:900;line-height:1.15;margin-top:4px;color:var(--txt);white-space:nowrap}
+.gf-team .gf-goal{color:var(--accent-d);font-size:19px}
+.gf-score{font-size:44px;font-weight:900;line-height:1;margin-top:6px;letter-spacing:.01em;font-variant-numeric:tabular-nums;color:var(--green);text-shadow:0 6px 18px rgba(13,122,83,.22)}
+.gf-sub{font-size:11px;font-weight:700;color:var(--muted);margin-top:6px}
+.gf-burst{position:absolute;inset:0;pointer-events:none}
+.gf-burst i{position:absolute;left:50%;top:52%;width:8px;height:8px;border-radius:50%;opacity:0;animation:gfSpark .95s ease-out forwards}
+@keyframes gfSpark{
+  0%{transform:translate(-50%,-50%) scale(.6);opacity:1}
+  100%{transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(.15);opacity:0}
+}
+html[data-theme="dark"] .gf-inner{background:linear-gradient(160deg,#1c1519,#120f13 80%);border-color:rgba(var(--acc-rgb),.4);box-shadow:0 34px 90px -30px rgba(0,0,0,.9)}
+html[data-theme="dark"] .gf-team{color:var(--txt)}
+
+@media (max-width:390px){
+  .gf-inner{padding:15px 20px 14px}
+  .gf-team{font-size:21px}
+  .gf-score{font-size:38px}
+  .gl-btn{min-height:44px;font-size:12.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  .goal-fx.show,.gf-inner,.gf-burst i,.tl-score.live{animation:none}
+  .goal-fx.show{opacity:1}
+}

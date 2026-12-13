@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.4.0'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.5.0'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -17,6 +17,7 @@
   var LS_THEME = 'fcleague.theme.v1';
   var LS_FOCUS = 'fcleague.focus.v1';           // 순위표에서 탭한 '내 이름' (이 기기 기준)
   var LS_UNDO = 'fcleague.undo.v1';             // 방금 저장한 점수 되돌리기 기록
+  var LS_GOALFX = 'fcleague.goalfx.v1';         // 골 축하 애니메이션 켜기/끄기 (이 기기)
   var FB_PATH = 'fc-league/state';
   var FB_VER = '10.12.2';
   var SIM_LIMIT = 60000;
@@ -201,6 +202,10 @@
   var quickDraft = {};       // 카드 안 빠른 입력 임시값 (kind:id → {a,b})
   var quickOpen = {};        // 카드 안 빠른 입력 줄을 펼친 상태
   var undoStack = [];        // 방금 저장한 점수 되돌리기 (최근 12건)
+  var goalOpen = {};         // 카드에서 실시간 골 줄을 펼친 경기 (id → true)
+  var goalShown = {};        // 이미 축하를 띄운 골 번호 (경기 id → n) — 같은 골을 두 번 띄우지 않는다
+  var goalTimer = null;      // 골 축하 오버레이 내려 주는 타이머
+  var addKeepNow = true;     // 인원 추가 창: 진행 중인 경기를 그대로 둘지(true) 전체 재편성할지(false)
 
   function localCfg() {
     try { return JSON.parse(localStorage.getItem(LS_LOCAL) || '{}') || {}; } catch (e) { return {}; }
@@ -318,6 +323,26 @@
       if (!m.id) m.id = uid();
       if (!m.history) m.history = [];
       if (m.status !== 'done') m.status = 'pending';
+      // 실시간 골(live)은 아직 끝나지 않은 경기에만 남긴다 — 완료된 경기의 결과가 기준이다.
+      if (m.status === 'done') { delete m.live; delete m.goal; }
+      else {
+        if (m.live && typeof m.live === 'object' && !Array.isArray(m.live)) {
+          m.live = {
+            a: Math.max(0, Math.min(99, Number(m.live.a) || 0)),
+            b: Math.max(0, Math.min(99, Number(m.live.b) || 0)),
+            at: Number(m.live.at) || 0,
+            by: String(m.live.by || '')
+          };
+        } else delete m.live;
+        if (m.goal && typeof m.goal === 'object' && !Array.isArray(m.goal)) {
+          m.goal = {
+            n: Number(m.goal.n) || 0,
+            side: m.goal.side === 'b' ? 'b' : 'a',
+            at: Number(m.goal.at) || 0,
+            by: String(m.goal.by || '')
+          };
+        } else delete m.goal;
+      }
     });
     s.league.rounds = s.league.rounds === 2 ? 2 : 1;
     s.event = migrateEvent(s.event);
@@ -553,7 +578,11 @@
   function applyIncoming(next, opts) {
     opts = opts || {};
     var change = null;
+    var goalEv = null;
     if (opts.detect !== false) {
+      // 다른 화면에서 올린 실시간 골 — 스코어 반영과 함께 같은 축하 연출을 띄운다.
+      var goals = changedGoals(state, next);
+      if (goals.length) goalEv = goals[goals.length - 1];
       var list = changedMatches(state, next);
       if (list.length) {
         var primary = list[list.length - 1];
@@ -574,6 +603,14 @@
     setDirty(false);
     renderAll();
     if (change) notifyResult(change, { ceremony: change.kind !== 'event' });
+    if (goalEv) {
+      var gm = matchById(goalEv.id);
+      var gn = (gm && gm.goal && gm.goal.n) || (goalEv.goal && goalEv.goal.n) || 0;
+      if (gm && gn > (goalShown[gm.id] || 0)) {
+        goalShown[gm.id] = gn;
+        playGoal(gm, (gm.goal && gm.goal.side) || 'a', false);
+      }
+    }
     return change;
   }
 
@@ -603,25 +640,29 @@
   //  · 규칙2: 같은 사람이 3경기 연속 나오는 '3연전'은 가능한 한 만들지 않는다
   //  · 그 두 규칙을 지키는 순서들 가운데 하나를 무작위로 고른다
   //    → 같은 인원·같은 조합이어도 첫 경기부터 순서가 매번 달라진다(3명 1라운드도 3! 가지 순서).
-  function orderPairs(pairs, participants, roundNo) {
+  function orderPairs(pairs, participants, roundNo, recent) {
     var late = {};
     participants.forEach(function (p) { if (p.late) late[p.id] = true; });
     var n = pairs.length;
     if (n <= 1) return pairs.slice();
+    // 직전에 이미 치렀거나 그대로 두는 경기 2개 — 남은 일정 첫 경기가 그것들과 이어 3연전이 되지 않게 한다.
+    var prior = (Array.isArray(recent) ? recent.slice(-2) : []).filter(function (r) { return Array.isArray(r) && r.length >= 2; });
 
     // 순서 하나의 비용 — 낮을수록 규칙에 맞는 순서
     function costOf(seq) {
       var sum = 0, span = n > 1 ? n - 1 : 1;
+      var full = prior.concat(seq);
       for (var pos = 0; pos < seq.length; pos++) {
+        var f = prior.length + pos;
         var a = seq[pos][0], b = seq[pos][1], frac = pos / span;
         var la = !!late[a], lb = !!late[b];
         if (la || lb) {
           if (frac < 0.55) sum += (0.55 - frac) * 42;
           if (la && lb && frac < 0.8) sum += (0.8 - frac) * 14;
         } else if (frac > 0.5) sum += (frac - 0.5) * 4;
-        if (pos >= 1) {
+        if (f >= 1) {
           // 3연전 회피 — 바로 앞 두 경기에 같은 사람이 또 나오면 벌점
-          var m1 = seq[pos - 1], m2 = pos >= 2 ? seq[pos - 2] : null;
+          var m1 = full[f - 1], m2 = f >= 2 ? full[f - 2] : null;
           var a1 = (m1[0] === a || m1[1] === a), b1 = (m1[0] === b || m1[1] === b);
           var twos = 0, backs = (a1 ? 1 : 0) + (b1 ? 1 : 0);
           if (m2) {
@@ -645,11 +686,12 @@
       }
       return c;
     }
-    // 3연전에 끼인 사람 수 — 0이면 3연전 없음
+    // 3연전에 끼인 사람 수 — 0이면 3연전 없음 (직전 완료 경기와 이어지는 경우도 센다)
     function tripleCount(seq) {
       var bad = 0;
-      for (var pos = 2; pos < seq.length; pos++) {
-        var m1 = seq[pos - 1], m2 = seq[pos - 2], cur = seq[pos];
+      var full = prior.concat(seq);
+      for (var pos = 2; pos < full.length; pos++) {
+        var m1 = full[pos - 1], m2 = full[pos - 2], cur = full[pos];
         [cur[0], cur[1]].forEach(function (p) {
           if (m1.indexOf(p) >= 0 && m2.indexOf(p) >= 0) bad++;
         });
@@ -1010,8 +1052,9 @@
   // ─────────────────────────── 카드 안 빠른 점수 입력 (+ / − · 저장)
   function qKeyOf(kind, id) { return (kind === 'event' ? 'event' : 'league') + ':' + id; }
   function qBase(m) {
-    return { a: m && m.status === 'done' ? (Number(m.scoreA) || 0) : 0,
-             b: m && m.status === 'done' ? (Number(m.scoreB) || 0) : 0 };
+    var lv = (m && m.status !== 'done') ? liveScoreOf(m) : null; // 실시간 골이 있으면 그 값에서 시작
+    return { a: m && m.status === 'done' ? (Number(m.scoreA) || 0) : (lv ? lv.a : 0),
+             b: m && m.status === 'done' ? (Number(m.scoreB) || 0) : (lv ? lv.b : 0) };
   }
   function qDraft(kind, id, m) {
     var k = qKeyOf(kind, id);
@@ -1092,6 +1135,137 @@
     if (ok) { delete quickDraft[qKeyOf(kind, id)]; delete quickOpen[qKeyOf(kind, id)]; }
   }
 
+  // ─────────────────────────── 실시간 골 (+1 / −1) · 축하 애니메이션
+  //  · 진행 중이거나 열린 경기에서 관전자·득점자가 카드 안에서 바로 +1(골)을 올린다.
+  //  · 올린 즉시 Firebase 로 전체 상태가 저장되어, 보고 있던 모든 화면의 스코어가 같이 올라간다.
+  //  · 골이 올라가면 1.9초짜리 가벼운 축하 연출(배너 + 스코프 펄스 + 불꽃)이 모든 화면에 뜬다(기기별로 끌 수 있음).
+  function goalFxOn() {
+    try { return localStorage.getItem(LS_GOALFX) !== '0'; } catch (e) { return true; }
+  }
+  function refreshGoalFxUI() {
+    var chk = $('#goalFxChk');
+    if (chk) chk.checked = goalFxOn();
+  }
+  function setGoalFx(on) {
+    try { localStorage.setItem(LS_GOALFX, on ? '1' : '0'); } catch (e) {}
+    refreshGoalFxUI();
+    toast(on ? '골 축하 애니메이션을 켰습니다' : '골 축하 애니메이션을 껐습니다 · 스코어는 그대로 올라갑니다');
+  }
+  // 실시간 골 스코어 (없으면 null) — 아직 결과로 확정되지 않은 값
+  function liveScoreOf(m) {
+    if (!m || !m.live || m.status === 'done') return null;
+    return {
+      a: Math.max(0, Math.min(99, Number(m.live.a) || 0)),
+      b: Math.max(0, Math.min(99, Number(m.live.b) || 0))
+    };
+  }
+  function goalRowHTML(m, nameA, nameB, open) {
+    var lv = liveScoreOf(m);
+    function side(sd, nm) {
+      return '<div class="gl-side">' +
+        '<span class="gl-nm">' + esc(nm) + '</span>' +
+        '<div class="gl-btns">' +
+          '<button class="gl-btn plus" data-act="goal" data-g="' + m.id + '" data-side="' + sd + '" data-d="1" type="button" aria-label="' + esc(nm) + ' 골 +1">⚽ +1</button>' +
+          '<button class="gl-btn minus" data-act="goal" data-g="' + m.id + '" data-side="' + sd + '" data-d="-1" type="button" aria-label="' + esc(nm) + ' 골 하나 되돌리기">−1</button>' +
+        '</div></div>';
+    }
+    return '<div class="tl-goal' + (open ? ' on' : '') + '">' +
+      '<div class="gl-head">' +
+        '<span class="gl-tag">⚽ 실시간 골</span>' +
+        (lv ? '<span class="gl-live">' + lv.a + ' : ' + lv.b + '</span>' : '<span class="gl-hint">골이 들어가면 +1</span>') +
+      '</div>' +
+      '<div class="gl-sides">' + side('a', nameA) + side('b', nameB) + '</div>' +
+      '<button class="btn sm gl-end" data-act="goalend" data-g="' + m.id + '" type="button">✅ 이 스코어로 경기 종료</button>' +
+      '</div>';
+  }
+  function goalToggle(id) {
+    var k = String(id);
+    goalOpen[k] = !goalOpen[k];
+    renderTimeline(rankedRows());
+  }
+  function goalTap(id, side, delta) {
+    var m = matchById(id);
+    if (!m) return;
+    if (m.status === 'done') { toast('이미 끝난 경기입니다 · ✏️ 수정으로 고칠 수 있어요'); return; }
+    side = side === 'b' ? 'b' : 'a';
+    delta = delta > 0 ? 1 : -1;
+    var cur = liveScoreOf(m) || { a: 0, b: 0 };
+    var next = Math.max(0, Math.min(99, cur[side] + delta));
+    if (next === cur[side]) { toast(delta > 0 ? '99골까지만 올릴 수 있어요' : '0골 아래로는 내릴 수 없어요'); return; }
+    var at = Date.now();
+    m.live = side === 'a' ? { a: next, b: cur.b, at: at, by: editorName() } : { a: cur.a, b: next, at: at, by: editorName() };
+    if (delta > 0) {
+      m.goal = { n: ((m.goal && m.goal.n) || 0) + 1, side: side, at: at, by: editorName() };
+      goalShown[m.id] = m.goal.n; // 내 화면에서 올린 골은 여기서 한 번만 띄운다
+    }
+    pushMatchLog(m, (delta > 0 ? '⚽ 골 +1' : '↩ 골 −1') + ' · ' + pNameIn(state.league, side === 'a' ? m.a : m.b) + ' · ' + m.live.a + '-' + m.live.b);
+    // 골은 순위표(완료 경기 기준)를 바꾸지 않으므로 순위 계산 캐시는 그대로 둔다.
+    persist(); renderAll();
+    if (delta > 0) playGoal(m, side, true);
+    else toast('골을 하나 뺐습니다 · ' + m.live.a + ' : ' + m.live.b);
+  }
+  function goalEnd(id) {
+    var m = matchById(id);
+    if (!m) return;
+    if (m.status === 'done') { openScore(m.id, 'league'); return; }
+    var lv = liveScoreOf(m) || { a: 0, b: 0 };
+    var msg = m.no + '경기 · ' + pNameIn(state.league, m.a) + ' ' + lv.a + '-' + lv.b + ' ' + pNameIn(state.league, m.b) + '\n' +
+      (m.live ? '이 스코어를 결과로 저장하고 경기를 끝냅니다.' : '아직 골이 없습니다. 0-0으로 저장할까요?');
+    confirmDialog('경기 종료', msg, '저장').then(function (ok) {
+      if (!ok) return;
+      commitScore('league', m, lv.a, lv.b, { note: '실시간 골로 마무리' });
+    });
+  }
+  // 골 축하 — 화면 가운데 짧은 배너(1.9초) + 스코어 펄스 + 불꽃 조각
+  function playGoal(m, side, local) {
+    if (!m || !goalFxOn()) return;
+    var box = $('#goalFx');
+    if (!box) return;
+    var scorer = side === 'b' ? pNameIn(state.league, m.b) : pNameIn(state.league, m.a);
+    var lv = liveScoreOf(m) || { a: 0, b: 0 };
+    var who = (m.goal && m.goal.by) || '';
+    $('#gfTeam').innerHTML = esc(scorer) + '<span class="gf-goal"> 득점!</span>';
+    $('#gfScore').textContent = lv.a + ' : ' + lv.b;
+    $('#gfSub').textContent = m.no + '경기 · ' + (local ? '내가 올림' : (who && who !== editorName() ? who + ' 님이 올림' : '관전자가 올림'));
+    var burst = $('#gfBurst');
+    if (burst) {
+      burst.innerHTML = '';
+      var colors = ['#c6ff3d', '#ffd23b', '#49b8ff', '#ff4060', '#b3122b', '#0d7a53'];
+      for (var i = 0; i < 18; i++) {
+        var s = document.createElement('i');
+        var ang = (Math.PI * 2 * i) / 18 + Math.random() * 0.35;
+        var dist = 70 + Math.random() * 90;
+        s.style.setProperty('--tx', Math.cos(ang) * dist + 'px');
+        s.style.setProperty('--ty', Math.sin(ang) * dist + 'px');
+        s.style.background = colors[i % colors.length];
+        s.style.animationDelay = (Math.random() * 0.18).toFixed(2) + 's';
+        burst.appendChild(s);
+      }
+    }
+    box.classList.add('show');
+    box.setAttribute('aria-hidden', 'false');
+    clearTimeout(goalTimer);
+    goalTimer = setTimeout(function () {
+      box.classList.remove('show');
+      box.setAttribute('aria-hidden', 'true');
+    }, 1900);
+  }
+  // 다른 화면에서 올린 골 찾기 (원격 스냅샷 반영 때 축하를 함께 띄운다)
+  function changedGoals(prev, next) {
+    if (!prev || !next || !prev.league || !next.league) return [];
+    if (prev.league.id !== next.league.id) return [];
+    var before = {};
+    (prev.league.matches || []).forEach(function (m) { before[m.id] = (m.goal && m.goal.n) || 0; });
+    var out = [];
+    (next.league.matches || []).forEach(function (m) {
+      var was = before[m.id];
+      if (was === undefined) return;
+      var now = (m.goal && m.goal.n) || 0;
+      if (now > was) out.push(m);
+    });
+    return out;
+  }
+
   // ─────────────────────────── 점수 저장 · 되돌리기
   function loadUndo() {
     try {
@@ -1151,6 +1325,8 @@
     var teamsChanged = (na !== m.a || nb !== m.b);
     m.a = na; m.b = nb;
     m.scoreA = sa; m.scoreB = sb; m.status = 'done';
+    // 결과가 확정되면 그 경기의 실시간 골 값은 더 이상 쓰지 않는다(결과가 기준).
+    delete m.live; delete m.goal; delete goalOpen[m.id];
     m.updatedAt = Date.now(); m.updatedBy = editorName();
     if (opts.thumb) m.thumb = opts.thumb;
     var msg = prevTxt + ' → ' + sa + '-' + sb + (teamsChanged ? ' · 좌우 팀 변경' : '') +
@@ -1186,6 +1362,9 @@
     if (tabLiveEv) tabLiveEv.hidden = !eventInProgress(state.event);
     var whileDraw = $('#btnClearLeague');
     if (whileDraw) whileDraw.style.display = L.placeholder ? 'none' : ''; // 빈 판에서는 지울 리그가 없다
+    // 진행 중에만 '인원 추가' — 끝난 리그는 다음 리그에서 고른다.
+    var btnAdd = $('#btnAddPlayer');
+    if (btnAdd) btnAdd.hidden = !(L.matches.length && !L.placeholder && L.matches.some(function (m) { return m.status !== 'done'; }));
 
     var chip = $('#modeChip');
     if (fbStatus === 'live') { chip.className = 'mode-chip live'; chip.textContent = '📡 실시간 동기화'; }
@@ -1377,15 +1556,18 @@
     var done = m.status === 'done';
     var sa = Number(m.scoreA) || 0, sb = Number(m.scoreB) || 0;
     var aw = done && sa > sb, bw = done && sb > sa;
+    var lv = liveScoreOf(m); // 실시간으로 올라간 골 (아직 결과 저장 전)
     var tags = tlTags(m);
     var top;
-    if (kind === 'now') top = '<span class="tl-live">🔴 경기중</span>';
-    else if (done) top = '<span class="tl-state">종료 · ' + m.no + '경기</span>';
+    if (done) top = '<span class="tl-state">종료 · ' + m.no + '경기</span>';
+    else if (kind === 'now' || lv) top = '<span class="tl-live">🔴 경기중</span>';
     else if (kind === 'next') top = '<span class="tl-state next">NEXT · ' + m.no + '경기</span>';
     else top = '<span class="tl-state">' + m.no + '경기 · 대기</span>';
     var mid = done
       ? '<span class="tl-score"><b class="' + (aw ? 'w' : '') + '">' + sa + '</b><i>-</i><b class="' + (bw ? 'w' : '') + '">' + sb + '</b></span>'
-      : '<span class="tl-vs">VS</span>';
+      : lv
+        ? '<span class="tl-score live"><b class="' + (lv.a > lv.b ? 'w' : '') + '">' + lv.a + '</b><i>-</i><b class="' + (lv.b > lv.a ? 'w' : '') + '">' + lv.b + '</b></span>'
+        : '<span class="tl-vs">VS</span>';
     var arrows = (!done && state.league.matches.length > 1)
       ? '<div class="arrows"><button class="btn ghost" data-act="up" data-m="' + m.id + '" type="button" aria-label="위로">▲</button><button class="btn ghost" data-act="down" data-m="' + m.id + '" type="button" aria-label="아래로">▼</button></div>'
       : '';
@@ -1399,23 +1581,28 @@
       ? (m.updatedAt ? timeLabel(m.updatedAt) + ' 저장' : '경기 종료')
       : (kind === 'now' ? '지금 이 경기' : kind === 'next' ? '바로 다음 차례' : '대기 중');
     var isFocus = !!focusPlayer && (A.name === focusPlayer || B.name === focusPlayer);
-    var cardCls = 'tl-card ' + kind + (focusPlayer ? (isFocus ? ' focus' : ' dim') : '');
+    var cardCls = 'tl-card ' + kind + (lv ? ' has-live' : '') + (focusPlayer ? (isFocus ? ' focus' : ' dim') : '');
     var qk = qKeyOf('league', m.id);
-    var open = quickOpen[qk] === undefined ? (kind === 'now') : !!quickOpen[qk];
+    var open = quickOpen[qk] === undefined ? false : !!quickOpen[qk];
+    var gOpen = goalOpen[m.id] === undefined ? (kind === 'now' && !done) : !!goalOpen[m.id];
+    var goalBtn = (!done && canEdit() && !gOpen)
+      ? '<button class="btn ghost sm" data-act="goaltoggle" data-g="' + m.id + '" type="button" aria-label="' + m.no + '경기 실시간 골 입력" title="실시간 골 입력">⚽</button>'
+      : '';
     return '<article class="' + cardCls + '">' +
       (tags ? '<div class="tl-tags">' + tags + '</div>' : '') +
       '<div class="tl-board">' +
         '<div class="tl-team l"><span class="emb-wrap">' + emblemSVG(A.name, 32) + '</span>' +
           '<button class="tl-nm-btn" data-act="focus" data-name="' + esc(A.name) + '" type="button" title="' + esc(A.name) + ' 경기만 강조"><span class="tl-nm' + (bw ? ' dim' : '') + '">' + esc(A.name) + '</span></button>' +
           '<span class="tl-ali">' + esc(nickOf(A.name)) + '</span></div>' +
-        '<div class="tl-center"><button class="tl-score-btn" data-act="qtoggle" data-kind="league" data-q="' + m.id + '" type="button" aria-label="' + m.no + '경기 점수 바로 입력" title="눌러서 바로 입력">' + top + mid + '</button></div>' +
+        '<div class="tl-center"><button class="tl-score-btn" data-act="qtoggle" data-kind="league" data-q="' + m.id + '" type="button" aria-label="' + m.no + '경기 점수 직접 입력" title="눌러서 직접 입력">' + top + mid + '</button></div>' +
         '<div class="tl-team r"><span class="emb-wrap">' + emblemSVG(B.name, 32) + '</span>' +
           '<button class="tl-nm-btn" data-act="focus" data-name="' + esc(B.name) + '" type="button" title="' + esc(B.name) + ' 경기만 강조"><span class="tl-nm' + (aw ? ' dim' : '') + '">' + esc(B.name) + '</span></button>' +
           '<span class="tl-ali">' + esc(nickOf(B.name)) + '</span></div>' +
       '</div>' +
+      (done ? '' : goalRowHTML(m, A.name, B.name, gOpen)) +
       qRowHTML('league', m, A.name, B.name, open) +
       '<div class="tl-foot"><span class="tl-meta">' + meta + '</span>' +
-        '<div class="tl-acts">' + thumb + arrows + btn + '</div></div>' +
+        '<div class="tl-acts">' + thumb + arrows + goalBtn + btn + '</div></div>' +
       '</article>';
   }
 
@@ -1984,8 +2171,9 @@
     }
     var title = $('#scoreTitle');
     if (title) title.textContent = kind === 'event' ? '🎲 이벤트 매치 결과 입력' : '📝 경기 결과 입력';
-    $('#seScoreA').value = m.status === 'done' ? m.scoreA : 0;
-    $('#seScoreB').value = m.status === 'done' ? m.scoreB : 0;
+    var lvOpen = liveScoreOf(m);
+    $('#seScoreA').value = m.status === 'done' ? m.scoreA : (lvOpen ? lvOpen.a : 0);
+    $('#seScoreB').value = m.status === 'done' ? m.scoreB : (lvOpen ? lvOpen.b : 0);
     pendingCapture = null;
     updateScoreNames();
     setCapturePreview(m.thumb || null);
@@ -2064,6 +2252,7 @@
       var prevTxt = m.status === 'done' ? (m.scoreA + '-' + m.scoreB) : '미입력';
       var prevState = { a: m.a, b: m.b, scoreA: m.scoreA, scoreB: m.scoreB, status: m.status };
       m.status = 'pending'; m.scoreA = null; m.scoreB = null; m.updatedAt = Date.now(); m.updatedBy = editorName();
+      delete m.live; delete m.goal;
       pushMatchLog(m, '결과 초기화 (' + prevTxt + ')');
       pushUndo(kind, m, prevState, prevTxt);
       addLog(lbl + ' 결과 초기화');
@@ -2568,15 +2757,14 @@
 
   // ─────────────────────────── 업데이트 안내
   var UPDATE_NOTES = {
-    version: '1.4.0',
-    date: '2026-12-13',
+    version: '1.5.0',
+    date: '2026-12-14',
     items: [
-      { icon: '🏟️', title: '클럽하우스 디자인 — 유니폼 벽면 히어로', text: '맨 위에 OGFC 유니폼 전시 벽면 사진을 히어로 배너로 올리고, 크림 바탕에 크림슨 포인트로 전체를 정리했습니다. 다크 모드(🌙)도 같은 톤으로 자연스럽게 이어집니다.' },
-      { icon: '⚡', title: '경기 카드에서 바로 점수 입력', text: '카드 가운데 점수(VS)를 누르면 그 자리에서 − / + 로 점수를 넣고 저장할 수 있습니다. 지금 치르는 경기는 입력 줄이 처음부터 열려 있습니다.' },
-      { icon: '↩️', title: '방금 저장한 점수 되돌리기', text: '저장 직후 뜨는 팝업이나 아래 [↩️ 되돌리기] 버튼으로 직전 점수를 한 번에 되돌립니다. 결과 초기화도 되돌릴 수 있고, 친구 화면에도 함께 반영됩니다.' },
-      { icon: '👤', title: '내 이름 탭 → 내 경기만 강조', text: '순위표나 경기 카드에서 이름을 누르면 그 사람 경기만 진하게 보이고, 위쪽에 현재 순위·다음 상대·자력 우승 조건이 한 줄로 고정됩니다. 다시 누르면 해제됩니다.' },
-      { icon: '🖼️', title: '결과 복사 업그레이드 · 순위표/대진표 이미지 저장', text: '결과 복사 맨 위에 오늘의 MVP·다득점·연승/연패 한 줄이 자동으로 들어가고, [🖼️ 순위표 저장]·[🖼️ 대진표 저장]으로 PNG를 내려받아 카톡에 붙여넣을 수 있습니다.' },
-      { icon: '🔗', title: '카톡 링크 미리보기', text: '링크를 공유하면 OG 썸네일과 제목이 뜨도록 메타태그를 넣었습니다. 모바일 순위표의 경기수 머리글이 잘리던 것도 정리했습니다.' }
+      { icon: '⚽', title: '실시간 골 — +1로 바로 올라가요', text: '지금 치르는 경기 카드에 [⚽ +1] 버튼이 있습니다. 관전자도, 골 넣은 사람도 누르면 스코어가 바로 올라가고 보고 있는 모든 화면이 같이 바뀝니다. 잘못 눌렀으면 [−1]로 하나만 되돌리고, 끝나면 [✅ 이 스코어로 경기 종료]로 결과를 저장합니다.' },
+      { icon: '🎉', title: '골 축하 애니메이션', text: '골이 올라가면 화면 가운데에 득점자와 스코어가 1.9초 동안 뜨고 불꽃이 터집니다. 시끄러운 곳에서는 ⚙️ 설정에서 이 기기만 끌 수 있습니다(스코어는 그대로 올라갑니다).' },
+      { icon: '👤', title: '진행 중 인원 추가 · 남은 일정 자동 재편성', text: '예고 없이 온 사람이 있으면 리그 탭의 [👤 인원 추가]를 누르세요. 이미 끝난 경기 결과는 그대로 두고, 남은 경기만 새 인원을 포함해 다시 짭니다. 지금 치르는 경기는 그대로 마저 할지, 취소하고 통째로 다시 짜를지 고를 수 있습니다.' },
+      { icon: '🎲', title: '대진은 그대로 공정하게', text: '재편성해도 상대와 1번씩(2라운드는 2번씩)·3연전 회피·늘게 합류한 사람은 일정 뒤쪽 배치·홈/원정 교대는 그대로 지킵니다.' },
+      { icon: '🖼️', title: '이전 버전 기능도 그대로', text: '카드 안 점수 입력·되돌리기·이름 탭 강조·순위표/대진표 이미지 저장·월간 어워드·1:1 상대 전적은 그대로 있습니다.' }
     ]
   };
 
@@ -2651,6 +2839,10 @@
 
   function maybeCeremony() {
     var L = state.league;
+    // 아직 시작하지 않은 빈 판이나 한 경기도 치르지 않은 리그에서는 우승 연출을 띄우지 않는다
+    // (모두 0승점으로 동률이라 전원 '우승 확정'으로 잘못 뜨던 문제).
+    if (!L || L.placeholder) return;
+    if (!(L.matches || []).some(function (m) { return m.status === 'done'; })) return;
     var rows = rankedRows();
     var complete = allDone(L);
     var champs;
@@ -2689,6 +2881,167 @@
       box.appendChild(s);
     }
     openModal('modalCeremony');
+  }
+
+  // ─────────────────────────── 진행 중 인원 추가 → 남은 일정 자동 재편성
+  //  · 이미 끝난 경기는 손대지 않는다(결과·순서 그대로).
+  //  · 새로 온 사람 + 아직 안 치른 상대 조합만 다시 짜서, 남은 일정을 공정하게 이어 간다.
+  //    (1라운드=상대와 1번씩, 2라운드=2번씩 · 3연전 회피 · 늦게 합류는 뒤쪽 배치)
+  function pairKeyOf(a, b) { return String(a) < String(b) ? a + '|' + b : b + '|' + a; }
+
+  // 그대로 둘 경기(완료 경기 + 지금 마저 하는 경기) — 인원 추가 창의 선택에 따른다.
+  function keepIdsForAdd(L) {
+    var ids = {};
+    if (!addKeepNow) return ids;
+    var now = nextPendingMatch(L);
+    if (now) ids[now.id] = true;
+    (L.matches || []).forEach(function (m) { if (m.status !== 'done' && m.live) ids[m.id] = true; });
+    return ids;
+  }
+
+  // 남은 대진 계산 — 완료/유지 경기에 없는 상대 조합만 목표 횟수까지 다시 만든다.
+  function remainingPlan(L, keepIds) {
+    var rounds = L.rounds === 2 ? 2 : 1;
+    var kept = [], keptPair = {};
+    (L.matches || []).forEach(function (m) {
+      if (m.status === 'done' || (keepIds && keepIds[m.id])) {
+        kept.push(m);
+        var k = pairKeyOf(m.a, m.b);
+        keptPair[k] = (keptPair[k] || 0) + 1;
+      }
+    });
+    var parts = L.participants || [];
+    var pairs = [];
+    for (var i = 0; i < parts.length; i++) {
+      for (var j = i + 1; j < parts.length; j++) {
+        var key = pairKeyOf(parts[i].id, parts[j].id);
+        var left = rounds - (keptPair[key] || 0);
+        for (var n = 0; n < left; n++) pairs.push([parts[i].id, parts[j].id]);
+      }
+    }
+    var recent = kept.slice().sort(function (a, b) { return a.no - b.no; }).slice(-2)
+      .map(function (m) { return [m.a, m.b]; });
+    var ordered = orderPairs(pairs, parts, L.round, recent);
+    var sideOf = {};
+    kept.forEach(function (m) { sideOf[pairKeyOf(m.a, m.b)] = m.a; });
+    var made = ordered.map(function (pr) {
+      var key = pairKeyOf(pr[0], pr[1]);
+      var side;
+      if (sideOf[key]) side = pr[0] === sideOf[key] ? 2 : 1; // 같은 상대와 두 번째는 좌우를 바꾼다
+      else side = Math.random() < 0.5 ? 1 : 2;
+      sideOf[key] = side === 1 ? pr[0] : pr[1];
+      return { a: side === 1 ? pr[0] : pr[1], b: side === 1 ? pr[1] : pr[0] };
+    });
+    return { kept: kept, made: made, rounds: rounds };
+  }
+
+  function addPlayerCandidates() {
+    var L = state.league;
+    var has = {};
+    (L.participants || []).forEach(function (p) { has[p.name] = true; });
+    var names = [];
+    POOL.forEach(function (p) { if (!has[p.name]) names.push(p.name); });
+    (loadRoster() || []).forEach(function (p) {
+      var nm = String(p.name || '').trim();
+      if (nm && !has[nm] && names.indexOf(nm) < 0) names.push(nm);
+    });
+    return names;
+  }
+
+  function openAddPlayer() {
+    var L = state.league;
+    if (!L || L.placeholder || !(L.matches || []).length) { toast('먼저 리그를 시작해 주세요'); return; }
+    if (!(L.matches || []).some(function (m) { return m.status !== 'done'; })) {
+      toast('이미 모든 경기가 끝났습니다 · 다음 리그에 넣어 주세요');
+      return;
+    }
+    if ((L.participants || []).length >= 12) { toast('참가자는 12명까지입니다'); return; }
+    addKeepNow = true;
+    $('#addPlayerName').value = '';
+    $('#addPlayerLate').checked = true;
+    setAddKeepModeUI();
+    renderAddPlayer();
+    openModal('modalAddPlayer');
+  }
+
+  function setAddKeepModeUI() {
+    $$('#addKeepMode [data-keep]').forEach(function (b) {
+      b.classList.toggle('on', (b.getAttribute('data-keep') === '1') === !!addKeepNow);
+    });
+  }
+
+  function renderAddPlayer() {
+    var L = state.league;
+    var chips = $('#addPlayerChips');
+    if (!chips) return;
+    var cands = addPlayerCandidates();
+    chips.innerHTML = cands.length
+      ? cands.map(function (n) {
+        return '<button class="rchip" data-addchip="' + esc(n) + '" type="button">+ ' + esc(n) + '</button>';
+      }).join('')
+      : '<span class="muted small">새 이름을 아래에 직접 입력하세요</span>';
+    var doneN = (L.matches || []).filter(function (m) { return m.status === 'done'; }).length;
+    var keepIds = keepIdsForAdd(L);
+    var tmpName = ($('#addPlayerName').value || '').trim() || '새 참가자';
+    var tmp = { id: '__add__', name: tmpName, aliases: [], late: $('#addPlayerLate').checked };
+    var clone = {
+      participants: (L.participants || []).concat([tmp]),
+      matches: L.matches, rounds: L.rounds, round: L.round
+    };
+    var plan = remainingPlan(clone, keepIds);
+    var keptPending = plan.kept.filter(function (m) { return m.status !== 'done'; });
+    var sum = $('#addPlayerSummary');
+    if (sum) {
+      sum.className = 'roster-summary';
+      sum.innerHTML = '현재 ' + (L.participants || []).length + '명 · ' + (doneN ? '완료 ' + doneN + '경기 그대로' : '완료 경기 없음') + ' · ' +
+        '<b>남은 ' + plan.made.length + '경기 재편성</b> → ' + (clone.participants.length) + '명 리그' +
+        (keptPending.length
+          ? '<br><span class="muted small">지금 경기 ' + keptPending.map(function (m) { return m.no + '경기'; }).join(' · ') + '는 그대로 두고 나머지를 다시 짭니다</span>'
+          : '<br><span class="muted small">진행 중 경기까지 취소하고 남은 경기를 모두 다시 짭니다</span>');
+    }
+  }
+
+  function commitAddPlayer() {
+    var L = state.league;
+    var name = ($('#addPlayerName').value || '').trim();
+    if (!name) { toast('참가자 이름을 입력해 주세요'); return; }
+    if ((L.participants || []).some(function (p) { return p.name === name; })) { toast('이미 리그에 있는 이름입니다'); return; }
+    var late = !!($('#addPlayerLate') && $('#addPlayerLate').checked);
+    var doneN = (L.matches || []).filter(function (m) { return m.status === 'done'; }).length;
+    var keepIds = keepIdsForAdd(L);
+    var src = null;
+    POOL.forEach(function (p) { if (p.name === name) src = p; });
+    if (!src) (loadRoster() || []).forEach(function (p) { if (String(p.name || '').trim() === name && !src) src = p; });
+    var part = { id: uid(), name: name, aliases: src && Array.isArray(src.aliases) ? src.aliases.slice() : [], late: late };
+    L.participants = (L.participants || []).concat([part]);
+    var plan = remainingPlan(L, keepIds);
+    // 완료/유지 경기의 번호는 그대로 두고, 빈 번호부터 새 경기를 채운 뒤 남으면 뒤에 붙인다.
+    var used = {};
+    plan.kept.forEach(function (m) { used[m.no] = true; });
+    var maxNo = (L.matches || []).length;
+    var holes = [];
+    for (var n = 1; n <= maxNo; n++) if (!used[n]) holes.push(n);
+    var appendNo = maxNo + 1;
+    var made = plan.made.map(function (pr) {
+      return {
+        id: uid(), no: holes.length ? holes.shift() : appendNo++,
+        a: pr.a, b: pr.b, status: 'pending', scoreA: null, scoreB: null,
+        thumb: null, updatedAt: null, updatedBy: null, history: []
+      };
+    });
+    L.matches = plan.kept.concat(made).sort(function (a, b) { return a.no - b.no; });
+    addLog('➕ ' + name + (late ? ' 늦게 합류' : ' 합류') + ' → 완료 ' + doneN + '경기 그대로, 남은 ' + made.length + '경기 재편성');
+    // 다음 리그 선택지에도 이 이름이 남게 한다
+    try {
+      var roster = loadRoster() || [];
+      if (!roster.some(function (p) { return String(p.name || '').trim() === name; })) {
+        roster.push({ name: name, aliases: (part.aliases || []).slice(), late: false, checked: true });
+        localStorage.setItem(LS_ROSTER, JSON.stringify({ draft: roster.slice(0, 24), rounds: savedRounds(), at: Date.now() }));
+      }
+    } catch (e) {}
+    persist(); invalidate(); renderAll();
+    closeModal('modalAddPlayer');
+    toast(name + ' 님 추가 · 남은 ' + made.length + '경기를 새로 짰습니다');
   }
 
   // ─────────────────────────── 리그 생성
@@ -3916,9 +4269,10 @@
     if (!$('#matchTimeline') || !$('#tabLiveBadge') || !$('#tabLiveBadgeEvent') || !$('#btnEventMatch') || !$('#rosterChips') || !$('#verChip') ||
         !$('#bootLoading') || !$('#tabbarInner') || !$('#evPreview') || !$('#advServer') || !$('#drawPool') || !$('#btnClearLeague') ||
         !$('#drawLiveName') || !$('#drawBar') || !$('#drawBox') || !$('#focusBar') || !$('#btnSaveStandings') ||
-        !$('#btnSaveBracket') || !$('#btnUndoScore') || !$('#rpUndo') || !verMeta || verMeta.getAttribute('content') !== APP_VERSION ||
+        !$('#btnSaveBracket') || !$('#btnUndoScore') || !$('#rpUndo') || !$('#btnAddPlayer') || !$('#modalAddPlayer') ||
+        !$('#goalFx') || !$('#goalFxChk') || !verMeta || verMeta.getAttribute('content') !== APP_VERSION ||
         !gmSel || !gmSel.querySelector('option[value="gemini-3.5-flash-lite"]')) {
-      var RK = 'fcleague.reload.v140';
+      var RK = 'fcleague.reload.v150';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
@@ -3943,6 +4297,7 @@
     saveLocal();
     applyTheme(currentTheme());
     bindEvents();
+    refreshGoalFxUI();
     renderAll();
     var cfg = getFbCfg();
     // 첫 화면은 언제나 리그(순위표 → 경기 타임라인)가 그대로 보인다.
@@ -4014,6 +4369,10 @@
       else if (act === 'qstep') { qStep(el.getAttribute('data-kind'), el.getAttribute('data-q'), el.getAttribute('data-side'), Number(el.getAttribute('data-d')) || 0); }
       else if (act === 'qsave') { qSave(el.getAttribute('data-kind'), el.getAttribute('data-q')); }
       else if (act === 'openScore') { openScore(id, 'league'); }
+      else if (act === 'goal') { goalTap(el.getAttribute('data-g'), el.getAttribute('data-side'), Number(el.getAttribute('data-d')) || 1); }
+      else if (act === 'goaltoggle') { goalToggle(el.getAttribute('data-g')); }
+      else if (act === 'goalend') { goalEnd(el.getAttribute('data-g')); }
+      else if (act === 'addPlayer') { openAddPlayer(); }
       else if (act === 'openEventScore') { openScore(el.getAttribute('data-e'), 'event'); }
       else if (act === 'hmenu') {
         var card = el.closest('.hcard');
@@ -4086,6 +4445,34 @@
     $('#btnEventMatch').addEventListener('click', openEventTab);
     $('#btnCreateLeague').addEventListener('click', createLeagueFromDraft);
     if ($('#btnClearLeague')) $('#btnClearLeague').addEventListener('click', clearCurrentLeague);
+
+    // 진행 중 인원 추가 창 — 이름·늦게 합류·지금 경기 유지 여부
+    var btnAddPlayerEl = $('#btnAddPlayer');
+    if (btnAddPlayerEl) btnAddPlayerEl.addEventListener('click', openAddPlayer);
+    var addChipsEl = $('#addPlayerChips');
+    if (addChipsEl) addChipsEl.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-addchip]');
+      if (!b) return;
+      $('#addPlayerName').value = b.getAttribute('data-addchip');
+      renderAddPlayer();
+    });
+    var addNameEl = $('#addPlayerName');
+    if (addNameEl) addNameEl.addEventListener('input', renderAddPlayer);
+    var addLateEl = $('#addPlayerLate');
+    if (addLateEl) addLateEl.addEventListener('change', renderAddPlayer);
+    var addKeepEl = $('#addKeepMode');
+    if (addKeepEl) addKeepEl.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-keep]');
+      if (!b || b.disabled) return;
+      addKeepNow = b.getAttribute('data-keep') === '1';
+      setAddKeepModeUI();
+      renderAddPlayer();
+    });
+    var btnAddGoEl = $('#btnAddPlayerGo');
+    if (btnAddGoEl) btnAddGoEl.addEventListener('click', commitAddPlayer);
+    // 골 축하 애니메이션 켜기/끄기 (이 기기만)
+    var goalFxChkEl = $('#goalFxChk');
+    if (goalFxChkEl) goalFxChkEl.addEventListener('change', function () { setGoalFx(!!this.checked); });
 
     // 새 리그 창: 현재 멤버 유지 / 새로 고르기, 1라운드 / 2라운드
     var memberModeEl = $('#memberMode');
@@ -4339,6 +4726,14 @@
     buildResultText: buildResultText,
     get focus() { return focusPlayer; },
     get undo() { return undoStack.slice(); },
+    get goalFxOpen() { var el = $('#goalFx'); return !!(el && el.classList.contains('show')); },
+    get goalFxOn() { return goalFxOn(); },
+    get live() { return (state.league.matches || []).filter(function (m) { return !!m.live; }).map(function (m) { return { id: m.id, no: m.no, a: m.live.a, b: m.live.b, goal: (m.goal && m.goal.n) || 0 }; }); },
+    goalTap: goalTap,
+    goalEnd: goalEnd,
+    addPlayer: commitAddPlayer,
+    openAddPlayer: openAddPlayer,
+    setGoalFx: setGoalFx,
     setFocus: setFocusName,
     undoScore: undoScore,
     commitScore: commitScore,
