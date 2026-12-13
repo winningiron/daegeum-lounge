@@ -375,9 +375,10 @@
     if (!el) return;
     const y = posOf(el) - headHeight();
     const instant = !!(opts && opts.instant);
-    scrollToY(y, !instant);
+    // 자동 스크롤 중에는 곷바로 그 쪽에 맞춘다(부드러운 이동은 스크롤과 싸운다)
+    scrollToY(y, !instant && !autoOn);
     setCurPage(p, true);
-    if (autoOn) { autoHold = performance.now() + 520; autoSec = sectionOfPage(p); }
+    if (autoOn) { autoHold = performance.now() + 320; autoSec = sectionOfPage(p); autoPos = y; }
     else autoPos = y;
   }
 
