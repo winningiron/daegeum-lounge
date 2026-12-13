@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>이생강류 대금산조 · 이용구 채보 손사보 35쪽 · 대금 연습</title>
-<meta name="description" content="이용구가 1989년 8월 손으로 채보한 《이생강류 대금산조》 35쪽. 종이 얼룩·그림자를 걷어낸 손사보를 진양(p1)·중모리(p9)·중중모리(p18)·자진모리(p27) 장단 바로가기와 장단별 메트로놈으로 연습합니다. 1~2쪽 앞부분은 같은 악보를 시범으로 읽어 만든 전자 악보(시범 XML)로 전환해 전자음으로 들을 수 있습니다.">
-<link rel="stylesheet" href="assets/style.css?v=4">
+<meta name="description" content="이용구가 1989년 8월 손으로 채보한 《이생강류 대금산조》 35쪽. 종이 얼룩·그림자를 걷어낸 손사보를 전체화면으로 크게 보고, 화면을 탭해 쪽을 넘기고, 대금을 부는 동안 악보가 천천히 따라 내려가는 자동 스크롤로 연습합니다. 진양(p1)·중모리(p9)·중중모리(p18)·자진모리(p27) 장단 바로가기와 장단별 메트로놈.">
+<meta name="theme-color" content="#fbfaf6">
+<link rel="stylesheet" href="assets/style.css?v=5">
 </head>
 <body>
 
@@ -20,11 +21,6 @@
   </div>
 </header>
 
-<nav class="tabs" role="tablist" aria-label="악보 종류">
-  <button class="tab on" type="button" data-view="scan" role="tab" aria-selected="true">📄 손사보 <span>35쪽</span></button>
-  <button class="tab" type="button" data-view="xml" role="tab" aria-selected="false">🎼 시범 XML <span>1~2쪽</span></button>
-</nav>
-
 <div class="jumpbar">
   <span class="lab">장단</span>
   <div class="chips" id="secChips" role="group" aria-label="장단으로 이동"></div>
@@ -35,43 +31,42 @@
   </div>
 </div>
 
-<main id="viewScan">
+<div class="readbar" id="readbar">
+  <button id="btnFs" class="rbtn" type="button" aria-pressed="false" title="악보를 화면 가득 크게 봅니다">⛶ 전체화면</button>
+  <button id="btnAuto" class="rbtn main" type="button" aria-pressed="false" title="지금 장단 빠르기에 맞춰 악보가 따라 내려갑니다">▶ 자동 스크롤</button>
+  <div class="spd" role="group" aria-label="자동 스크롤 배속">
+    <button id="spdDown" class="rstep" type="button" aria-label="느리게">−</button>
+    <input id="spd" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="자동 스크롤 배속(0.50배 ~ 2.00배)">
+    <button id="spdUp" class="rstep" type="button" aria-label="빠르게">＋</button>
+  </div>
+  <output id="spdOut" class="rval" for="spd">진양 · 1장단 9.15초 · ♩.≈40 · 1쪽 1분 51초 · 1.00×</output>
+</div>
+
+<main id="viewScan" aria-label="손사보 악보">
   <p class="note">
     ※ <b>이용구 님이 1989년 8월 19일 손으로 채보한 《이생강류 대금산조》 35쪽</b>입니다. 스캔본의 종이 얼룩·가장자리 그림자만 걷어내고 잉크 획(오선·작은 음표·시김새 선)은 그대로 두었습니다.
+    <b>⛶ 전체화면</b>을 누르면 악보만 화면 가득 커지고, <b>악보를 탭</b>하면 오른쪽은 다음 쪽·왼쪽은 이전 쪽으로 넘어갑니다.
+    <b>▶ 자동 스크롤</b>을 켜면 대금을 부는 동안 악보가 그 장단 빠르기에 맞춰 따라 내려갑니다. 속도는 백대웅 채보에서 잰 장단별 실제 연주 시간(진양 1장단 9.15초 · 중모리 8.57초 · 중중모리 3.00초 · 자진모리 2.40초)으로 쪽마다 계산하고, <b>− ＋ · 슬라이더</b>로 <b>0.50×~2.00×</b> 배속을 바꿀 수 있습니다.
     장단은 <b>진양 1쪽 · 중모리 9쪽 · 중중모리 18쪽 · 자진모리 27쪽</b>에서 시작하고, 위 <b>장단</b>을 누르면 그 장단 첫 쪽으로 가면서 메트로놈도 그 장단 빠르기로 맞춰집니다.
   </p>
 
   <section id="score" aria-label="손사보 악보"></section>
   <p class="copyright">이용구 채보 · 1989. 8. 19</p>
-</main>
 
-<main id="viewXml" hidden>
-  <p class="note">
-    ※ <b>1~2쪽 진양 앞부분</b>을 눈으로 읽어 만든 <b>시범 전자 악보</b>입니다(6/8 · ♩.=40 · 전 36마디). 마디를 누르면 그 마디부터 들을 수 있고, 지금 우는 마디가 화면에 표시됩니다.
-    손글씨라 시김새(농현·꺾는소리)와 잔가락은 단순하게 옮겼으니 <b>음정·리듬의 흐름을 확인하는 참고용</b>으로 봐 주세요. 원본 MusicXML도 함께 올려 두었습니다(<a href="data/demo.musicxml" download>demo.musicxml</a>).
-  </p>
-
-  <div class="xml-bar" id="xmlBar">
-    <div class="xml-play">
-      <button id="xPlay" class="main" type="button">재생</button>
-      <button id="xPause" type="button" disabled>일시정지</button>
-      <button id="xStop" type="button">처음부터</button>
-    </div>
-    <div class="xml-now"><span><b id="xBar">1</b><i> / 36마디</i></span><span id="xSec">진양 · 6/8</span></div>
-  </div>
-  <div class="xml-bar thin">
-    <label class="lab" for="xTempo">속도</label>
-    <input type="range" id="xTempo" min="60" max="130" step="5" value="100" aria-label="재생 속도">
-    <output id="xTempoOut" class="val">1.00× · ♩.=40</output>
-    <label class="lab" for="xPitch">음높이</label>
-    <input type="range" id="xPitch" min="-2" max="2" step="0.5" value="0" aria-label="음높이(반음)">
-    <output id="xPitchOut" class="val">0 반음</output>
-    <button id="xMetro" class="chip on" type="button" aria-pressed="true">메트로놈</button>
-    <button id="xReset" class="chip ghost" type="button">원래대로</button>
+  <div class="fsbar" id="fsBar" hidden aria-label="전체화면 조작">
+    <button class="fbtn" id="fsPrev" type="button" aria-label="이전 쪽">◀</button>
+    <span class="fpage"><b id="fsSec">진양</b><b id="fsPage">1</b><i>/ 35</i></span>
+    <button class="fbtn" id="fsNext" type="button" aria-label="다음 쪽">▶</button>
+    <span class="fsep" aria-hidden="true"></span>
+    <button class="fbtn wide" id="fsAuto" type="button" aria-pressed="false">▶ 자동</button>
+    <button class="fbtn" id="fsSpdDown" type="button" aria-label="느리게">−</button>
+    <output class="fval" id="fsSpdOut">1.00×</output>
+    <button class="fbtn" id="fsSpdUp" type="button" aria-label="빠르게">＋</button>
+    <span class="fsep" aria-hidden="true"></span>
+    <button class="fbtn close" id="fsExit" type="button" aria-label="전체화면 나가기">✕</button>
   </div>
 
-  <section id="xmlSheet" aria-label="시범 XML 악보"></section>
-  <p class="copyright">시범 채보 · 이용구 손사보 1~2쪽</p>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </main>
 
 <div class="dock open" id="dock">
@@ -100,8 +95,6 @@
   </div>
 </div>
 
-<script src="assets/player.js?v=4"></script>
-<script src="assets/app.js?v=7"></script>
-<script src="assets/xml.js?v=6"></script>
+<script src="assets/app.js?v=8"></script>
 </body>
 </html>
