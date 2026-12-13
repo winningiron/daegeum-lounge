@@ -285,7 +285,7 @@
   }
 
   // ---------- 자동 스크롤 ----------
-  let autoOn = false, autoPos = 0, autoLast = 0, autoRaf = 0, autoSec = SECTIONS[0];
+  let autoOn = false, autoPos = 0, autoLast = 0, autoRaf = 0, autoSec = SECTIONS[0], autoHold = 0;
 
   function autoStart() {
     if (autoOn) return;
@@ -312,6 +312,13 @@
   function autoStep(t) {
     if (!autoOn) return;
     if (!autoLast) autoLast = t;
+    // 쪽을 건너뛰는 중(부드러운 이동)에는 손대지 않고 위치만 따라간다
+    if (t < autoHold) {
+      autoLast = t;
+      autoPos = scTop();
+      autoRaf = requestAnimationFrame(autoStep);
+      return;
+    }
     let dt = (t - autoLast) / 1000;
     autoLast = t;
     if (!(dt > 0)) dt = 0;
@@ -367,7 +374,8 @@
     const instant = !!(opts && opts.instant);
     scrollToY(y, !instant);
     setCurPage(p, true);
-    if (!autoOn) autoPos = y;
+    if (autoOn) { autoHold = performance.now() + 520; autoSec = sectionOfPage(p); }
+    else autoPos = y;
   }
 
   function setCurPage(p, fromJump) {
@@ -630,7 +638,7 @@
     applySection(SECTIONS[0], false);
     window.addEventListener('scroll', onScroll, { passive: true });
     stage.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', () => { syncHeights(); measure(); if (autoOn) autoPos = scTop(); });
+    window.addEventListener('resize', () => { syncHeights(); measure(); if (autoOn) autoPos = scTop(); paintSpeed(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { syncHeights(); measure(); });
 
     // 키보드: ←/→ 쪽 넘김, Space 자동 스크롤
@@ -644,7 +652,7 @@
     });
 
     syncHeights();
-    requestAnimationFrame(() => { syncHeights(); measure(); });
+    requestAnimationFrame(() => { syncHeights(); measure(); paintSpeed(); });
     onScroll();
     paintSpeed();
   }
