@@ -14,6 +14,7 @@
   let loopOn = false;
   let rate = 1;
   let follow = true;
+  let smoothOn = true;             // 부드러운 연속 스크롤(기본 켜짐)
 
   // ---------- 소리 모드 ----------
   let mode = "synth";              // "synth" | "real"
@@ -82,11 +83,7 @@
       if (de.requestFullscreen) { const p = de.requestFullscreen({ navigationUI: "hide" }); if (p && p.catch) p.catch(() => {}); }
       else if (de.webkitRequestFullscreen) de.webkitRequestFullscreen();
     } catch (e) { /* Fullscreen API 미지원·거부 시 CSS 전체화면으로 계속 */ }
-    requestAnimationFrame(() => {
-      if (!elScore) return;
-      const el = BAR_ELEMS.get(curBar);
-      elScore.scrollTop = el ? Math.max(0, el.getBoundingClientRect().top - window.innerHeight * 0.38) : 0;
-    });
+    requestAnimationFrame(() => requestAnimationFrame(() => { geomDirty = true; recenter(curBar, true); }));
   }
 
   function exitFullscreen() {
@@ -97,7 +94,7 @@
       if (document.fullscreenElement && document.exitFullscreen) { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); }
       else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
     } catch (e) {}
-    requestAnimationFrame(() => scrollToBar(curBar, true));
+    requestAnimationFrame(() => { geomDirty = true; recenter(curBar, true); });
   }
 
   function onNativeFsChange() {
@@ -330,6 +327,9 @@
       const a = Number(loopA.value);
       setRealTime(AUD[a - 1] || 0);
       resetShift();
+      curBar = a;
+      updateNow(a);
+      if (smoothOn) snapScroll(a);
     }
     requestAnimationFrame(realTick);
   }
@@ -355,6 +355,7 @@
     btnPlay.textContent = "재생 중";
     btnPlay.disabled = true;
     btnPause.disabled = false;
+    startFollow();
     requestAnimationFrame(realTick);
   }
   function realPause() {
@@ -364,6 +365,7 @@
     btnPlay.textContent = "재생";
     btnPlay.disabled = false;
     btnPause.disabled = true;
+    stopFollow();
   }
 
   if (realAudio) {
@@ -406,6 +408,7 @@
     if (srcHint) srcHint.textContent = mode === "real" ? (realReady ? "" : "음원 불러오는 중…") : "";
     refreshTempoLabel(curBar);
     updateNow(curBar);
+    if (smoothOn) { geomDirty = true; snapScroll(curBar); }
   }
 
   // ----- 재생 조작 -----
@@ -417,6 +420,7 @@
     btnPlay.textContent = "재생 중";
     btnPlay.disabled = true;
     btnPause.disabled = false;
+    startFollow();
     loopWatch();
   }
 
@@ -426,6 +430,7 @@
     btnPlay.textContent = "재생";
     btnPlay.disabled = false;
     btnPause.disabled = true;
+    stopFollow();
     if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
   }
 
@@ -439,7 +444,7 @@
     }
     curBar = 1;
     updateNow(1);
-    scrollToBar(1, true);
+    recenter(1, true);
   }
 
   // ----- loop -----
@@ -456,6 +461,9 @@
           Player.seek(ma.start);
           Player.state.pos = ma.start;
           Player.start(ma.start);
+          curBar = a;
+          updateNow(a);
+          if (smoothOn) snapScroll(a);
         }
       }
       loopWatch();
@@ -492,7 +500,8 @@
     if (mode === "real") { setRealTime(AUD[n - 1] || 0); resetShift(); }
     else { const m = mOf(n); if (m) Player.seek(m.start); }
     updateNow(n);
-    scrollToBar(n, true);
+    recenter(n, true);
+    if (isPlaying()) startFollow();
   }
 
   function updateNow(n) {
@@ -506,7 +515,10 @@
     refreshTempoLabel(n);
     BAR_ELEMS.forEach((el, k) => el.classList.toggle("on", k === n));
     paintSection();
-    if (follow && isPlaying()) scrollToBar(n, false);
+    if (follow && isPlaying()) {
+      if (smoothOn) startFollow();
+      else scrollToBar(n, false);
+    }
   }
 
   let lastScroll = 0;
@@ -521,6 +533,181 @@
     } catch (e) {
       const r = el.getBoundingClientRect();
       window.scrollTo(0, window.scrollY + r.top - window.innerHeight * 0.45);
+    }
+  }
+
+  // ----- 따라가는 화면: 부드러운 연속 스크롤 -----
+  // 마디·단이 바뀔 때 화면이 툭 튀지 않도록, 지금 줄과 다음 줄 사이를 재생 시각으로
+  // 나눠(requestAnimationFrame 마다 조금씩) 이어서 올린다. 마디 하이라이트는 그대로.
+  const SMOOTH_KEY = "sanjo.smooth.v1";
+  let SYS = [];                    // 단(줄) 목록 — 첫 마디 · 쪽 · 쪽 안에서의 위쪽 비율
+  let sysOfBar = new Map();        // 마디번호 → 단 index
+  let geoFocal = 0;                // 지금 연주하는 줄을 화면 어디에 둘지(px)
+  let geomDirty = true;
+  let smoothY = null;              // 부드럽게 움직이는 스크롤 위치(소수 그대로)
+  let followRaf = 0;
+  let expectedScroll = 0;          // 우리가 마지막으로 옮긴 위치(사용자가 직접 민 것과 구별)
+
+  function scrollInfo() {
+    if (isFullscreen() && elScore) {
+      return {
+        get: function () { return elScore.scrollTop; },
+        set: function (v) { elScore.scrollTop = v; },
+        max: function () { return Math.max(0, elScore.scrollHeight - elScore.clientHeight); }
+      };
+    }
+    return {
+      get: function () { return window.scrollY; },
+      set: function (v) { window.scrollTo(0, v); },
+      max: function () { return Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
+    };
+  }
+
+  function buildSystemList() {
+    SYS = []; sysOfBar = new Map();
+    let prevPage = -1, prevY = null;
+    ((data && data.bars) || []).forEach(function (b) {
+      const newLine = !(b.page === prevPage && prevY !== null && Math.abs(b.y0 - prevY) < 0.008);
+      if (newLine) SYS.push({ bar: b.n, page: b.page, y0: b.y0, top: 0 });
+      sysOfBar.set(b.n, SYS.length - 1);
+      prevPage = b.page; prevY = b.y0;
+    });
+  }
+
+  function focalOffset() {
+    const vh = window.innerHeight;
+    if (isFullscreen()) return vh * 0.34;
+    const topEl = document.querySelector(".top");
+    const headerH = topEl ? topEl.getBoundingClientRect().height : 0;
+    const dockEl = document.getElementById("dock");
+    let dockH = dockEl ? dockEl.getBoundingClientRect().height : 0;
+    if (!dockH) dockH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dock-h")) || 0;
+    const top = headerH + 4;
+    const bottom = vh - dockH;
+    if (bottom - top < 160) return vh * 0.36;
+    return top + (bottom - top) * 0.30;
+  }
+
+  // 화면 폭·전체화면·이미지 배치가 바뀌면 각 단이 문서 어디에 있는지 다시 잰다
+  function rebuildGeometry() {
+    const inFs = isFullscreen() && elScore;
+    const cr = inFs ? elScore.getBoundingClientRect() : null;
+    const base = inFs ? elScore.scrollTop : window.scrollY;
+    const pages = new Map();
+    $$(".page").forEach(function (fig) {
+      const r = fig.getBoundingClientRect();
+      pages.set(Number(fig.dataset.page), {
+        top: base + (inFs ? (r.top - cr.top) : r.top),
+        h: r.height
+      });
+    });
+    SYS.forEach(function (s) {
+      const pg = pages.get(s.page);
+      s.top = pg ? pg.top + s.y0 * pg.h : 0;
+    });
+    geoFocal = focalOffset();
+    geomDirty = false;
+  }
+
+  function systemStart(i) {
+    const s = SYS[i];
+    if (!s) return 0;
+    if (mode === "real") return Number(AUD[s.bar - 1]) || 0;
+    const m = mOf(s.bar);
+    return m ? m.start : 0;
+  }
+
+  function currentTimeMs() {
+    if (mode === "real") return heardMs();
+    return Player.now();
+  }
+
+  // 지금 시각에 있어야 할 스크롤 위치 — 단 시작(t0,y0)과 다음 단 시작(t1,y1) 사이를 선형으로
+  function targetScrollForTime(t, bar) {
+    if (geomDirty) rebuildGeometry();
+    const n = Math.max(1, Math.min(MAXBAR, bar || curBar));
+    const si = sysOfBar.has(n) ? sysOfBar.get(n) : 0;
+    const s0 = SYS[si];
+    if (!s0) return 0;
+    const next = SYS[si + 1];
+    const t0 = systemStart(si);
+    const t1 = next ? systemStart(si + 1) : t0 + 1;
+    const y0 = s0.top;
+    const y1 = next ? next.top : y0;
+    let p = t1 > t0 ? (t - t0) / (t1 - t0) : 1;
+    if (!isFinite(p)) p = 0;
+    p = Math.max(0, Math.min(1, p));
+    const y = y0 + (y1 - y0) * p;
+    const max = scrollInfo().max();
+    return Math.max(0, Math.min(max, y - geoFocal));
+  }
+
+  function glideTo(target) {
+    const si = scrollInfo();
+    const max = si.max();
+    if (smoothY === null) smoothY = si.get();
+    let diff = target - smoothY;
+    // 한참(화면 2장 넘게) 벗어나 있으면 끌지 말고 그 자리로 — 길게 미끄러지는 화면을 막는다
+    if (Math.abs(diff) > window.innerHeight * 2.2) smoothY = target;
+    else if (Math.abs(diff) < 0.35) smoothY = target;
+    else smoothY += diff * 0.18;
+    if (smoothY < 0) smoothY = 0;
+    if (smoothY > max) smoothY = max;
+    si.set(smoothY);
+    expectedScroll = si.get();
+  }
+
+  function followStep() {
+    followRaf = 0;
+    if (!smoothOn || !follow || !isPlaying()) return;
+    glideTo(targetScrollForTime(currentTimeMs(), curBar));
+    followRaf = requestAnimationFrame(followStep);
+  }
+
+  function startFollow() {
+    if (!smoothOn || followRaf) return;
+    followRaf = requestAnimationFrame(followStep);
+  }
+  function stopFollow() {
+    if (followRaf) { cancelAnimationFrame(followRaf); followRaf = 0; }
+  }
+
+  // 마디를 누르거나 처음으로 돌아갈 때는 그 자리로 곧장 (부드럽게 따라가는 중이어도 어긋나지 않게)
+  function snapScroll(n) {
+    geomDirty = true;
+    const target = targetScrollForTime(currentTimeMs(), n || curBar);
+    smoothY = target;
+    const si = scrollInfo();
+    si.set(target);
+    expectedScroll = si.get();
+  }
+
+  function recenter(n, force) {
+    if (smoothOn) { snapScroll(n); return; }
+    scrollToBar(n || curBar, force);
+  }
+
+  function paintSmooth() {
+    const b = document.getElementById("btnSmooth");
+    if (!b) return;
+    b.classList.toggle("on", smoothOn);
+    b.setAttribute("aria-pressed", String(smoothOn));
+    b.title = smoothOn
+      ? "켜짐 — 재생하는 동안 악보가 시간에 맞춰 천천히 이어서 올라갑니다"
+      : "꺼짐 — 마디가 바뀔 때 그 줄로 옮겨 갑니다";
+  }
+
+  function setSmooth(on) {
+    smoothOn = !!on;
+    try { localStorage.setItem(SMOOTH_KEY, smoothOn ? "1" : "0"); } catch (e) {}
+    paintSmooth();
+    if (smoothOn) {
+      smoothY = null;
+      recenter(curBar, true);
+      if (isPlaying()) startFollow();
+    } else {
+      stopFollow();
+      recenter(curBar, true);
     }
   }
 
@@ -591,6 +778,7 @@
     MAXBAR = Math.max.apply(null, (data.measures || []).map(m => m.n));
     bars = data.bars;
     buildBars();
+    buildSystemList();
     buildSections();
     setLoopInputs();
     buildAudioTimes();
@@ -618,9 +806,12 @@
     try { await Player.load(); } catch (e) { console.warn(e); }
     $$(".page img").forEach(function (im) {
       if (im.complete) return;
-      im.addEventListener("load", function () { if (follow && isPlaying()) scrollToBar(curBar, true); }, { once: true });
+      im.addEventListener("load", function () { geomDirty = true; if (follow && isPlaying()) recenter(curBar, true); }, { once: true });
     });
-    scrollToBar(curBar, true);
+    try { if (localStorage.getItem(SMOOTH_KEY) === "0") smoothOn = false; } catch (e) {}
+    paintSmooth();
+    geomDirty = true;
+    recenter(curBar, true);
     hideHint();
   }
 
@@ -756,6 +947,9 @@
 
   $$(".refs [data-midi]").forEach(b => b.addEventListener("click", () => Player.audition(Number(b.dataset.midi))));
 
+  const btnSmooth = document.getElementById("btnSmooth");
+  if (btnSmooth) btnSmooth.addEventListener("click", () => setSmooth(!smoothOn));
+
   if (srcSynth) srcSynth.addEventListener("click", () => setMode("synth"));
   if (srcReal) srcReal.addEventListener("click", () => setMode("real"));
   if (btnSyncHere) btnSyncHere.addEventListener("click", syncHere);
@@ -773,8 +967,32 @@
   let userScrollAt = 0;
   window.addEventListener("wheel", () => { userScrollAt = Date.now(); }, { passive: true });
   window.addEventListener("touchmove", () => { userScrollAt = Date.now(); }, { passive: true });
-  setInterval(() => { follow = Date.now() - userScrollAt > 2600; }, 900);
+  // 스크롤바를 끌거나 키보드로 움직여도 사용자가 본 것으로 친다(우리가 옮긴 값과 다르면)
+  document.addEventListener("scroll", function (e) {
+    const t = e.target;
+    const main = t === document || t === document.documentElement || t === document.body || t === elScore;
+    if (!main) return;
+    if (Math.abs(scrollInfo().get() - expectedScroll) > 30) userScrollAt = Date.now();
+  }, { capture: true, passive: true });
+  setInterval(() => {
+    const next = Date.now() - userScrollAt > 2600;
+    if (next && !follow) { follow = true; smoothY = null; if (smoothOn) startFollow(); }
+    else if (!next) follow = false;
+  }, 900);
   setInterval(() => { if (isPlaying()) paintSection(); }, 800);
+
+  let resizeTimer = null;
+  function onGeometryChange() {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      resizeTimer = null;
+      geomDirty = true;
+      if (isPlaying()) { smoothY = null; if (smoothOn) startFollow(); }
+      else recenter(curBar, true);
+    }, 180);
+  }
+  window.addEventListener("resize", onGeometryChange, { passive: true });
+  window.addEventListener("orientationchange", onGeometryChange, { passive: true });
 
   function hideHint() { setTimeout(() => { const h = $("#hint"); if (h) h.style.opacity = "0.55"; }, 9000); }
 
