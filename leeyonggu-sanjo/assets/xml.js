@@ -64,11 +64,11 @@
       try { box = g.getBBox(); } catch (e) { return null; }
       const r = document.createElementNS(NS, 'rect');
       r.setAttribute('x', box.x - 2);
-      r.setAttribute('y', box.y - 2);
+      r.setAttribute('y', box.y + box.height * 0.10);
       r.setAttribute('width', box.width + 4);
-      r.setAttribute('height', box.height + 4);
+      r.setAttribute('height', box.height * 0.80);
       r.setAttribute('rx', '4');
-      r.setAttribute('fill', 'rgba(168,122,58,0.20)');
+      r.setAttribute('fill', 'rgba(168,122,58,0.13)');
       r.setAttribute('opacity', i === 0 ? '1' : '0');
       r.setAttribute('pointer-events', 'none');
       g.parentNode.insertBefore(r, g);

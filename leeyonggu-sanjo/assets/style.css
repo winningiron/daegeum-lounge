@@ -67,6 +67,7 @@ body { padding-bottom: calc(var(--dock-h) + 18px); }
 }
 .tab {
   flex: 1;
+  white-space: nowrap;
   padding: 9px 8px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -185,6 +186,7 @@ main { padding: 0 8px; }
 /* ---------- XML view ---------- */
 body.xml-view { padding-bottom: 26px; }
 body.xml-view .dock { display: none; }
+body.xml-view .now { visibility: hidden; }
 body.xml-view .jumpbar { display: none; }
 
 .xml-bar {

@@ -134,7 +134,7 @@
 
   function tempoLabel() {
     const q = Math.round(M.bpm * 1.5);
-    return M.sec.unit + M.bpm + ' · ♩=' + q;
+    return M.sec.unit + '=' + M.bpm + ' · ♩=' + q;
   }
 
   function setTempo(bpm, remember) {
@@ -300,6 +300,7 @@
     window.addEventListener('resize', syncDock);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncDock);
 
+    $('#btnFollow').classList.add('on');
     applySection(SECTIONS[0], false);
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
