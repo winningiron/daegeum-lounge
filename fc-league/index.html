@@ -3,12 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f2f5f9" id="metaTheme">
+<meta name="theme-color" content="#faf6f0" id="metaTheme">
 <meta name="description" content="EA Sports FC 온라인 미니리그 실시간 순위·경기 타임라인 라운지">
-<meta name="fc-app-version" content="1.3.7">
+<meta name="fc-app-version" content="1.4.0">
 <title>⚽ FC 미니리그 라운지</title>
+<!-- 링크 공유(카톡·문자) 미리보기 -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OGFC 미니리그">
+<meta property="og:title" content="⚽ OGFC 미니리그 — EA SPORTS FC ONLINE">
+<meta property="og:description" content="친구끼리 실시간 순위 · 대진 추첨 · 1:1 상대 전적을 한 화면에서.">
+<meta property="og:image" content="https://winningiron.github.io/daegeum-lounge/fc-league/assets/og-thumb.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OGFC 미니리그 — EA SPORTS FC ONLINE">
+<meta property="og:url" content="https://winningiron.github.io/daegeum-lounge/fc-league/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="⚽ OGFC 미니리그 — EA SPORTS FC ONLINE">
+<meta name="twitter:description" content="친구끼리 실시간 순위 · 대진 추첨 · 1:1 상대 전적을 한 화면에서.">
+<meta name="twitter:image" content="https://winningiron.github.io/daegeum-lounge/fc-league/assets/og-thumb.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=1.3.7-1">
+<link rel="stylesheet" href="style.css?v=1.4.0">
 <script>
 /* 저장된 테마를 첫 페인트 전에 적용해 깜빡임을 막는다 (기본: 라이트) */
 try{document.documentElement.setAttribute('data-theme',localStorage.getItem('fcleague.theme.v1')==='dark'?'dark':'light');}catch(e){}
@@ -17,6 +31,15 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
 </head>
 <body>
 <div class="app">
+
+  <!-- 클럽하우스 히어로 — 유니폼 전시 벽면 -->
+  <div class="club-hero" role="img" aria-label="OGFC 유니폼 전시 벽면">
+    <div class="club-hero-in">
+      <div class="club-hero-kicker">EA SPORTS FC ONLINE</div>
+      <div class="club-hero-name">OGFC</div>
+      <div class="club-hero-sub">THE LEGENDS ARE BACK · 2026 시즌 미니리그</div>
+    </div>
+  </div>
 
   <header class="hdr">
     <div class="hdr-top">
@@ -37,10 +60,13 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       <span class="progress-text" id="progressText">0 / 0경기 완료</span>
       <span class="hdr-sub-right">
         <span class="defending" id="defendingChip">디펜딩 챔피언 —</span>
-        <span class="ver-chip" id="verChip" role="button" tabindex="0" title="앱 버전 v1.3.7 · 업데이트 내역 보기" aria-label="앱 버전 v1.3.7, 업데이트 내역 보기">v1.3.7</span>
+        <span class="ver-chip" id="verChip" role="button" tabindex="0" title="앱 버전 v1.4.0 · 업데이트 내역 보기" aria-label="앱 버전 v1.4.0, 업데이트 내역 보기">v1.4.0</span>
       </span>
     </div>
     <div class="progressbar"><i id="progressBar" style="width:0%"></i></div>
+
+    <!-- 참가자 이름을 누르면 그 사람 기준 한 줄 요약이 여기 고정된다 -->
+    <div class="focus-bar" id="focusBar" hidden></div>
   </header>
 
   <main id="main">
@@ -69,7 +95,7 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
             </colgroup>
             <thead>
               <tr>
-                <th>#</th><th class="ta-l">참가자</th><th>경기수</th>
+                <th>#</th><th class="ta-l">참가자</th><th class="n-th"><span class="th-full">경기수</span><span class="th-short">경기</span></th>
                 <th class="pts-th">승점</th><th>승</th><th>무</th><th>패</th><th>득</th><th>실</th><th>득실</th>
                 <th class="form-th">최근 5경기</th><th class="ta-l nx-th">다음 상대</th>
                 <th class="ta-l badge-th">판정 / 확률</th>
@@ -80,7 +106,7 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
         </div>
       </div>
 
-      <p class="assumption">※ 남은 경기 모든 경우의 수를 <b>동일 확률</b>로 가정한 참고 확률입니다. (승리는 1-0, 무승부는 0-0로 계산)</p>
+      <p class="assumption">※ 남은 경기 모든 경우의 수를 <b>동일 확률</b>로 가정한 참고 확률입니다. (승리는 1-0, 무승부는 0-0로 계산)<br>※ 참가자 <b>이름을 누르면</b> 그 사람 경기만 강조되고, 위쪽에 다음 상대·자력 우승 조건이 한 줄로 뜹니다.</p>
 
       <div class="section-head">
         <h2>⚽ 경기 타임라인 <span class="h2-sub" id="timelineSub"></span></h2>
@@ -94,10 +120,14 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
 
       <div class="live-actions">
         <button class="btn primary" id="btnCopy" type="button">📋 결과 복사</button>
+        <button class="btn" id="btnSaveStandings" type="button">🖼️ 순위표 저장</button>
+        <button class="btn" id="btnSaveBracket" type="button">🖼️ 대진표 저장</button>
+        <button class="btn undo" id="btnUndoScore" type="button" hidden>↩️ 되돌리기</button>
         <button class="btn" id="btnNextLeague" type="button">🔄 현재 멤버로 다음 리그</button>
         <button class="btn" id="btnNextLeagueNew" type="button">👥 새 멤버로 다음 리그</button>
         <button class="btn ghost sm danger" id="btnClearLeague" type="button">🗑️ 현재 리그 지우기</button>
       </div>
+      <p class="assumption">※ 경기 카드의 <b>점수(VS)</b>를 누르면 그 자리에서 바로 입력·수정할 수 있어요. 저장한 점수는 옆의 <b>↩️ 되돌리기</b>로 한 번에 되돌립니다.</p>
 
     </section>
 
@@ -236,6 +266,9 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
     <div class="rp-team right"><span class="rp-nm" id="rpNameB">—</span></div>
   </div>
   <div class="rp-result" id="rpResult"></div>
+  <div class="rp-undo" id="rpUndoWrap" hidden>
+    <button class="btn ghost sm" id="rpUndo" type="button">↩️ 방금 저장 되돌리기</button>
+  </div>
   <div class="rp-next" id="rpNext">
     <div class="rp-next-lbl" id="rpNextLbl">⏭️ 다음 경기 진행하세요!</div>
     <div class="rp-next-match" id="rpNextMatch"></div>
@@ -330,7 +363,7 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
 
       <section class="set-sec">
         <h4>📣 앱 정보</h4>
-        <p class="muted small">현재 버전 <b>v1.3.7</b> — 업데이트 내역은 언제든 다시 볼 수 있습니다.</p>
+        <p class="muted small">현재 버전 <b>v1.4.0</b> — 업데이트 내역은 언제든 다시 볼 수 있습니다.</p>
         <button class="btn ghost sm" id="btnNewsOpen" type="button">📣 업데이트 내역 보기</button>
       </section>
 
@@ -459,9 +492,9 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   <div class="modal-box news-box">
     <div class="modal-head"><h3>📣 업데이트 내역</h3><button class="btn ghost icon close" data-close type="button">✕</button></div>
     <div class="modal-body">
-      <div class="news-lead"><b>v1.3.7</b><span id="newsVersion">2026-12-13</span></div>
+      <div class="news-lead"><b>v1.4.0</b><span id="newsVersion">2026-12-13</span></div>
       <ul class="news-list" id="newsList"></ul>
-      <p class="hint">이 안내는 헤더의 <b>버전 표기(v1.3.7)</b>나 <b>📣 업데이트 내역</b> 버튼으로 언제든 다시 볼 수 있습니다.</p>
+      <p class="hint">이 안내는 헤더의 <b>버전 표기(v1.4.0)</b>나 <b>📣 업데이트 내역</b> 버튼으로 언제든 다시 볼 수 있습니다.</p>
       <div class="row gap right">
         <button class="btn ghost" id="btnNewsNever" type="button">이 버전 다시 보지 않기</button>
         <button class="btn primary" id="btnNewsClose" type="button">닫기</button>
@@ -492,6 +525,6 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   </div>
 </div>
 
-<script src="app.js?v=1.3.7-1"></script>
+<script src="app.js?v=1.4.0"></script>
 </body>
 </html>

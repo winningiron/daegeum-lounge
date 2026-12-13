@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.3.7'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.4.0'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -15,6 +15,8 @@
   var LS_CER_SEEN = 'fcleague.ceremonySeen.v1'; // 한 번 본/다시 보지 않은 우승 세레머니 (key · 리그 id)
   var LS_NEWS = 'fcleague.news.v1';             // 업데이트 안내를 닫은 버전
   var LS_THEME = 'fcleague.theme.v1';
+  var LS_FOCUS = 'fcleague.focus.v1';           // 순위표에서 탭한 '내 이름' (이 기기 기준)
+  var LS_UNDO = 'fcleague.undo.v1';             // 방금 저장한 점수 되돌리기 기록
   var FB_PATH = 'fc-league/state';
   var FB_VER = '10.12.2';
   var SIM_LIMIT = 60000;
@@ -117,6 +119,19 @@
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d || new Date());
   }
   function kstMonth() { return kstDate().slice(0, 7); }
+  function kstStamp() {
+    var d = new Date(Date.now() + 9 * 3600 * 1000);
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+  }
+  // 받침 유무에 맞춘 조사 (예: 승철이 / 승현이 / 재혁이)
+  function josa(name, withB, without) {
+    var t = String(name || '').trim();
+    if (!t) return without;
+    var code = t.charCodeAt(t.length - 1);
+    if (code < 0xac00 || code > 0xd7a3) return withB;
+    return ((code - 0xac00) % 28) ? withB : without;
+  }
   function timeLabel(ms) {
     if (!ms) return '';
     return new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(ms));
@@ -182,6 +197,10 @@
   var hadLocalState = false; // 이 브라우저에 저장된 리그가 이미 있었는지
   var awaitingSync = false;  // 첫 스냅샷 전 — 로컬 캐시도 없을 때 로딩 카드만 보여 준다
   var dirty = false;         // 이 브라우저에서 아직 원격에 못 보낸 변경이 있는지
+  var focusPlayer = '';      // 이름 탭으로 강조 중인 참가자 ('' = 없음)
+  var quickDraft = {};       // 카드 안 빠른 입력 임시값 (kind:id → {a,b})
+  var quickOpen = {};        // 카드 안 빠른 입력 줄을 펼친 상태
+  var undoStack = [];        // 방금 저장한 점수 되돌리기 (최근 12건)
 
   function localCfg() {
     try { return JSON.parse(localStorage.getItem(LS_LOCAL) || '{}') || {}; } catch (e) { return {}; }
@@ -203,7 +222,7 @@
     t = t === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', t);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', t === 'dark' ? '#080b11' : '#f2f5f9');
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#0b090b' : '#faf6f0');
     var b = $('#btnTheme');
     if (b) {
       var label = t === 'dark' ? '라이트 테마로 전환' : '다크 테마로 전환';
@@ -538,7 +557,15 @@
       var list = changedMatches(state, next);
       if (list.length) {
         var primary = list[list.length - 1];
-        change = { match: primary.match, edited: primary.edited, remote: opts.remote !== false, count: list.length };
+        change = { match: primary.match, edited: primary.edited, remote: opts.remote !== false, count: list.length, kind: primary.kind };
+        // 다른 화면에서 점수가 바뀐 경기는 카드의 임시 입력값을 버리고, 그 경기의 되돌리기도 지운다(남의 결과를 덮어쓰지 않게)
+        var changedIds = list.map(function (c) { return (c.kind === 'event' ? 'event' : 'league') + ':' + c.match.id; });
+        changedIds.forEach(function (k) { delete quickDraft[k]; quickOpen[k] = false; });
+        if (opts.remote !== false && undoStack.length) {
+          var before = undoStack.length;
+          undoStack = undoStack.filter(function (u) { return changedIds.indexOf(qKeyOf(u.kind, u.id)) < 0; });
+          if (undoStack.length !== before) { saveUndo(); updateUndoBtn(); }
+        }
       }
     }
     state = migrate(next);
@@ -905,6 +932,237 @@
     return best;
   }
 
+  // ─────────────────────────── 참가자 집중 (이름 탭 → 내 경기 강조 · 자력 우승 조건)
+  function savedFocus() { try { return localStorage.getItem(LS_FOCUS) || ''; } catch (e) { return ''; } }
+  function setFocusName(name) {
+    var nm = String(name == null ? '' : name).trim();
+    focusPlayer = (nm && nm === focusPlayer) ? '' : nm;
+    try { localStorage.setItem(LS_FOCUS, focusPlayer); } catch (e) {}
+    quickDraft = {}; quickOpen = {};
+    renderAll();
+    if (focusPlayer) toast(focusPlayer + ' 경기만 강조 · 이름을 다시 누르면 해제');
+  }
+  function clearFocus() {
+    focusPlayer = '';
+    try { localStorage.setItem(LS_FOCUS, ''); } catch (e) {}
+    renderAll();
+  }
+  // 남은 경기 기준 '자력 우승 / 순위 상승' 한 줄 — 승점만 계산한 참고값(순위 결정은 승점·득실·다득점·승자승).
+  function titleCondition(row, rows) {
+    var L = state.league;
+    var ms = L.matches || [];
+    function remOf(id) {
+      return ms.filter(function (m) { return m.status !== 'done' && (m.a === id || m.b === id); });
+    }
+    if (!ms.length) return '';
+    if (allDone(L)) {
+      if (row.rank === 1) return '🏆 최종 우승! 리그가 끝났습니다';
+      var above = rows.filter(function (r) { return r.rank === row.rank - 1; })[0];
+      var gapDone = above ? above.pts - row.pts : 0;
+      return '🏁 최종 ' + row.rank + '위' + (above ? ' · ' + (row.rank - 1) + '위까지 승점 ' + gapDone + ' 차' : '');
+    }
+    var myRem = remOf(row.id).length;
+    var myMax = row.pts + 3 * myRem;
+    var worst = null, need = 0;
+    rows.forEach(function (r) {
+      if (r.id === row.id) return;
+      var rmax = r.pts + 3 * remOf(r.id).length;
+      var d = rmax - myMax + 1; // 이만큼 승점을 잃어야 내 최대 승점을 넘지 못한다
+      if (d > need) { need = d; worst = r; }
+    });
+    if (!myRem) {
+      return '🏁 남은 경기 없음 · 현재 ' + row.rank + '위 (다른 경기 결과 대기)';
+    }
+    if (need <= 0) return '🏆 남은 ' + myRem + '경기 전승하면 <b>자력 우승</b>';
+    var worstRem = worst ? remOf(worst.id).length : 0;
+    if (need > worstRem * 3) {
+      var up = rows.filter(function (r) { return r.rank === row.rank - 1; })[0];
+      if (row.minRank === 1) return '🎯 우승 다툼 중 · 전승해도 경쟁자 승점 손실이 필요해요';
+      return '🔼 ' + (up ? up.name + '까지 승점 ' + (up.pts - row.pts) + ' 차 · ' : '') + '전승하면 최고 ' + row.minRank + '위';
+    }
+    var dropTxt = need <= 2 ? '1무 이상' : (need <= 3 ? '1패 이상' : Math.ceil(need / 3) + '패 이상');
+    return '🏆 전승 + ' + esc(worst.name) + josa(worst.name, '이', '가') + ' ' + dropTxt + '이면 <b>자력 우승</b>';
+  }
+
+  function renderFocusBar(rows) {
+    var bar = $('#focusBar');
+    if (!bar) return;
+    var row = null;
+    if (focusPlayer) rows.forEach(function (r) { if (r.name === focusPlayer) row = r; });
+    if (!row) {
+      if (focusPlayer) { focusPlayer = ''; try { localStorage.setItem(LS_FOCUS, ''); } catch (e) {} }
+      bar.hidden = true;
+      return;
+    }
+    var nx = nextOpponent(row);
+    var cond = titleCondition(row, rows);
+    bar.innerHTML = '<button class="fbx" data-act="focusclear" type="button" aria-label="강조 해제">✕</button>' +
+      '<div class="fb-main">' +
+        '<div class="fb-l1">' + emblemSVG(row.name, 18) + '<span>' + esc(row.name) + '</span>' +
+          '<span class="fb-rank">' + row.rank + '위</span>' +
+          '<span class="fb-sub">승점 ' + row.pts + ' · ' + row.played + '경기 · ' +
+            (nx ? '다음 <b>' + esc(pName(nx.id)) + '</b> (' + nx.no + '경기)' : '남은 경기 없음') + '</span></div>' +
+        (cond ? '<div class="fb-cond">' + cond + '</div>' : '') +
+      '</div>';
+    bar.hidden = false;
+  }
+
+  // ─────────────────────────── 카드 안 빠른 점수 입력 (+ / − · 저장)
+  function qKeyOf(kind, id) { return (kind === 'event' ? 'event' : 'league') + ':' + id; }
+  function qBase(m) {
+    return { a: m && m.status === 'done' ? (Number(m.scoreA) || 0) : 0,
+             b: m && m.status === 'done' ? (Number(m.scoreB) || 0) : 0 };
+  }
+  function qDraft(kind, id, m) {
+    var k = qKeyOf(kind, id);
+    if (!quickDraft[k]) quickDraft[k] = qBase(m);
+    return quickDraft[k];
+  }
+  function qIsDirty(kind, id, m) {
+    var d = qDraft(kind, id, m), b = qBase(m);
+    return m.status !== 'done' || d.a !== b.a || d.b !== b.b;
+  }
+  function qSyncDirty(kind, id, m) {
+    var row = document.querySelector('[data-qrow="' + qKeyOf(kind, id) + '"]');
+    if (!row) return;
+    var btn = row.querySelector('.qs-save');
+    if (btn) btn.classList.toggle('dirty', qIsDirty(kind, id, m));
+  }
+  function qRowHTML(kind, m, nameA, nameB, open) {
+    var d = qDraft(kind, m.id, m);
+    var k = qKeyOf(kind, m.id);
+    function side(sd, nm, v) {
+      return '<div class="qs-side">' +
+        '<button class="qs-btn" data-act="qstep" data-kind="' + kind + '" data-q="' + m.id + '" data-side="' + sd + '" data-d="-1" type="button" aria-label="' + esc(nm) + ' 점수 1 빼기">−</button>' +
+        '<input class="qs-num" data-q="' + m.id + '" data-kind="' + kind + '" data-side="' + sd + '" inputmode="numeric" value="' + v + '" aria-label="' + esc(nm) + ' 점수">' +
+        '<button class="qs-btn" data-act="qstep" data-kind="' + kind + '" data-q="' + m.id + '" data-side="' + sd + '" data-d="1" type="button" aria-label="' + esc(nm) + ' 점수 1 더하기">+</button>' +
+        '</div>';
+    }
+    return '<div class="tl-quick' + (open ? ' on' : '') + '" data-qrow="' + k + '">' +
+      side('a', nameA, d.a) + '<span class="qs-sep">:</span>' + side('b', nameB, d.b) +
+      '<button class="btn qs-save' + (qIsDirty(kind, m.id, m) ? ' dirty' : '') + '" data-act="qsave" data-kind="' + kind + '" data-q="' + m.id + '" type="button">✅ 저장</button>' +
+      '</div>';
+  }
+  function qToggle(kind, id) {
+    kind = kind === 'event' ? 'event' : 'league';
+    var k = qKeyOf(kind, id);
+    var m = resolveMatch(id, kind);
+    if (!m) return;
+    var rowNow = document.querySelector('[data-qrow="' + k + '"]');
+    var isOpen = rowNow ? rowNow.classList.contains('on') : !!quickOpen[k];
+    if (isOpen) { quickOpen[k] = false; delete quickDraft[k]; }
+    else { quickOpen[k] = true; quickDraft[k] = qBase(m); }
+    if (kind === 'event') renderEvent(); else renderTimeline(rankedRows());
+    var row = document.querySelector('[data-qrow="' + k + '"]');
+    if (row && quickOpen[k]) {
+      var inp = row.querySelector('.qs-num');
+      if (inp) { try { inp.focus({ preventScroll: true }); } catch (e) {} }
+    }
+  }
+  function qStep(kind, id, sd, delta) {
+    kind = kind === 'event' ? 'event' : 'league';
+    var m = resolveMatch(id, kind);
+    if (!m) return;
+    var d = qDraft(kind, id, m);
+    d[sd] = Math.max(0, Math.min(99, (Number(d[sd]) || 0) + delta));
+    var row = document.querySelector('[data-qrow="' + qKeyOf(kind, id) + '"]');
+    if (row) {
+      var inp = row.querySelector('.qs-num[data-side="' + sd + '"]');
+      if (inp) inp.value = d[sd];
+    }
+    qSyncDirty(kind, id, m);
+  }
+  function qTyped(el) {
+    var kind = el.getAttribute('data-kind') === 'event' ? 'event' : 'league';
+    var id = el.getAttribute('data-q');
+    var sd = el.getAttribute('data-side');
+    var m = resolveMatch(id, kind);
+    if (!m) return;
+    var d = qDraft(kind, id, m);
+    var v = parseInt(String(el.value).replace(/[^0-9]/g, ''), 10);
+    d[sd] = isFinite(v) ? Math.max(0, Math.min(99, v)) : 0;
+    qSyncDirty(kind, id, m);
+  }
+  function qSave(kind, id) {
+    kind = kind === 'event' ? 'event' : 'league';
+    var m = resolveMatch(id, kind);
+    if (!m) return;
+    var d = qDraft(kind, id, m);
+    var ok = commitScore(kind, m, Number(d.a) || 0, Number(d.b) || 0, { note: '카드에서 바로 입력' });
+    if (ok) { delete quickDraft[qKeyOf(kind, id)]; delete quickOpen[qKeyOf(kind, id)]; }
+  }
+
+  // ─────────────────────────── 점수 저장 · 되돌리기
+  function loadUndo() {
+    try {
+      var a = JSON.parse(localStorage.getItem(LS_UNDO) || '[]');
+      undoStack = Array.isArray(a) ? a.slice(0, 12) : [];
+    } catch (e) { undoStack = []; }
+  }
+  function saveUndo() { try { localStorage.setItem(LS_UNDO, JSON.stringify(undoStack.slice(0, 12))); } catch (e) {} }
+  function pushUndo(kind, m, prev, prevTxt) {
+    undoStack.unshift({ kind: kind, id: m.id, no: m.no, prev: prev, prevTxt: prevTxt, cur: (prev.status === 'done' ? prev.scoreA + '-' + prev.scoreB : '미입력'), at: Date.now() });
+    undoStack = undoStack.slice(0, 12);
+    saveUndo();
+    updateUndoBtn();
+  }
+  function updateUndoBtn() {
+    var b = $('#btnUndoScore');
+    if (!b) return;
+    var u = undoStack[0];
+    if (!u) { b.hidden = true; return; }
+    b.hidden = false;
+    b.textContent = '↩️ 되돌리기 · ' + (u.kind === 'event' ? '이벤트 ' + u.no + '판' : u.no + '경기') + ' ' + u.prevTxt + '로';
+  }
+  function undoScore() {
+    var u = undoStack[0];
+    if (!u) { toast('되돌릴 저장이 없습니다'); return; }
+    var m = resolveMatch(u.id, u.kind);
+    if (!m) {
+      undoStack.shift(); saveUndo(); updateUndoBtn();
+      toast('그 경기를 찾을 수 없어 되돌리기를 비웠습니다');
+      return;
+    }
+    var p = u.prev || {};
+    var lbl = (u.kind === 'event' ? '이벤트 ' + u.no + '판' : u.no + '경기');
+    m.a = p.a != null ? p.a : m.a;
+    m.b = p.b != null ? p.b : m.b;
+    m.scoreA = p.scoreA == null ? null : p.scoreA;
+    m.scoreB = p.scoreB == null ? null : p.scoreB;
+    m.status = p.status === 'done' ? 'done' : 'pending';
+    if (m.status !== 'done') { m.scoreA = null; m.scoreB = null; }
+    if ('thumb' in p) m.thumb = p.thumb;
+    m.updatedAt = Date.now(); m.updatedBy = editorName();
+    pushMatchLog(m, '되돌리기 → ' + u.prevTxt);
+    addLog(lbl + ' 결과 되돌리기 (' + u.prevTxt + ')');
+    undoStack.shift(); saveUndo();
+    persist(); invalidate(); renderAll(); updateUndoBtn(); hideResultPop();
+    toast(lbl + ' 결과를 되돌렸습니다' + (m.status === 'done' ? '' : ' · 미입력 상태'));
+  }
+
+  function commitScore(kind, m, sa, sb, opts) {
+    opts = opts || {};
+    kind = kind === 'event' ? 'event' : 'league';
+    if (!isFinite(sa) || !isFinite(sb) || sa < 0 || sb < 0 || sa > 99 || sb > 99) { toast('점수를 0~99 사이로 입력해 주세요'); return false; }
+    var wasDone = m.status === 'done';
+    var prev = { a: m.a, b: m.b, scoreA: m.scoreA, scoreB: m.scoreB, status: m.status };
+    var prevTxt = wasDone ? (m.scoreA + '-' + m.scoreB) : '미입력';
+    var na = opts.a != null ? opts.a : m.a, nb = opts.b != null ? opts.b : m.b;
+    var teamsChanged = (na !== m.a || nb !== m.b);
+    m.a = na; m.b = nb;
+    m.scoreA = sa; m.scoreB = sb; m.status = 'done';
+    m.updatedAt = Date.now(); m.updatedBy = editorName();
+    if (opts.thumb) m.thumb = opts.thumb;
+    var msg = prevTxt + ' → ' + sa + '-' + sb + (teamsChanged ? ' · 좌우 팀 변경' : '') +
+      (opts.capture ? ' · 캡처 첨부' : '') + (opts.note ? ' · ' + opts.note : '');
+    pushMatchLog(m, msg);
+    addLog((kind === 'event' ? '이벤트 ' + m.no + '판 ' : m.no + '경기 ') + sideName(kind, m.a) + ' ' + sa + '-' + sb + ' ' + sideName(kind, m.b) + ' 저장');
+    pushUndo(kind, m, prev, prevTxt);
+    persist(); invalidate(); renderAll();
+    notifyResult({ match: m, edited: wasDone, remote: false, kind: kind, count: 1, undo: true }, { ceremony: kind !== 'event' });
+    return true;
+  }
+
   // ─────────────────────────── 렌더: 헤더
   function renderHeader() {
     var L = state.league;
@@ -1140,17 +1398,22 @@
     var meta = done
       ? (m.updatedAt ? timeLabel(m.updatedAt) + ' 저장' : '경기 종료')
       : (kind === 'now' ? '지금 이 경기' : kind === 'next' ? '바로 다음 차례' : '대기 중');
-    return '<article class="tl-card ' + kind + '">' +
+    var isFocus = !!focusPlayer && (A.name === focusPlayer || B.name === focusPlayer);
+    var cardCls = 'tl-card ' + kind + (focusPlayer ? (isFocus ? ' focus' : ' dim') : '');
+    var qk = qKeyOf('league', m.id);
+    var open = quickOpen[qk] === undefined ? (kind === 'now') : !!quickOpen[qk];
+    return '<article class="' + cardCls + '">' +
       (tags ? '<div class="tl-tags">' + tags + '</div>' : '') +
       '<div class="tl-board">' +
         '<div class="tl-team l"><span class="emb-wrap">' + emblemSVG(A.name, 32) + '</span>' +
-          '<span class="tl-nm' + (bw ? ' dim' : '') + '">' + esc(A.name) + '</span>' +
+          '<button class="tl-nm-btn" data-act="focus" data-name="' + esc(A.name) + '" type="button" title="' + esc(A.name) + ' 경기만 강조"><span class="tl-nm' + (bw ? ' dim' : '') + '">' + esc(A.name) + '</span></button>' +
           '<span class="tl-ali">' + esc(nickOf(A.name)) + '</span></div>' +
-        '<div class="tl-center">' + top + mid + '</div>' +
+        '<div class="tl-center"><button class="tl-score-btn" data-act="qtoggle" data-kind="league" data-q="' + m.id + '" type="button" aria-label="' + m.no + '경기 점수 바로 입력" title="눌러서 바로 입력">' + top + mid + '</button></div>' +
         '<div class="tl-team r"><span class="emb-wrap">' + emblemSVG(B.name, 32) + '</span>' +
-          '<span class="tl-nm' + (aw ? ' dim' : '') + '">' + esc(B.name) + '</span>' +
+          '<button class="tl-nm-btn" data-act="focus" data-name="' + esc(B.name) + '" type="button" title="' + esc(B.name) + ' 경기만 강조"><span class="tl-nm' + (aw ? ' dim' : '') + '">' + esc(B.name) + '</span></button>' +
           '<span class="tl-ali">' + esc(nickOf(B.name)) + '</span></div>' +
       '</div>' +
+      qRowHTML('league', m, A.name, B.name, open) +
       '<div class="tl-foot"><span class="tl-meta">' + meta + '</span>' +
         '<div class="tl-acts">' + thumb + arrows + btn + '</div></div>' +
       '</article>';
@@ -1236,10 +1499,12 @@
       var badges = (b ? '<span class="badge ' + b.cls + '">' + b.text + '</span>' : '') +
         (st ? '<span class="badge ' + st.cls + '">' + st.txt + '</span>' : '') +
         (done || demo ? '' : '<span class="prob">🎯 ' + pct(r.prob) + '</span>');
-      html += '<tr class="prow-main' + (r.rank === 1 && r.played > 0 ? ' top' : '') + '">' +
+      var isFocus = !!focusPlayer && r.name === focusPlayer;
+      var rowCls = 'prow-main' + (r.rank === 1 && r.played > 0 ? ' top' : '') + (isFocus ? ' focus' : (focusPlayer ? ' dim' : ''));
+      html += '<tr class="' + rowCls + '">' +
         '<td class="rk">' + rankTxt + '</td>' +
-        '<td class="pname"><span class="nm-row">' + emblemSVG(r.name, 20) +
-          '<span class="nm-txt">' + esc(r.name) + '</span></span>' +
+        '<td class="pname"><button class="nm-btn" data-act="focus" data-name="' + esc(r.name) + '" type="button" aria-pressed="' + (isFocus ? 'true' : 'false') + '" title="' + esc(r.name) + ' 경기만 강조">' + emblemSVG(r.name, 20) +
+          '<span class="nm-txt">' + esc(r.name) + '</span></button>' +
           '<small>' + esc(nickOf(r.name)) + '</small></td>' +
         '<td>' + r.played + '</td>' +
         '<td class="pts">' + r.pts + '</td>' +
@@ -1254,7 +1519,7 @@
           : '<span class="muted">—</span>') + '</td>' +
         '<td class="badge-cell">' + badges + '</td></tr>';
       if (badges || form || nx) {
-        html += '<tr class="badge-row"><td colspan="10"><span class="mini-badges">' + badges +
+        html += '<tr class="badge-row' + (focusPlayer && !isFocus ? ' dim' : '') + '"><td colspan="10"><span class="mini-badges">' + badges +
           '<span class="mini-form">' + form + '</span>' +
           (nx ? '<span class="mini-nx">다음 <b>' + esc(pName(nx.id)) + '</b></span>' : '') +
           '</span></td></tr>';
@@ -1301,15 +1566,18 @@
         ? '<button class="btn ghost sm" data-act="openEventScore" data-e="' + e.id + '" type="button">' + (done ? '✏️ 수정' : '📝 결과 입력') + '</button>'
         : '';
       var na = evName(e.a), nb = evName(e.b);
+      var evK = qKeyOf('event', e.id);
+      var evOpen = quickOpen[evK] === undefined ? isNow : !!quickOpen[evK];
       return '<article class="ev-card' + (isNow ? ' now' : '') + '">' +
         '<div class="ev-note">“' + esc(e.note || '') + '”</div>' +
         '<div class="tl-board">' +
           '<div class="tl-team l"><span class="emb-wrap">' + emblemSVG(na, 26) + '</span>' +
             '<span class="tl-nm' + (done && sb > sa ? ' dim' : '') + '">' + esc(na) + '</span></div>' +
-          '<div class="tl-center">' + top + mid + '</div>' +
+          '<div class="tl-center"><button class="tl-score-btn" data-act="qtoggle" data-kind="event" data-q="' + e.id + '" type="button" aria-label="' + e.no + '판 점수 바로 입력" title="눌러서 바로 입력">' + top + mid + '</button></div>' +
           '<div class="tl-team r"><span class="emb-wrap">' + emblemSVG(nb, 26) + '</span>' +
             '<span class="tl-nm' + (done && sa > sb ? ' dim' : '') + '">' + esc(nb) + '</span></div>' +
         '</div>' +
+        qRowHTML('event', e, na, nb, evOpen) +
         '<div class="tl-foot"><span class="tl-meta">' + (done && e.updatedAt ? timeLabel(e.updatedAt) + ' 저장' : (isNow ? '지금 차례' : '대기')) + '</span>' +
           '<div class="tl-acts">' + btn + '</div></div>' +
         '</article>';
@@ -1680,8 +1948,10 @@
     syncDrawOverlay();
     var rows = rankedRows();
     renderStandings(rows);
+    renderFocusBar(rows);
     renderTimeline(rows);
     renderEvent();
+    updateUndoBtn();
     renderHall();
     renderHistory();
     $('#shareUrl').value = shareUrlBuild();
@@ -1773,24 +2043,11 @@
     if (!m) return;
     var sa = parseInt($('#seScoreA').value, 10), sb = parseInt($('#seScoreB').value, 10);
     if (!isFinite(sa) || !isFinite(sb) || sa < 0 || sb < 0 || sa > 99 || sb > 99) { toast('점수를 0~99 사이로 입력해 주세요'); return; }
-    var wasDone = m.status === 'done';
-    var prev = wasDone ? (m.scoreA + '-' + m.scoreB) : '미입력';
-    var teamsChanged = m.a !== scoreState.a;
     var capture = pendingCapture;
-    m.a = scoreState.a; m.b = scoreState.b;
-    m.scoreA = sa; m.scoreB = sb; m.status = 'done';
-    m.updatedAt = Date.now(); m.updatedBy = editorName();
-    var na = sideName(kind, m.a), nb = sideName(kind, m.b);
-    var msg = prev + ' → ' + sa + '-' + sb + (teamsChanged ? ' · 좌우 팀 변경' : '');
-    if (capture) msg += ' · 캡처 첨부';
+    var opts = { a: scoreState.a, b: scoreState.b, capture: !!capture };
     var finish = function (thumb) {
-      if (thumb) m.thumb = thumb;
-      pushMatchLog(m, msg);
-      addLog((kind === 'event' ? '이벤트 ' + m.no + '판 ' : m.no + '경기 ') + na + ' ' + sa + '-' + sb + ' ' + nb + ' 저장');
-      persist(); invalidate(); renderAll();
-      closeModal('modalScore');
-      // 저장 직후 결과 + 다음 경기 안내 팝업(4.5초 뒤 자동 종료, 리그 우승 확정 시 팝업 뒤에 세레머니)
-      notifyResult({ match: m, edited: wasDone, remote: false, kind: kind, count: 1 }, { ceremony: kind !== 'event' });
+      if (thumb) opts.thumb = thumb;
+      if (commitScore(kind, m, sa, sb, opts)) closeModal('modalScore');
     };
     if (capture) resizeImage(capture, 520, 0.62).then(finish);
     else finish(null);
@@ -1804,9 +2061,11 @@
     var lbl = kind === 'event' ? (m.no + '판') : (m.no + '경기');
     confirmDialog('결과 초기화', lbl + ' ' + na + ' vs ' + nb + '의 결과를 지울까요?\n썸네일은 남겨 둡니다.', '초기화').then(function (ok) {
       if (!ok) return;
-      var prev = m.status === 'done' ? (m.scoreA + '-' + m.scoreB) : '미입력';
+      var prevTxt = m.status === 'done' ? (m.scoreA + '-' + m.scoreB) : '미입력';
+      var prevState = { a: m.a, b: m.b, scoreA: m.scoreA, scoreB: m.scoreB, status: m.status };
       m.status = 'pending'; m.scoreA = null; m.scoreB = null; m.updatedAt = Date.now(); m.updatedBy = editorName();
-      pushMatchLog(m, '결과 초기화 (' + prev + ')');
+      pushMatchLog(m, '결과 초기화 (' + prevTxt + ')');
+      pushUndo(kind, m, prevState, prevTxt);
       addLog(lbl + ' 결과 초기화');
       persist(); invalidate(); renderAll();
       renderMatchLog(m);
@@ -1832,13 +2091,34 @@
   }
 
   // ─────────────────────────── 결과 텍스트
+  // 오늘의 MVP · 다득점 · 연승/연패 — 결과 복사 맨 위에 한 줄로
+  function daySummaryLine(rows) {
+    var played = rows.filter(function (r) { return r.played > 0; });
+    if (!played.length) return '';
+    var parts = ['🏅 MVP ' + rows[0].name + ' (' + rows[0].pts + '점)'];
+    var top = played.slice().sort(function (a, b) { return (b.gf - a.gf) || (b.pts - a.pts); })[0];
+    if (top && top.gf > 0) parts.push('⚽ 다득점 ' + top.name + ' ' + top.gf + '골');
+    var bestW = null, bestL = null;
+    rows.forEach(function (r) {
+      var st = r.streak;
+      if (!st) return;
+      var n = parseInt(String(st.txt).replace(/[^0-9]/g, ''), 10) || 0;
+      if (st.cls === 'hot' && n >= 2 && (!bestW || n > bestW.n)) bestW = { name: r.name, n: n };
+      if (st.cls === 'cold' && n >= 2 && (!bestL || n > bestL.n)) bestL = { name: r.name, n: n };
+    });
+    if (bestW) parts.push('🔥 ' + bestW.n + '연승 ' + bestW.name);
+    if (bestL) parts.push('❄️ ' + bestL.n + '연패 ' + bestL.name);
+    return parts.join(' · ');
+  }
+
   function buildResultText() {
     var L = state.league;
     var rows = rankedRows();
     var complete = allDone(L);
     var lines = [];
     lines.push(L.name + (complete ? ' 최종 결과 ⚽' : ' 중간 순위 ⚽'));
-    lines.push('');
+    var sum = daySummaryLine(rows);
+    if (sum) lines.push(sum);
     if (complete) {
       var champs = rows.filter(function (r) { return r.rank === 1; });
       if (champs.length) {
@@ -1908,6 +2188,286 @@
       toast(ok ? '결과를 복사했습니다. 단톡방에 붙여넣으세요!' : '복사하지 못했어요. 화면에서 직접 선택해 주세요.');
       return ok;
     });
+  }
+
+  // ─────────────────────────── 이미지로 저장 (순위표 · 대진표)
+  function imgTheme() {
+    var dark = currentTheme() === 'dark';
+    return {
+      bg: dark ? '#0b090b' : '#faf6f0',
+      card: dark ? '#171317' : '#fffdfa',
+      line: dark ? '#332a2e' : '#e8dccb',
+      soft: dark ? '#1f181c' : '#f8f0e4',
+      tint: dark ? 'rgba(255,77,104,.16)' : 'rgba(179,18,43,.07)',
+      txt: dark ? '#f4efe9' : '#1b1a20',
+      muted: dark ? '#a89a93' : '#6f6559',
+      accent: dark ? '#ff4d68' : '#b3122b',
+      gold: dark ? '#f0c88c' : '#9c6b1c',
+      green: dark ? '#4ade80' : '#0d7a53',
+      amber: dark ? '#fbbf24' : '#b45309',
+      red: dark ? '#f87171' : '#dc2626',
+      blue: dark ? '#7db4ff' : '#1f4e8f'
+    };
+  }
+  function imgFont(w, px) {
+    return w + ' ' + px + 'px Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,sans-serif';
+  }
+  function imgRound(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function imgFit(ctx, text, maxW) {
+    var t = String(text == null ? '' : text);
+    if (ctx.measureText(t).width <= maxW) return t;
+    while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+    return t + '…';
+  }
+  function imgHead(ctx, W, pad, t, mainTitle, sub, right) {
+    ctx.fillStyle = t.accent;
+    ctx.fillRect(0, 0, W, 8);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = imgFont('800', 18);
+    ctx.fillStyle = t.accent;
+    ctx.fillText('OGFC · EA SPORTS FC ONLINE', pad, 54);
+    ctx.font = imgFont('900', 38);
+    ctx.fillStyle = t.txt;
+    ctx.fillText(imgFit(ctx, mainTitle, W - pad * 2 - 240), pad, 104);
+    ctx.font = imgFont('700', 19);
+    ctx.fillStyle = t.muted;
+    ctx.fillText(sub, pad, 138);
+    if (right) {
+      ctx.textAlign = 'right';
+      ctx.font = imgFont('800', 18);
+      ctx.fillStyle = t.muted;
+      ctx.fillText(right, W - pad, 54);
+      ctx.font = imgFont('700', 17);
+      ctx.fillStyle = t.accent;
+      ctx.fillText('winningiron.github.io/daegeum-lounge/fc-league', W - pad, 138);
+    }
+    ctx.strokeStyle = t.line;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pad, 160);
+    ctx.lineTo(W - pad, 160);
+    ctx.stroke();
+  }
+  function imgNewCanvas(W, H, t) {
+    var c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = t.bg;
+    ctx.fillRect(0, 0, W, H);
+    return { c: c, ctx: ctx };
+  }
+  function drawStandingsCanvas() {
+    var t = imgTheme();
+    var rows = rankedRows();
+    var L = state.league;
+    var W = 1080, pad = 44, headH = 196, colH = 54, rowH = 60, footH = 96;
+    var H = headH + colH + Math.max(1, rows.length) * rowH + footH;
+    var o = imgNewCanvas(W, H, t), ctx = o.ctx;
+    var done = L.matches.filter(function (m) { return m.status === 'done'; }).length;
+    imgHead(ctx, W, pad, t, L.name + ' · 실시간 순위',
+      (L.round + '차 리그' + (L.rounds === 2 ? ' · 2라운드' : '') + ' · ' + L.participants.length + '명 · ' + done + '/' + L.matches.length + '경기 완료'),
+      kstStamp());
+
+    // 머리글
+    var top = headH;
+    ctx.fillStyle = t.soft;
+    ctx.fillRect(pad, top, W - pad * 2, colH);
+    ctx.textBaseline = 'middle';
+    var midY = top + colH / 2;
+    ctx.font = imgFont('800', 18);
+    ctx.fillStyle = t.muted;
+    var cols = [
+      { x: pad + 18, a: 'left', label: '#' },
+      { x: pad + 84, a: 'left', label: '참가자' },
+      { x: 560, a: 'center', label: '경기' },
+      { x: 650, a: 'center', label: '승점' },
+      { x: 760, a: 'center', label: '승 · 무 · 패' },
+      { x: 930, a: 'center', label: '득실' }
+    ];
+    cols.forEach(function (col) { ctx.textAlign = col.a; ctx.fillText(col.label, col.x, midY); });
+
+    // 줄
+    rows.forEach(function (r, i) {
+      var y = top + colH + i * rowH;
+      if (r.rank === 1 && r.played > 0) {
+        ctx.fillStyle = t.tint;
+        ctx.fillRect(pad, y, W - pad * 2, rowH);
+        ctx.fillStyle = t.accent;
+        ctx.fillRect(pad, y, 5, rowH);
+      } else if (i % 2 === 1) {
+        ctx.fillStyle = 'rgba(128,110,90,.05)';
+        ctx.fillRect(pad, y, W - pad * 2, rowH);
+      }
+      ctx.strokeStyle = t.line;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad, y + rowH);
+      ctx.lineTo(W - pad, y + rowH);
+      ctx.stroke();
+
+      var cy = y + rowH / 2;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.font = imgFont('900', 25);
+      ctx.fillStyle = (r.rank === 1 && r.played > 0) ? t.gold : t.muted;
+      ctx.fillText(String(r.rank), pad + 18, cy);
+
+      // 엠블럼 칩
+      var e = emblemFor(r.name);
+      imgRound(ctx, pad + 84, cy - 15, 30, 30, 8);
+      ctx.fillStyle = e.c1; ctx.fill();
+      ctx.font = imgFont('900', 15);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+      ctx.fillText(String(e.mark || '').slice(0, 1), pad + 99, cy + 1);
+
+      ctx.textAlign = 'left';
+      ctx.font = imgFont('900', 26);
+      ctx.fillStyle = t.txt;
+      ctx.fillText(imgFit(ctx, r.name, 300), pad + 126, cy);
+
+      ctx.textAlign = 'center';
+      ctx.font = imgFont('800', 23);
+      ctx.fillStyle = t.muted;
+      ctx.fillText(String(r.played), 560, cy);
+
+      ctx.font = imgFont('900', 30);
+      ctx.fillStyle = t.accent;
+      ctx.fillText(String(r.pts), 650, cy);
+
+      var wdl = [
+        { v: r.w, c: r.w ? t.green : t.muted, x: 712 },
+        { v: r.d, c: r.d ? t.amber : t.muted, x: 762 },
+        { v: r.l, c: r.l ? t.red : t.muted, x: 812 }
+      ];
+      ctx.font = imgFont('900', 24);
+      wdl.forEach(function (w) { ctx.fillStyle = w.c; ctx.fillText(String(w.v), w.x, cy); });
+
+      ctx.font = imgFont('900', 25);
+      ctx.fillStyle = r.gd > 0 ? t.green : (r.gd < 0 ? t.red : t.muted);
+      ctx.fillText(signed(r.gd), 930, cy);
+    });
+
+    // 아래 요약
+    var fy = H - footH + 34;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = imgFont('800', 20);
+    ctx.fillStyle = t.txt;
+    var sum = daySummaryLine(rows) || '아직 경기 기록이 없습니다';
+    ctx.fillText(imgFit(ctx, sum, W - pad * 2 - 60), pad, fy);
+    ctx.font = imgFont('700', 17);
+    ctx.fillStyle = t.muted;
+    ctx.fillText(headline(rows, allDone(state.league)), pad, fy + 30);
+    return o.c;
+  }
+  function drawBracketCanvas() {
+    var t = imgTheme();
+    var L = state.league;
+    var rows = rankedRows();
+    var ms = L.matches || [];
+    var W = 1080, pad = 44, headH = 186, rowH = 58, footH = 96;
+    var H = headH + Math.max(1, ms.length) * rowH + footH;
+    var o = imgNewCanvas(W, H, t), ctx = o.ctx;
+    var done = ms.filter(function (m) { return m.status === 'done'; }).length;
+    var firstPending = null;
+    for (var i = 0; i < ms.length; i++) { if (ms[i].status !== 'done') { firstPending = ms[i]; break; } }
+    imgHead(ctx, W, pad, t, '경기 타임라인 · 대진표',
+      (L.name + ' · ' + ms.length + '경기 (' + done + '경기 완료)'),
+      kstStamp());
+
+    if (!ms.length) {
+      ctx.textAlign = 'center';
+      ctx.font = imgFont('800', 24);
+      ctx.fillStyle = t.muted;
+      ctx.fillText('아직 대진이 없습니다', W / 2, headH + 40);
+      return o.c;
+    }
+    var cy0 = headH;
+    ctx.textBaseline = 'middle';
+    ms.forEach(function (m, i) {
+      var y = cy0 + i * rowH;
+      var cy = y + rowH / 2;
+      var isDone = m.status === 'done';
+      var isNow = m === firstPending;
+      if (isNow) { ctx.fillStyle = t.tint; ctx.fillRect(pad, y, W - pad * 2, rowH); }
+      else if (i % 2 === 1) { ctx.fillStyle = 'rgba(128,110,90,.05)'; ctx.fillRect(pad, y, W - pad * 2, rowH); }
+      ctx.strokeStyle = t.line; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pad, y + rowH); ctx.lineTo(W - pad, y + rowH); ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.font = imgFont('800', 19);
+      ctx.fillStyle = t.muted;
+      ctx.fillText(m.no + '경기', pad + 14, cy);
+
+      var sa = Number(m.scoreA) || 0, sb = Number(m.scoreB) || 0;
+      ctx.textAlign = 'right';
+      ctx.font = imgFont('900', 25);
+      ctx.fillStyle = isDone && sa > sb ? t.green : t.txt;
+      ctx.fillText(imgFit(ctx, pName(m.a), 300), 480, cy);
+
+      ctx.textAlign = 'center';
+      if (isDone) {
+        ctx.font = imgFont('900', 27);
+        ctx.fillStyle = t.txt;
+        ctx.fillText(sa + ' : ' + sb, 560, cy);
+      } else {
+        ctx.font = imgFont('900', 20);
+        ctx.fillStyle = t.muted;
+        ctx.fillText('VS', 560, cy);
+      }
+
+      ctx.textAlign = 'left';
+      ctx.font = imgFont('900', 25);
+      ctx.fillStyle = isDone && sb > sa ? t.green : t.txt;
+      ctx.fillText(imgFit(ctx, pName(m.b), 300), 640, cy);
+
+      ctx.textAlign = 'right';
+      ctx.font = imgFont('800', 18);
+      ctx.fillStyle = isDone ? t.muted : (isNow ? t.accent : t.blue);
+      ctx.fillText(isDone ? '종료' : (isNow ? '지금' : '대기'), W - pad - 14, cy);
+    });
+
+    var fy = H - footH + 34;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = imgFont('800', 20);
+    ctx.fillStyle = t.txt;
+    ctx.fillText(imgFit(ctx, daySummaryLine(rows) || '아직 경기 기록이 없습니다', W - pad * 2 - 60), pad, fy);
+    ctx.font = imgFont('700', 17);
+    ctx.fillStyle = t.muted;
+    ctx.fillText(headline(rows, allDone(state.league)), pad, fy + 30);
+    return o.c;
+  }
+  function saveCanvasFile(canvas, name) {
+    try {
+      canvas.toBlob(function (blob) {
+        if (!blob) { toast('이미지를 만들지 못했습니다'); return; }
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+        toast('이미지를 저장했습니다 · 카톡에 붙여넣어 공유하세요');
+      }, 'image/png');
+    } catch (e) { toast('이미지를 만들지 못했습니다'); }
+  }
+  function saveStandingsImage() {
+    if (!state.league.matches.length) { toast('저장할 순위표가 아직 없습니다'); return; }
+    saveCanvasFile(drawStandingsCanvas(), 'fc리그-순위표-' + kstDate() + '.png');
+  }
+  function saveBracketImage() {
+    if (!state.league.matches.length) { toast('저장할 대진표가 아직 없습니다'); return; }
+    saveCanvasFile(drawBracketCanvas(), 'fc리그-대진표-' + kstDate() + '.png');
   }
 
   // ─────────────────────────── 결과 · 다음 경기 안내 팝업
@@ -1985,6 +2545,9 @@
       mt.textContent = '최종 순위를 확인하세요';
     }
 
+    var uw = $('#rpUndoWrap');
+    if (uw) uw.hidden = !(!change.remote && change.undo && undoStack.length);
+
     clearTimeout(popTimer);
     popOnClose = onClose || null;
     el.classList.add('show');
@@ -2005,13 +2568,15 @@
 
   // ─────────────────────────── 업데이트 안내
   var UPDATE_NOTES = {
-    version: '1.3.7',
+    version: '1.4.0',
     date: '2026-12-13',
     items: [
-      { icon: '🎲', title: '대진 순서·홈/원정을 매번 새로 뽑습니다', text: '🎲 리그 시작을 누를 때마다 참가자를 섞어 경기 순서와 홈·원정까지 새로 뽑습니다. 같은 3~5명으로 다시 시작해도 첫 경기부터 달라지고, 3명처럼 경기가 3개뿐이어도 순서가 매번 바뀝니다.' },
-      { icon: '🤝', title: '3연전 회피·늦게 합류 배치는 그대로', text: '같은 사람이 3경기 연속 나오지 않게 하고, 늦게 합류한 참가자 경기는 대진 뒤쪽에 배치하는 규칙은 그대로 지킵니다. 2라운드는 같은 상대와 홈·원정을 한 번씩 바꿔 붙습니다.' },
-      { icon: '⏱️', title: '3.8초 추첨 연출·동시 공개 유지', text: '리그 시작을 누르면 3.8초 랜덤 뽑기 팝업이 뜨고 접속한 모두의 화면이 같은 시간에 확정 대진표로 바뀌는 것도 그대로입니다. 팝업에 멈추는 1경기부터가 이번에 새로 뽑힌 대진입니다.' },
-      { icon: '📊', title: '순위표·전당·세레머니', text: '정리된 순위표, 월간 어워드 6종, 1:1 상대 전적, 우승 다시 보지 않기는 그대로입니다.' }
+      { icon: '🏟️', title: '클럽하우스 디자인 — 유니폼 벽면 히어로', text: '맨 위에 OGFC 유니폼 전시 벽면 사진을 히어로 배너로 올리고, 크림 바탕에 크림슨 포인트로 전체를 정리했습니다. 다크 모드(🌙)도 같은 톤으로 자연스럽게 이어집니다.' },
+      { icon: '⚡', title: '경기 카드에서 바로 점수 입력', text: '카드 가운데 점수(VS)를 누르면 그 자리에서 − / + 로 점수를 넣고 저장할 수 있습니다. 지금 치르는 경기는 입력 줄이 처음부터 열려 있습니다.' },
+      { icon: '↩️', title: '방금 저장한 점수 되돌리기', text: '저장 직후 뜨는 팝업이나 아래 [↩️ 되돌리기] 버튼으로 직전 점수를 한 번에 되돌립니다. 결과 초기화도 되돌릴 수 있고, 친구 화면에도 함께 반영됩니다.' },
+      { icon: '👤', title: '내 이름 탭 → 내 경기만 강조', text: '순위표나 경기 카드에서 이름을 누르면 그 사람 경기만 진하게 보이고, 위쪽에 현재 순위·다음 상대·자력 우승 조건이 한 줄로 고정됩니다. 다시 누르면 해제됩니다.' },
+      { icon: '🖼️', title: '결과 복사 업그레이드 · 순위표/대진표 이미지 저장', text: '결과 복사 맨 위에 오늘의 MVP·다득점·연승/연패 한 줄이 자동으로 들어가고, [🖼️ 순위표 저장]·[🖼️ 대진표 저장]으로 PNG를 내려받아 카톡에 붙여넣을 수 있습니다.' },
+      { icon: '🔗', title: '카톡 링크 미리보기', text: '링크를 공유하면 OG 썸네일과 제목이 뜨도록 메타태그를 넣었습니다. 모바일 순위표의 경기수 머리글이 잘리던 것도 정리했습니다.' }
     ]
   };
 
@@ -2039,7 +2604,7 @@
       }).join('');
     }
     var ver = $('#newsVersion');
-    if (ver) ver.textContent = 'v' + UPDATE_NOTES.version + (UPDATE_NOTES.date ? ' · ' + UPDATE_NOTES.date : '');
+    if (ver) ver.textContent = UPDATE_NOTES.date || ''; // 버전은 왼쪽 <b>에 이미 크게 표시된다
     openModal('modalNews');
     return true;
   }
@@ -3350,9 +3915,10 @@
     var verMeta = document.querySelector('meta[name="fc-app-version"]');
     if (!$('#matchTimeline') || !$('#tabLiveBadge') || !$('#tabLiveBadgeEvent') || !$('#btnEventMatch') || !$('#rosterChips') || !$('#verChip') ||
         !$('#bootLoading') || !$('#tabbarInner') || !$('#evPreview') || !$('#advServer') || !$('#drawPool') || !$('#btnClearLeague') ||
-        !$('#drawLiveName') || !$('#drawBar') || !$('#drawBox') || !verMeta || verMeta.getAttribute('content') !== APP_VERSION ||
+        !$('#drawLiveName') || !$('#drawBar') || !$('#drawBox') || !$('#focusBar') || !$('#btnSaveStandings') ||
+        !$('#btnSaveBracket') || !$('#btnUndoScore') || !$('#rpUndo') || !verMeta || verMeta.getAttribute('content') !== APP_VERSION ||
         !gmSel || !gmSel.querySelector('option[value="gemini-3.5-flash-lite"]')) {
-      var RK = 'fcleague.reload.v137';
+      var RK = 'fcleague.reload.v140';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
@@ -3362,6 +3928,8 @@
       }
     }
     state = loadState();
+    focusPlayer = savedFocus();
+    loadUndo();
     geminiConfig(); // 저장된 Gemini 모델이 구모델(2.5·2.0·1.5)이면 새 기본값(gemini-3.5-flash-lite)으로 마이그레이션
     setDirty(readDirty());
     // 공유 링크의 Firebase 설정 (내장 기본 연결과 같은 값이면 그대로 둔다)
@@ -3440,7 +4008,12 @@
       if (!el) return;
       var act = el.getAttribute('data-act');
       var id = el.getAttribute('data-m');
-      if (act === 'openScore') { openScore(id, 'league'); }
+      if (act === 'focus') { setFocusName(el.getAttribute('data-name')); }
+      else if (act === 'focusclear') { clearFocus(); }
+      else if (act === 'qtoggle') { qToggle(el.getAttribute('data-kind'), el.getAttribute('data-q')); }
+      else if (act === 'qstep') { qStep(el.getAttribute('data-kind'), el.getAttribute('data-q'), el.getAttribute('data-side'), Number(el.getAttribute('data-d')) || 0); }
+      else if (act === 'qsave') { qSave(el.getAttribute('data-kind'), el.getAttribute('data-q')); }
+      else if (act === 'openScore') { openScore(id, 'league'); }
       else if (act === 'openEventScore') { openScore(el.getAttribute('data-e'), 'event'); }
       else if (act === 'hmenu') {
         var card = el.closest('.hcard');
@@ -3503,6 +4076,10 @@
       copyText(url).then(function (ok) { toast(ok ? '관전자 공유 링크를 복사했습니다' : '복사하지 못했어요'); });
     });
     $('#btnCopy').addEventListener('click', copyResults);
+    if ($('#btnSaveStandings')) $('#btnSaveStandings').addEventListener('click', saveStandingsImage);
+    if ($('#btnSaveBracket')) $('#btnSaveBracket').addEventListener('click', saveBracketImage);
+    if ($('#btnUndoScore')) $('#btnUndoScore').addEventListener('click', undoScore);
+    if ($('#rpUndo')) $('#rpUndo').addEventListener('click', undoScore);
     $('#btnNextLeague').addEventListener('click', startNextLeague);
     $('#btnNextLeagueNew').addEventListener('click', function () { openNewLeague({ keep: false, nextRound: true }); });
     $('#btnNewLeague').addEventListener('click', function () { openNewLeague({}); });
@@ -3639,6 +4216,12 @@
       $('#newName').value = autoName(d, n + 1);
     });
 
+    // 카드 안 빠른 입력: 숫자를 직접 키보드로 고칠 때
+    document.addEventListener('input', function (e) {
+      var t = e.target;
+      if (t && t.classList && t.classList.contains('qs-num')) qTyped(t);
+    });
+
     // 점수 모달 (리그 경기 · 이벤트 매치 공통)
     $('#scoreMatchSelect').addEventListener('change', function () { openScore(this.value, scoreState.kind); });
     $$('[data-step]').forEach(function (b) {
@@ -3744,6 +4327,12 @@
     get rounds() { return state && state.league ? state.league.rounds : null; },
     get liveBadge() { var el = $('#tabLiveBadge'); return !!(el && !el.hidden); },
     buildResultText: buildResultText,
+    get focus() { return focusPlayer; },
+    get undo() { return undoStack.slice(); },
+    setFocus: setFocusName,
+    undoScore: undoScore,
+    commitScore: commitScore,
+    qSave: qSave,
     rankedRows: rankedRows,
     switchTab: switchTab,
     deleteHistory: deleteHistory,
