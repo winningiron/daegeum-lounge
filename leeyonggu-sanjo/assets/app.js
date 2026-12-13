@@ -235,6 +235,7 @@
     $('#viewXml').hidden = v !== 'xml';
     document.querySelector('.jumpbar').style.display = v === 'scan' ? '' : 'none';
     document.body.classList.toggle('xml-view', v === 'xml');
+    if (v === 'xml' && M.on) metroStop();      // 시범 악보로 넘어가면 손사보 메트로놈은 멈춘다
     if (window.XmlView) window.XmlView.show(v === 'xml');
     window.scrollTo({ top: 0 });
   }
