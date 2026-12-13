@@ -2900,7 +2900,9 @@
   }
 
   // 남은 대진 계산 — 완료/유지 경기에 없는 상대 조합만 목표 횟수까지 다시 만든다.
-  function remainingPlan(L, keepIds) {
+  // opts.countOnly → 경기 수만 셀 때(인원 추가 창의 미리보기) 순서 뽑기를 건너뛴다(입력이 끊기지 않게).
+  function remainingPlan(L, keepIds, opts) {
+    opts = opts || {};
     var rounds = L.rounds === 2 ? 2 : 1;
     var kept = [], keptPair = {};
     (L.matches || []).forEach(function (m) {
@@ -2919,6 +2921,7 @@
         for (var n = 0; n < left; n++) pairs.push([parts[i].id, parts[j].id]);
       }
     }
+    if (opts.countOnly) return { kept: kept, made: pairs, rounds: rounds };
     var recent = kept.slice().sort(function (a, b) { return a.no - b.no; }).slice(-2)
       .map(function (m) { return [m.a, m.b]; });
     var ordered = orderPairs(pairs, parts, L.round, recent);
@@ -2988,7 +2991,7 @@
       participants: (L.participants || []).concat([tmp]),
       matches: L.matches, rounds: L.rounds, round: L.round
     };
-    var plan = remainingPlan(clone, keepIds);
+    var plan = remainingPlan(clone, keepIds, { countOnly: true });
     var keptPending = plan.kept.filter(function (m) { return m.status !== 'done'; });
     var sum = $('#addPlayerSummary');
     if (sum) {
