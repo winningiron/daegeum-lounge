@@ -542,7 +542,6 @@
   const SMOOTH_KEY = "sanjo.smooth.v1";
   let SYS = [];                    // 단(줄) 목록 — 첫 마디 · 쪽 · 쪽 안에서의 위쪽 비율
   let sysOfBar = new Map();        // 마디번호 → 단 index
-  let geoFocal = 0;                // 지금 연주하는 줄을 화면 어디에 둘지(px)
   let geomDirty = true;
   let smoothY = null;              // 부드럽게 움직이는 스크롤 위치(소수 그대로)
   let followRaf = 0;
@@ -568,24 +567,31 @@
     let prevPage = -1, prevY = null;
     ((data && data.bars) || []).forEach(function (b) {
       const newLine = !(b.page === prevPage && prevY !== null && Math.abs(b.y0 - prevY) < 0.008);
-      if (newLine) SYS.push({ bar: b.n, page: b.page, y0: b.y0, top: 0 });
+      if (newLine) SYS.push({ bar: b.n, page: b.page, y0: b.y0, top: 0, focal: 0 });
       sysOfBar.set(b.n, SYS.length - 1);
       prevPage = b.page; prevY = b.y0;
     });
   }
 
-  function focalOffset() {
+  // 악보가 보이는 띰(메모리 헤더와 도크 사이) — 이 안에 지금 줄이 늘 있어야 한다
+  function bandRect() {
     const vh = window.innerHeight;
-    if (isFullscreen()) return vh * 0.34;
+    if (isFullscreen()) return { top: 8, bottom: vh - 8 };
     const topEl = document.querySelector(".top");
     const headerH = topEl ? topEl.getBoundingClientRect().height : 0;
     const dockEl = document.getElementById("dock");
     let dockH = dockEl ? dockEl.getBoundingClientRect().height : 0;
     if (!dockH) dockH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dock-h")) || 0;
-    const top = headerH + 4;
-    const bottom = vh - dockH;
-    if (bottom - top < 160) return vh * 0.36;
-    return top + (bottom - top) * 0.30;
+    const top = headerH + 6;
+    const bottom = vh - dockH - 6;
+    if (bottom - top < 120) return { top: vh * 0.1, bottom: vh * 0.7 };
+    return { top: top, bottom: bottom };
+  }
+
+  function lineHeightOf(bar) {
+    const el = BAR_ELEMS.get(bar);
+    const h = el ? el.getBoundingClientRect().height : 0;
+    return h > 6 ? h : 40;
   }
 
   // 화면 폭·전체화면·이미지 배치가 바뀌면 각 단이 문서 어디에 있는지 다시 잰다
@@ -605,7 +611,18 @@
       const pg = pages.get(s.page);
       s.top = pg ? pg.top + s.y0 * pg.h : 0;
     });
-    geoFocal = focalOffset();
+    // 한 줄 동안 화면이 다음 줄만큼 올라가므로, 그만큼을 미리 내려 두어야 줄이 헤더에 가리지 않는다
+    const band = bandRect();
+    SYS.forEach(function (s, i) {
+      const next = SYS[i + 1];
+      const step = next ? Math.max(0, next.top - s.top) : 0;
+      const h = lineHeightOf(s.bar);
+      let f = band.top + step;
+      const hi = band.bottom - h;
+      if (f > hi) f = hi;
+      if (f < band.top) f = band.top;
+      s.focal = f;
+    });
     geomDirty = false;
   }
 
@@ -639,7 +656,7 @@
     p = Math.max(0, Math.min(1, p));
     const y = y0 + (y1 - y0) * p;
     const max = scrollInfo().max();
-    return Math.max(0, Math.min(max, y - geoFocal));
+    return Math.max(0, Math.min(max, y - s0.focal));
   }
 
   function glideTo(target) {
