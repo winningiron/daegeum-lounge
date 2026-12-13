@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.3.6'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.3.7'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -137,6 +137,13 @@
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return new TextDecoder().decode(bytes);
   }
+  // 무작위 순서 뽑기 도구 — 대진 추첨에 쓴다(우승 확률 시뮬레이션은 mulberry32 고정 시드).
+  function rndInt(n) { return n > 0 ? Math.floor(Math.random() * n) : 0; }
+  function shuffled(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = rndInt(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
   function mulberry32(a) {
     return function () {
       a |= 0; a = (a + 0x6D2B79F5) | 0;
@@ -220,7 +227,7 @@
       rounds: rounds,
       createdAt: Date.now(),
       participants: participants.map(function (p) { return { id: p.id, name: p.name, aliases: (p.aliases || []).slice(), late: !!p.late }; }),
-      matches: buildSchedule(participants, round, rounds),
+      matches: Array.isArray(opts.matches) ? opts.matches : buildSchedule(participants, round, rounds),
       defendingChampion: opts.defendingChampion || null,
       placeholder: !!opts.placeholder,
       closed: false
@@ -564,58 +571,120 @@
     return pairs;
   }
 
+  // 대진 순서 — 🎲 리그 시작을 누를 때마다 실제로 새로 뽑는다.
+  //  · 규칙1: 늦게 합류한 참가자의 경기는 뒤쪽으로 밀어 둔다
+  //  · 규칙2: 같은 사람이 3경기 연속 나오는 '3연전'은 가능한 한 만들지 않는다
+  //  · 그 두 규칙을 지키는 순서들 가운데 하나를 무작위로 고른다
+  //    → 같은 인원·같은 조합이어도 첫 경기부터 순서가 매번 달라진다(3명 1라운드도 3! 가지 순서).
   function orderPairs(pairs, participants, roundNo) {
     var late = {};
     participants.forEach(function (p) { if (p.late) late[p.id] = true; });
-    var remaining = pairs.map(function (p, i) { return { pair: p, i: i }; });
-    var seq = [];
     var n = pairs.length;
-    for (var pos = 0; pos < n; pos++) {
-      var frac = n > 1 ? pos / (n - 1) : 0;
-      var best = null, bestCost = Infinity;
-      for (var ci = 0; ci < remaining.length; ci++) {
-        var cand = remaining[ci], a = cand.pair[0], b = cand.pair[1];
-        var hasLate = !!(late[a] || late[b]);
-        var bothLate = !!(late[a] && late[b]);
-        var cost = 0;
-        if (hasLate) cost += Math.max(0, 0.55 - frac) * 42;
-        else cost += Math.max(0, frac - 0.5) * 8;
-        if (bothLate) cost += Math.max(0, 0.8 - frac) * 14;
-        // 3연전 회피
-        var m1 = seq[pos - 1] || null, m2 = seq[pos - 2] || null;
-        var two = 0, back = 0;
-        [a, b].forEach(function (p) {
-          if (m1 && m2 && m1.indexOf(p) >= 0 && m2.indexOf(p) >= 0) two++;
-          if (m1 && m1.indexOf(p) >= 0) back++;
-        });
-        if (two === 2) cost += 300;
-        else if (two === 1) cost += 110;
-        if (back === 2) cost += 9;
-        else if (back === 1) cost += 3;
-        // 라운드마다 순서가 달라지도록 결정적 지터
-        cost += cand.i * 0.001 + (((cand.i + roundNo * 7) % 5) * 0.0004);
-        if (cost < bestCost) { bestCost = cost; best = cand; }
+    if (n <= 1) return pairs.slice();
+
+    // 순서 하나의 비용 — 낮을수록 규칙에 맞는 순서
+    function costOf(seq) {
+      var sum = 0, span = n > 1 ? n - 1 : 1;
+      for (var pos = 0; pos < seq.length; pos++) {
+        var a = seq[pos][0], b = seq[pos][1], frac = pos / span;
+        var la = !!late[a], lb = !!late[b];
+        if (la || lb) {
+          if (frac < 0.55) sum += (0.55 - frac) * 42;
+          if (la && lb && frac < 0.8) sum += (0.8 - frac) * 14;
+        } else if (frac > 0.5) sum += (frac - 0.5) * 4;
+        if (pos >= 1) {
+          // 3연전 회피 — 바로 앞 두 경기에 같은 사람이 또 나오면 벌점
+          var m1 = seq[pos - 1], m2 = pos >= 2 ? seq[pos - 2] : null;
+          var a1 = (m1[0] === a || m1[1] === a), b1 = (m1[0] === b || m1[1] === b);
+          var twos = 0, backs = (a1 ? 1 : 0) + (b1 ? 1 : 0);
+          if (m2) {
+            if (a1 && (m2[0] === a || m2[1] === a)) twos++;
+            if (b1 && (m2[0] === b || m2[1] === b)) twos++;
+          }
+          if (twos === 2) sum += 300;
+          else if (twos === 1) sum += 110;
+          if (backs === 2) sum += 6;
+          else if (backs === 1) sum += 2;
+        }
       }
-      seq.push(best.pair);
-      remaining.splice(remaining.indexOf(best), 1);
+      return sum;
     }
-    return seq;
+    // 앞(전반 50% 안쪽)에 나온 늦게 합류 경기 수 — 작을수록 규칙에 맞다
+    function lateEarly(seq) {
+      var c = 0, span = n > 1 ? n - 1 : 1;
+      for (var pos = 0; pos < seq.length; pos++) {
+        if (pos / span >= 0.5) continue;
+        if (late[seq[pos][0]] || late[seq[pos][1]]) c++;
+      }
+      return c;
+    }
+    // 3연전에 끼인 사람 수 — 0이면 3연전 없음
+    function tripleCount(seq) {
+      var bad = 0;
+      for (var pos = 2; pos < seq.length; pos++) {
+        var m1 = seq[pos - 1], m2 = seq[pos - 2], cur = seq[pos];
+        [cur[0], cur[1]].forEach(function (p) {
+          if (m1.indexOf(p) >= 0 && m2.indexOf(p) >= 0) bad++;
+        });
+      }
+      return bad;
+    }
+    // 무작위 순서에서 시작해 두 경기를 맞바꿔 보며 개선한다(같은 비용이면 받아들여 여러 순서를 훑는다)
+    function polish(seq) {
+      var cur = seq.slice(), best = costOf(cur);
+      var steps = Math.min(3000, Math.max(90, n * n * 3));
+      for (var s = 0; s < steps; s++) {
+        var i = rndInt(n), j = rndInt(n);
+        if (i === j) continue;
+        var cand = cur.slice(), t = cand[i]; cand[i] = cand[j]; cand[j] = t;
+        var c = costOf(cand);
+        if (c <= best) { cur = cand; best = c; }
+      }
+      return cur;
+    }
+
+    // 인원이 많을수록 시도 횟수를 줄여도 충분히 섞인다(리그 시작을 누를 때 멈짓임이 없도록)
+    var tries = n <= 4 ? 24 : n <= 8 ? 16 : n <= 14 ? 10 : 8;
+    var bestTriple = Infinity, bestEarly = Infinity, pool = [];
+    for (var t = 0; t < tries; t++) {
+      var seq = polish(shuffled(pairs));
+      var tri = tripleCount(seq);
+      if (tri > bestTriple) continue;
+      var early = lateEarly(seq);
+      if (tri < bestTriple) { bestTriple = tri; bestEarly = early; pool = []; }
+      if (early > bestEarly) continue;
+      if (early < bestEarly) { bestEarly = early; pool = []; }
+      pool.push({ seq: seq, cost: costOf(seq) });
+    }
+    var minCost = Infinity;
+    pool.forEach(function (e) { if (e.cost < minCost) minCost = e.cost; });
+    // 3연전은 똑같이 피하면서 늦게 합류 배치가 크게 나빠지지 않는 순서 중 하나를 무작위로
+    var ok = pool.filter(function (e) { return e.cost <= minCost + 8; });
+    if (!ok.length) ok = pool;
+    return ok[rndInt(ok.length)].seq;
   }
 
   function buildSchedule(participants, roundNo, rounds) {
-    var ids = participants.map(function (p) { return p.id; });
-    var pairs = pairList(ids, (roundNo - 1) * 2);
+    // 참가자 줄 세우기와 회전 시작점을 매번 섞는다 → 대진 짜임의 출발점부터 달라진다
+    var ids = shuffled(participants.map(function (p) { return p.id; }));
+    var pairs = pairList(ids, ids.length > 2 ? rndInt(ids.length) : 0);
     if (rounds === 2 && pairs.length > 1) {
-      // 2라운드: 같은 상대와 한 번 더. 좌우(홈·원정)를 바꿔 붙이고 순서는 조금 흔든다.
-      var second = pairs.map(function (pr) { return [pr[1], pr[0]]; });
-      var k = second.length > 2 ? 1 : 0;
-      second = second.slice(k).concat(second.slice(0, k));
-      pairs = pairs.concat(second);
+      // 2라운드: 같은 상대와 한 번 더(좌우는 아래 홈·원정 단계에서 맞바꾼다). 순서는 함께 섞는다.
+      var second = pairs.map(function (pr) { return [pr[0], pr[1]]; });
+      pairs = shuffled(pairs.concat(second));
     }
     var ordered = orderPairs(pairs, participants, roundNo);
+    // 홈·원정도 매번 무작위. 2라운드는 같은 상대의 두 번째 경기에서 좌우를 맞바꾼다.
+    var firstSide = {};
     return ordered.map(function (pr, i) {
+      var key = pr[0] < pr[1] ? pr[0] + '|' + pr[1] : pr[1] + '|' + pr[0];
+      var side;
+      if (firstSide[key]) side = firstSide[key] === 1 ? 2 : 1;
+      else { side = Math.random() < 0.5 ? 1 : 2; firstSide[key] = side; }
       return {
-        id: uid(), no: i + 1, a: pr[0], b: pr[1],
+        id: uid(), no: i + 1,
+        a: side === 1 ? pr[0] : pr[1],
+        b: side === 1 ? pr[1] : pr[0],
         status: 'pending', scoreA: null, scoreB: null,
         thumb: null, updatedAt: null, updatedBy: null, history: []
       };
@@ -1936,13 +2005,13 @@
 
   // ─────────────────────────── 업데이트 안내
   var UPDATE_NOTES = {
-    version: '1.3.6',
+    version: '1.3.7',
     date: '2026-12-13',
     items: [
-      { icon: '🎲', title: '리그 시작하면 3.8초 랜덤 뽑기', text: '`새 리그 만들기`에서 🎲 리그 시작을 누르면 창이 바로 닫히고, 3.8초 동안 `리그 생성 중...` 추첨 팝업이 뜹니다. 이름이 빠르게 굴러가다가 1경기부터 한 줄씩 확정되고, 실제 대진 그대로 멈춥니다.' },
-      { icon: '📡', title: '같이 보는 사람 화면에도 똑같이', text: '방장이 누른 화면뿐 아니라 접속해 있는 모두의 화면에 같은 추첨 팝업이 같은 시간 동안 뜨고, 끝나면 동시에 확정 대진표로 바뀝니다.' },
-      { icon: '🛡️', title: '늦게 들어와도 안 헷갈림', text: '추첨 시작 뒤 8초가 지난 값은 무시하고, 중간에 들어온 화면은 남은 시간만큼만 보여 줍니다. 끝난 추첨이 남아 멈추는 일이 없습니다.' },
-      { icon: '📊', title: '순위표·전당·세레머니', text: '1.3.4의 정리된 순위표, 월간 어워드 6종, 1:1 상대 전적, 우승 다시 보지 않기는 그대로입니다.' }
+      { icon: '🎲', title: '대진 순서·홈/원정을 매번 새로 뽑습니다', text: '🎲 리그 시작을 누를 때마다 참가자를 섞어 경기 순서와 홈·원정까지 새로 뽑습니다. 같은 3~5명으로 다시 시작해도 첫 경기부터 달라지고, 3명처럼 경기가 3개뿐이어도 순서가 매번 바뀝니다.' },
+      { icon: '🤝', title: '3연전 회피·늦게 합류 배치는 그대로', text: '같은 사람이 3경기 연속 나오지 않게 하고, 늦게 합류한 참가자 경기는 대진 뒤쪽에 배치하는 규칙은 그대로 지킵니다. 2라운드는 같은 상대와 홈·원정을 한 번씩 바꿔 붙습니다.' },
+      { icon: '⏱️', title: '3.8초 추첨 연출·동시 공개 유지', text: '리그 시작을 누르면 3.8초 랜덤 뽑기 팝업이 뜨고 접속한 모두의 화면이 같은 시간에 확정 대진표로 바뀌는 것도 그대로입니다. 팝업에 멈추는 1경기부터가 이번에 새로 뽑힌 대진입니다.' },
+      { icon: '📊', title: '순위표·전당·세레머니', text: '정리된 순위표, 월간 어워드 6종, 1:1 상대 전적, 우승 다시 보지 않기는 그대로입니다.' }
     ]
   };
 
@@ -2560,6 +2629,8 @@
       rounds: plan.rounds,
       date: plan.date,
       name: plan.name,
+      // 추첨 연출에서 보여 준 대진 그대로 확정한다(여기서 다시 뽑으면 미리보기와 달라진다)
+      matches: plan.matches,
       defendingChampion: prevChamps.length ? prevChamps.join(' · ') : state.league.defendingChampion
     });
     state.league = next;
@@ -3273,14 +3344,15 @@
 
   // ─────────────────────────── 초기화
   function boot() {
-    // 구버전 캐시 HTML 방어: 1.3.6 이전 index.html이 캐시에 남아 있으면(3.8초 추첨 연출 UI 없음) 새 HTML/JS를 받아오게 한다.
+    // 구버전 캐시 HTML 방어: 1.3.7 이전 index.html이 캐시에 남아 있으면(버전 메타·추첨 UI 없음) 새 HTML/JS를 받아오게 한다.
     // 이 경우 1회만 강제 새로고침한다(무한 새로고침 방지 플래그).
     var gmSel = $('#geminiModel');
+    var verMeta = document.querySelector('meta[name="fc-app-version"]');
     if (!$('#matchTimeline') || !$('#tabLiveBadge') || !$('#tabLiveBadgeEvent') || !$('#btnEventMatch') || !$('#rosterChips') || !$('#verChip') ||
         !$('#bootLoading') || !$('#tabbarInner') || !$('#evPreview') || !$('#advServer') || !$('#drawPool') || !$('#btnClearLeague') ||
-        !$('#drawLiveName') || !$('#drawBar') || !$('#drawBox') ||
+        !$('#drawLiveName') || !$('#drawBar') || !$('#drawBox') || !verMeta || verMeta.getAttribute('content') !== APP_VERSION ||
         !gmSel || !gmSel.querySelector('option[value="gemini-3.5-flash-lite"]')) {
-      var RK = 'fcleague.reload.v136';
+      var RK = 'fcleague.reload.v137';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
