@@ -421,7 +421,10 @@
   }
 
   // ---------- 전체화면 ----------
+  let fsReturnPage = 0;   // 전체화면을 드나들 때 돌아갈 쪽(전환 중 쪽 번호가 초기화되기 전에 잡아 둔다)
   function afterFsChange(on) {
+    const target = fsReturnPage || curPage;
+    fsReturnPage = 0;
     $('#fsBar').hidden = !on;
     stage.classList.toggle('fs-on', on);
     document.documentElement.classList.toggle('fs-open', on);
@@ -429,26 +432,22 @@
     b.textContent = on ? '⤢ 전체화면 끄기' : '⛶ 전체화면';
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.classList.toggle('on', on);
-    requestAnimationFrame(() => {
+    const align = () => {
       measure();
-      scrollToPage(curPage, { instant: true });
+      scrollToPage(target, { instant: true });
       autoPos = scTop();
       if (autoOn) { autoLast = 0; autoSec = sectionOfPage(pageAtPos(autoPos)); }
       paintSpeed();
-    });
-    // 전체화면 전환 뒤 레이아웃이 한 번 더 자리 잡는 경우(모바일 주소창 등)를 한 번 더 맞춘다
-    setTimeout(() => {
-      if (isFs() !== on) return;
-      measure();
-      if (!autoOn) scrollToPage(curPage, { instant: true });
-      autoPos = scTop();
-      if (autoOn) { autoLast = 0; autoSec = sectionOfPage(pageAtPos(autoPos)); }
-    }, 260);
+    };
+    requestAnimationFrame(align);
+    // 전환 뒤 레이아웃이 한 번 더 자리 잡는 경우(모바일 주소창 등)를 한 번 더 맞춘다
+    setTimeout(() => { if (!!isFs() === !!on) align(); }, 280);
     resetIdle();
   }
 
   async function enterFs() {
     if (isFs()) return;
+    fsReturnPage = curPage;
     let native = false;
     if (stage.requestFullscreen) {
       try {
@@ -468,6 +467,7 @@
 
   function exitFs() {
     if (!isFs()) return;
+    fsReturnPage = curPage;
     if (fsMode === 'native' && document.exitFullscreen) {
       document.exitFullscreen().catch(() => {
         fsMode = null;
