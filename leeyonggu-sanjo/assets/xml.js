@@ -24,8 +24,8 @@
     if (m && Player.state.playing) {
       const rect = m.getBoundingClientRect();
       const vh = window.innerHeight;
-      if (rect.top < 140 || rect.bottom > vh - 30) {
-        const y = rect.top + window.scrollY - vh * 0.42;
+      if (rect.top < 210 || rect.bottom > vh - 30) {
+        const y = rect.top + window.scrollY - vh * 0.50;
         window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
       }
     }
@@ -76,7 +76,7 @@
       r.setAttribute('width', box.width + 8);
       r.setAttribute('height', box.height + 32);
       r.setAttribute('rx', '8');
-      r.setAttribute('fill', 'rgba(176,122,46,0.16)');
+      r.setAttribute('fill', 'rgba(176,122,46,0.22)');
       r.setAttribute('stroke', 'none');
       r.setAttribute('opacity', i === 0 ? '1' : '0');
       r.setAttribute('pointer-events', 'auto');
