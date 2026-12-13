@@ -2356,7 +2356,8 @@
         }).join('') +
       '</tbody></table>' +
       '<div class="hc-acts">' +
-        (complete ? '<button class="btn ghost sm" data-act="hcer" data-id="' + hid + '" type="button">🏆 세레머니 보기</button>' : '') +
+        (complete ? '<button class="btn ghost sm" data-act="hcer" data-id="' + hid + '" type="button">🎉 세레머니</button>' : '') +
+        (complete ? '<button class="btn ghost sm" data-act="awardsLocal" data-id="' + hid + '" type="button">🏆 시상식 다시보기</button>' : '') +
         '<button class="btn ghost sm" data-act="hdet" data-id="' + hid + '" type="button" aria-expanded="false">🔎 상세 보기</button>' +
       '</div>' +
       '<details class="hc-det"><summary>경기 스코어 보기</summary><div class="score-list">' +
