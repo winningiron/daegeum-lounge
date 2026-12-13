@@ -79,20 +79,24 @@
       r.setAttribute('fill', 'rgba(176,122,46,0.16)');
       r.setAttribute('stroke', 'none');
       r.setAttribute('opacity', i === 0 ? '1' : '0');
-      r.setAttribute('pointer-events', 'none');
+      r.setAttribute('pointer-events', 'auto');
+      r.style.cursor = 'pointer';
       g.parentNode.insertBefore(r, g);
       return r;
     });
 
+    const seekTo = async (i) => {
+      const t = (X.data.measures[i] || {}).start || 0;
+      const wasPlaying = Player.state.playing;
+      Player.seek(t);
+      paint(i + 1);
+      if (!wasPlaying) { await Player.start(t); setButton(true); watchEnd(); }
+    };
     ms.forEach((g, i) => {
       g.style.cursor = 'pointer';
-      g.addEventListener('click', async () => {
-        const t = (X.data.measures[i] || {}).start || 0;
-        const wasPlaying = Player.state.playing;
-        Player.seek(t);
-        paint(i + 1);
-        if (!wasPlaying) { await Player.start(t); setButton(true); watchEnd(); }
-      });
+      g.addEventListener('click', () => seekTo(i));
+      const h = X.hl[i];
+      if (h) h.addEventListener('click', (e) => { e.stopPropagation(); seekTo(i); });
     });
 
     Player.setScore(X.data);
