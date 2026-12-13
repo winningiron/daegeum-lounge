@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.6.0'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.6.1'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -411,7 +411,10 @@
       if (names.length !== 2) return null;
       var team = String(o.team || '');
       if (!TEAM_BY_ID[team] || team === 'club') team = 'club';
-      return { names: names, team: team };
+      // owner = 그 팀을 쓰는 사람(짝지어진 둘 중 한 명). 예전 저장값에는 없을 수 있다.
+      var owner = String(o.owner || '').trim();
+      if (owner && names.indexOf(owner) < 0) owner = '';
+      return { names: names, team: team, owner: owner };
     }
     var a = side(e.a), b = side(e.b);
     if (!a || !b) return null;
@@ -731,7 +734,7 @@
     saveLocal();
     setDirty(false);
     renderAll();
-    if (change) notifyResult(change, { ceremony: change.kind !== 'event' });
+    if (change) notifyResult(change);
     if (goalEv) {
       var gm = matchById(goalEv.id);
       var gn = (gm && gm.goal && gm.goal.n) || (goalEv.goal && goalEv.goal.n) || 0;
@@ -1624,7 +1627,7 @@
     addLog((kind === 'event' ? '이벤트 ' + m.no + '판 ' : m.no + '경기 ') + sideName(kind, m.a) + ' ' + sa + '-' + sb + ' ' + sideName(kind, m.b) + ' 저장');
     pushUndo(kind, m, prev, prevTxt);
     persist(); invalidate(); renderAll();
-    notifyResult({ match: m, edited: wasDone, remote: false, kind: kind, count: 1, undo: true }, { ceremony: kind !== 'event' });
+    notifyResult({ match: m, edited: wasDone, remote: false, kind: kind, count: 1, undo: true });
     return true;
   }
 
@@ -3026,7 +3029,7 @@
     } else {
       box.className = 'rp-next finished';
       lbl.textContent = '🏆 모든 경기 종료!';
-      mt.textContent = '최종 순위를 확인하세요';
+      mt.textContent = '이제 [🏆 시상식]으로 다 같이 보세요';
     }
 
     var uw = $('#rpUndoWrap');
@@ -3045,21 +3048,22 @@
     popTimer = setTimeout(hideResultPop, POP_MS);
   }
 
-  function notifyResult(change, opts) {
-    opts = opts || {};
-    showResultPop(change, opts.ceremony ? function () { maybeCeremony(); } : null);
+  // v1.6.1 — 마지막 경기가 끝나도 🎉 우승 세레머니를 자동으로 띄우지 않는다(시상식과 겹치던 문제).
+  // 다 같이 보는 건 종료 배너의 [🏆 시상식] 버튼으로 연다. 🎉 세레머니는 버튼을 눌렀을 때만 뜬다.
+  function notifyResult(change) {
+    showResultPop(change, null);
   }
 
   // ─────────────────────────── 업데이트 안내
   var UPDATE_NOTES = {
-    version: '1.6.0',
+    version: '1.6.1',
     date: '2026-12-14',
     items: [
-      { icon: '🎯', title: '막경기 경우의 수', text: '마지막 1경기만 남으면 그 아래에 경우의 수가 뜹니다. “재혁 2골차 이상 승리 → 2위”처럼 실제 순위 기준(승점 → 득실 → 다득점 → 승자승)으로 가능한 결과만 보여 줍니다.' },
-      { icon: '🔠', title: '순위표 글씨를 키웠습니다', text: '이름·승점·승무패·득실 숫자를 크게 키웠습니다. 좁은 폰 화면에서는 득·실 두 칸만 이름 아래 줄로 내려 가로 스크롤 없이 한 화면에 들어옵니다.' },
-      { icon: '🏆', title: '동시 시상식 — 20종 테마', text: '경기가 모두 끝나면 [🏆 시상식] 버튼이 생깁니다. 누르면 접속한 모든 기기에 같은 테마로 · 3위 → 2위 → 1위 카드가 뒤집혀 등장하고 1위 때 폭죽·트로피 → 마지막에 전체 순위표가 뜸니다. 테마는 20종이며 매번 다른 테마로 뜨고, 화면의 [🔁 다시보기]로 다시 볼 수 있습니다.' },
-      { icon: '⚔️', title: '이벤트 매치 2:2', text: '이벤트 매치 탭에서 [2:2 팀전]을 고르면 4명(이상)을 뽑아 팀을 짜고 사용할 클럽/국가대표까지 랜덤으로 정합니다. 마음에 안 들면 [🔄 재추첨]으로 바로 다시 짠니다.' },
-      { icon: '🖼️', title: '이전 버전 기능도 그대로', text: '실시간 골·골 축하·인원 추가 재편성·점수 되돌리기·이름 탭 강조·순위표/대진표 이미지 저장·월간 어워드·1:1 상대 전적은 그대로 있습니다.' }
+      { icon: '🏆', title: '시상식 — 우승자가 맨 위에 가장 크게', text: '위에서부터 1위(가장 크게) → 2위(중간) → 3위(작게) 순서로 자리가 정해집니다. 등장은 3위 → 2위 → 1위 순서로 이어지고, 1위 자리는 [🥁 두구두구두구...!]로 긴장을 만든 뒤 6.2초에 대폭발합니다.' },
+      { icon: '🥁', title: '시상식 6.5~8초 타임라인', text: '0~1초 암전·스포트라이트 인트로 → 1.0초 3위(🥉) → 2.5초 2위(🥈) → 4.0~6.2초 1위 자리 두구두구 → 6.2초 1위 대폭발(👑 폭죽·컨페티·트로피) → 7.4초 최종 순위표. 시작 시각을 Firebase로 함께 맞추므로 접속한 모든 기기가 같은 순간에 같은 장면을 봅니다. 테마 20종은 그대로입니다.' },
+      { icon: '🧹', title: '시상식과 겹치던 자동 팝업 정리', text: '마지막 경기가 끝날 때 먼저 저절로 뜨던 [🎉 우승 세레머니] 창은 더 이상 자동으로 뜨지 않습니다. 종료 배너의 [🏆 시상식] 버튼을 누르면 다 같이 봅니다. [🎉 세레머니]는 눌렀을 때만 뜹니다.' },
+      { icon: '⚔️', title: '이벤트 매치 2:2 — 우리 팀으로 출전', text: '임의의 클럽·국가대표 대신, 짝지어진 두 사람의 실제 구단 중 하나로 출전합니다. “길룡 팀(나는나는룡)으로 출전!”처럼 누구 팀인지 함께 보이고, [🔄 재추첨]은 팀 편성과 어느 사람 팀을 쓸지 함께 다시 뽑습니다.' },
+      { icon: '🖼️', title: '이전 버전 기능도 그대로', text: '실시간 골·골 축하·인원 추가 재편성·점수 되돌리기·막경기 경우의 수·순위표 큰 글씨·월간 어워드·1:1 상대 전적은 그대로 있습니다.' }
     ]
   };
 
@@ -3182,7 +3186,9 @@
   // 경기가 모두 끝나면 생기는 [🏆 시상식] 버튼을 누르면 state.party 를 Firebase에 올리고,
   // 그 스냅샷을 받은 모든 기기가 같은 테마로 같은 순서(3위 → 2위 → 1위 → 전체 순위표)를 그린다.
   // 테마는 CEREMONY_THEMES(20종)에서 무작위로 골라 party.theme 에 담아 보내므로 모든 기기가 동일하다.
-  var AW_T = { third: 1100, second: 2600, first: 4300, table: 6800 };
+  // 연출 타임라인(초) — 0.0 암전·인트로 · 1.0 3위 · 2.5 2위 · 4.0 두구두구(1위 자리) · 6.2 1위 대폭발 · 7.4 최종 순위표.
+  // 시작 시각(party.startedAt)에서 모두 계산하므로 접속한 모든 기기가 같은 순간에 같은 장면을 그린다.
+  var AW_T = { third: 1000, second: 2500, drum: 4000, first: 6200, table: 7400 };
   var awTimers = [], awParty = null, awShownId = '', awBurstDone = false;
 
   function themeAt(i) {
@@ -3220,11 +3226,13 @@
     return { rows: rows, first: byRank[1] || [], second: byRank[2] || [], third: byRank[3] || [] };
   }
 
+  // 위에서부터 1위(가장 크게) → 2위(중간) → 3위(작게) — 우승자가 맨 위에서 가장 눈에 띄게.
+  // 등장은 반대로 3위 → 2위 → 1위 순서지만, 자리는 미리 잡아 두어 카드가 밀려 움직이지 않는다.
   function awCardsHTML(data, t) {
     var places = [
-      { n: 3, rows: data.third, medal: t.medal[2], label: '3위', mark: '🥉', line: '다음 시즌을 노리는 3위' },
+      { n: 1, rows: data.first, medal: t.medal[0], label: '우승', mark: '🏆', line: t.motto },
       { n: 2, rows: data.second, medal: t.medal[1], label: '준우승', mark: '🥈', line: '한 걸음만 더 밟은 준우승' },
-      { n: 1, rows: data.first, medal: t.medal[0], label: '우승', mark: '🏆', line: t.motto }
+      { n: 3, rows: data.third, medal: t.medal[2], label: '3위', mark: '🥉', line: '다음 시즌을 노리는 3위' }
     ];
     return places.filter(function (p) { return p.rows.length; }).map(function (p) {
       var names = p.rows.map(function (r) { return r.name; });
@@ -3240,7 +3248,10 @@
             '<div class="aw-stats"><span><b>' + r0.pts + '</b>승점</span><span><b>' + signed(r0.gd) + '</b>득실</span><span><b>' + r0.w + '</b>승</span></div>' +
             '<div class="aw-motto">' + esc(p.line) + '</div>' +
           '</div>' +
-        '</div></div>';
+        '</div>' +
+        // 1위 자리는 비워 두었다가 4.0~6.2초에 두구두구로 채운다.
+        (p.n === 1 ? '<div class="aw-drum" aria-hidden="true"><b>🥁</b><span>두구두구두구...!</span></div>' : '') +
+        '</div>';
     }).join('');
   }
 
@@ -3270,11 +3281,22 @@
     }
   }
 
+  var AW_SHOUT = { third: '🥉 3위 누구~', second: '🥈 2위 누구~', first: '👑 1위 누구!!!' };
+
   function awApplyStep(veil, name) {
     if (!veil) return;
+    var shout = $('#awShout');
+    // 4.0~6.2초 — 1위 자리에서 두구두구(흔들림)·스포트라이트 집중. 아직 1위 카드는 감춰 둔다.
+    if (name === 'drum') {
+      veil.classList.add('s-drum');
+      if (shout) { shout.textContent = ''; shout.classList.remove('on'); }
+      return;
+    }
     veil.classList.add('s-' + name);
+    if (name === 'first') veil.classList.remove('s-drum');
     var card = veil.querySelector('.aw-card.p' + (name === 'third' ? 3 : name === 'second' ? 2 : 1));
     if (card) card.classList.add('on');
+    if (shout && AW_SHOUT[name]) { shout.textContent = AW_SHOUT[name]; shout.classList.add('on'); }
     if (name === 'first' && !awBurstDone) { awBurstDone = true; awBurst(awParty && awParty.colors ? awParty.colors : ['#ffd23b', '#fff', '#a7f3d0', '#7dd3fc']); }
     if (name === 'table') { var tb = $('#awTable'); if (tb) { tb.hidden = false; tb.classList.add('on'); } }
   }
@@ -3295,7 +3317,7 @@
     veil.style.setProperty('--aw-line', t.line);
     veil.setAttribute('data-motif', t.motif || 'none');
     veil.setAttribute('data-reveal', t.reveal || 'flip');
-    veil.classList.remove('s-intro', 's-third', 's-second', 's-first', 's-table');
+    veil.classList.remove('s-intro', 's-drum', 's-third', 's-second', 's-first', 's-table');
     var kk = $('#awKicker');
     if (kk) kk.textContent = '🏆 ' + L.name + ' 시상식';
     var tm = $('#awTheme');
@@ -3304,6 +3326,8 @@
     if (sb) sb.textContent = (L.date || '') + ' · ' + (data.rows.length) + '명 · 막을 내린 ' + L.name;
     var cards = $('#awCards');
     if (cards) cards.innerHTML = awCardsHTML(data, t);
+    var shout = $('#awShout');
+    if (shout) { shout.textContent = ''; shout.classList.remove('on'); }
     var tb = $('#awTable');
     if (tb) { tb.innerHTML = awTableHTML(data.rows); tb.hidden = true; tb.classList.remove('on'); }
     var cf = $('#awConfetti');
@@ -3319,7 +3343,7 @@
     // 늦게 받은 기기는 이미 지난 단계를 건너뛰고 현재 장면부터 보여 준다.
     var elapsed = opts.local ? 0 : Math.max(0, Date.now() - Number(party.startedAt || Date.now()));
     if (prefersReduced()) elapsed = 1e9;
-    [['third', AW_T.third], ['second', AW_T.second], ['first', AW_T.first], ['table', AW_T.table]].forEach(function (st) {
+    [['third', AW_T.third], ['second', AW_T.second], ['drum', AW_T.drum], ['first', AW_T.first], ['table', AW_T.table]].forEach(function (st) {
       var at = st[1] - elapsed;
       if (at <= 0) awApplyStep(veil, st[0]);
       else awTimers.push(setTimeout(function () { awApplyStep(veil, st[0]); }, at));
@@ -3331,7 +3355,7 @@
     awTimers.forEach(function (x) { clearTimeout(x); });
     awTimers = [];
     if (veil) {
-      veil.classList.remove('open', 's-intro', 's-third', 's-second', 's-first', 's-table');
+      veil.classList.remove('open', 's-intro', 's-drum', 's-third', 's-second', 's-first', 's-table');
       veil.setAttribute('aria-hidden', 'true');
     }
     document.body.classList.remove('aw-open');
@@ -4255,7 +4279,7 @@
     });
   }
 
-  // ─────────────────────────── ⚔️ 이벤트 매치 2:2 (팀 + 사용 클럽까지 랜덤)
+  // ─────────────────────────── ⚔️ 이벤트 매치 2:2 (짝지어진 두 사람의 구단 중 하나로 출전)
   var evMode = '1v1';     // '1v1' | '2v2'
   var ev22Sel = null;     // 2:2 참가자 후보 (이름)
   var ev22Touched = false;
@@ -4297,16 +4321,45 @@
     renderEv22Picker();
   }
 
-  // 4명(이상) → 그중 4명을 뽑아 2:2로 나누고, 각 팀에 클럽/국가대표를 하나씩 랜덤 배정
+  // 그 사람이 실제로 쓰는 구단(설정의 선수 팀). '기본 클럽'뿐이면 빈 값.
+  function playerTeamId(name) {
+    var p = playerProfile(name);
+    var id = p && p.team;
+    return (id && TEAM_BY_ID[id] && id !== 'club') ? id : '';
+  }
+  // 짝지어진 두 사람 중 한 명을 랜덤으로 골라 '그 사람의 구단'으로 출전시킨다.
+  //  예) A팀(길용 + 석주) → 길용 팀(나는나는룡)으로 출전! / 재혁 팀(산토리생맥주)으로 출전!
+  function teamOwnerPick(names) {
+    var list = (names || []).slice();
+    var known = list.filter(function (n) { return playerTeamId(n); });
+    var from = known.length ? known : list;
+    var who = from.length ? from[Math.floor(Math.random() * from.length)] : '';
+    var team = playerTeamId(who);
+    if (!team) { // 구단 정보가 없는 이름만 있으면 예전처럼 프리셋에서 하나 고른다
+      var any = TEAMS.filter(function (t) { return t.id !== 'club'; });
+      team = any[Math.floor(Math.random() * any.length)].id;
+    }
+    return { owner: who, team: team };
+  }
+
+  // 4명(이상) → 그중 4명을 뽑아 2:2로 나누고, 팀마다 짝지어진 두 사람 중 한 명의 구단으로 출전
   function roll22(names) {
     var pool = [];
     (names || []).forEach(function (n) { if (n && pool.indexOf(n) < 0) pool.push(n); });
     var pick = shuffled(pool).slice(0, 4);
     var sides = shuffled(pick);
-    var clubs = shuffled(TEAMS.filter(function (t) { return t.id !== 'club'; }).map(function (t) { return t.id; }));
+    var A = [sides[0], sides[1]], B = [sides[2], sides[3]];
+    var ta = teamOwnerPick(A), tb = teamOwnerPick(B);
+    // 두 팀이 같은 구단이 되면 그 팀의 다른 사람 구단으로 한 번만 돌려 본다(있을 때).
+    if (ta.team === tb.team) {
+      var altA = A.filter(function (n) { return playerTeamId(n) && playerTeamId(n) !== ta.team; });
+      var altB = B.filter(function (n) { return playerTeamId(n) && playerTeamId(n) !== tb.team; });
+      if (altA.length) ta = { owner: altA[0], team: playerTeamId(altA[0]) };
+      else if (altB.length) tb = { owner: altB[0], team: playerTeamId(altB[0]) };
+    }
     return {
-      a: { names: [sides[0], sides[1]], team: clubs[0] || 'club' },
-      b: { names: [sides[2], sides[3]], team: clubs[1] || 'club' },
+      a: { names: A, team: ta.team, owner: ta.owner },
+      b: { names: B, team: tb.team, owner: tb.owner },
       rest: pool.filter(function (n) { return pick.indexOf(n) < 0; })
     };
   }
@@ -4349,9 +4402,16 @@
       return '<span class="ev22-m">' + emblemSVG(n, 18) + '<b>' + esc(n) + '</b>' +
         (pts == null ? '' : '<em>' + pts + '점</em>') + '</span>';
     }).join('');
+    // 누구 팀으로 출전하는지 — 예: 길용 팀(나는나는룡)으로 출전!
+    var owner = side.owner && side.names.indexOf(side.owner) >= 0 ? side.owner : '';
+    var ownerNick = owner ? nickOf(owner) : '';
+    var ownLine = owner
+      ? esc(owner) + ' 팀' + (ownerNick ? '(' + esc(ownerNick) + ')' : '') + '으로 출전!'
+      : esc(t.name) + '으로 출전';
     return '<div class="ev22-side ' + cls + '">' +
       '<div class="ev22-club">' + teamEmblemSVG(side.team, 42) + '</div>' +
       '<div class="ev22-club-nm">' + esc(t.name) + '</div>' +
+      '<div class="ev22-own">' + ownLine + '</div>' +
       '<div class="ev22-mems">' + members + '</div>' +
       '<div class="ev22-sum">리그 승점 합 <b>' + sum + '</b></div>' +
     '</div>';
@@ -4909,10 +4969,11 @@
         !$('#drawLiveName') || !$('#drawBar') || !$('#drawBox') || !$('#focusBar') || !$('#btnSaveStandings') ||
         !$('#btnSaveBracket') || !$('#btnUndoScore') || !$('#rpUndo') || !$('#btnAddPlayer') || !$('#modalAddPlayer') ||
         !$('#goalFx') || !$('#goalFxChk') || !$('#awardsVeil') || !$('#awCards') || !$('#awClose') ||
+        !$('#awShout') || !$('#awIntro') ||
         !$('#evMode') || !$('#ev22Chips') || !$('#btnStart22') || !$('#ev22Board') ||
         !verMeta || verMeta.getAttribute('content') !== APP_VERSION ||
         !gmSel || !gmSel.querySelector('option[value="gemini-3.5-flash-lite"]')) {
-      var RK = 'fcleague.reload.v160';
+      var RK = 'fcleague.reload.v161';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
@@ -4945,8 +5006,8 @@
     if (cfg) initFirebase(cfg).then(function () { renderAll(); });
     document.body.classList.add('is-admin');
     booted = true;
-    // 새 버전 첫 진입: 업데이트 안내를 먼저 보여 주고, 없으면 우승 세레머니 자동 확인
-    if (!showUpdateNotes(false)) setTimeout(function () { maybeCeremony(); }, 500);
+    // 새 버전 첫 진입: 업데이트 안내만 보여 준다(v1.6.1부터 우승 세레머니는 자동으로 띄우지 않는다).
+    showUpdateNotes(false);
   }
 
   // 탭 구조: 확장은 TABS + index.html 탭 버튼 + TAB_RENDER 세 곳만 손대면 된다.
