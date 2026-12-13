@@ -263,8 +263,11 @@
     const basis = sec.name + ' 1장단 ' + meta.per.toFixed(2) + '초 (' + meta.tempo + ') · ' + meta.rule;
     const out = $('#spdOut');
     if (out) {
-      out.textContent = sec.name + ' · 1장단 ' + meta.per.toFixed(2) + '초 · ' + meta.tempo
-        + ' · 1쪽 ' + fmtClock(perPage) + ' · ' + fmtRate();
+      const wide = window.innerWidth >= 520;
+      out.textContent = wide
+        ? sec.name + ' · 1장단 ' + meta.per.toFixed(2) + '초 · ' + meta.tempo
+          + ' · 1쪽 ' + fmtClock(perPage) + ' · ' + fmtRate()
+        : '1쪽 ' + fmtClock(perPage) + ' · ' + fmtRate() + ' · 1장단 ' + meta.per.toFixed(2) + '초';
       out.title = basis + ' · 지금 ' + px.toFixed(1) + 'px/s (화면 높이 기준 자동 계산)';
     }
     const f = $('#fsSpdOut');
