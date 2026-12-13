@@ -623,6 +623,8 @@
       if (f < band.top) f = band.top;
       s.focal = f;
     });
+    // 단이 바뀔 때 목표가 정확히 이어지도록, 각 단에서 "줄을 focal에 둔 스크롤 위치"를 미리 잡아 둔다
+    SYS.forEach(function (s) { s.anchor = s.top - s.focal; });
     geomDirty = false;
   }
 
@@ -649,14 +651,14 @@
     const next = SYS[si + 1];
     const t0 = systemStart(si);
     const t1 = next ? systemStart(si + 1) : t0 + 1;
-    const y0 = s0.top;
-    const y1 = next ? next.top : y0;
+    const a0 = s0.anchor;
+    const a1 = next ? next.anchor : a0;
     let p = t1 > t0 ? (t - t0) / (t1 - t0) : 1;
     if (!isFinite(p)) p = 0;
     p = Math.max(0, Math.min(1, p));
-    const y = y0 + (y1 - y0) * p;
+    const y = a0 + (a1 - a0) * p;
     const max = scrollInfo().max();
-    return Math.max(0, Math.min(max, y - s0.focal));
+    return Math.max(0, Math.min(max, y));
   }
 
   function glideTo(target) {
