@@ -269,7 +269,7 @@
         ? sec.name + ' · 1장단 ' + meta.per.toFixed(2) + '초 · ' + meta.tempo
           + ' · 1쪽 ' + fmtClock(perPage) + ' · ' + fmtRate()
         : '1쪽 ' + fmtClock(perPage) + ' · ' + fmtRate() + ' · 1장단 ' + meta.per.toFixed(2) + '초';
-      out.title = basis + ' · 쪽 평균 ' + px.toFixed(1) + 'px/s · 이 쪽 47%까지는 위쪽 유지, 그 뒤부터 따라 내려감';
+      out.title = basis + ' · 쪽 평균 ' + px.toFixed(1) + 'px/s · 이 쪽 ' + Math.round(holdOf(curPage) * 100) + '%까지는 위쪽 유지, 그 뒤부터 따라 내려감';
     }
     const f = $('#fsSpdOut');
     if (f) {
