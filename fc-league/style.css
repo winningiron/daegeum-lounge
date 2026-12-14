@@ -1626,3 +1626,7 @@ html[data-theme="dark"] .act-bar i{background:linear-gradient(90deg,var(--accent
   .tl-live,.tl-live .tl-dot,.tl-card .tl-score.live,.ev-card .tl-score.live{animation:none}
   .act-veil.show{opacity:1}
 }
+
+/* ── v1.7.2 지우기 되돌리기 배너 ── */
+.trash-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin:10px 0;border:1px dashed var(--accent);border-radius:var(--radius);background:var(--accent-soft);font-size:13.5px}
+.trash-acts{display:flex;gap:6px;margin-left:auto}

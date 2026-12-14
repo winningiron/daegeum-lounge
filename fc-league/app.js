@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.7.1'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.7.2'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -231,6 +231,46 @@
     var p = dateStr.split('-');
     return p[0] + '년 ' + Number(p[1]) + '월 ' + Number(p[2]) + '일 ' + round + '차 리그';
   }
+  // ── 차수(1차·2차 리그) 겹침 방지 ─────────────────────────────
+  // 같은 날짜에 이미 있는 리그(기록 + 현재 리그)의 차수를 모아, 새 리그는 그다음 번호를 쓴다.
+  // 예전에는 경로마다 계산이 달라 같은 날 '2차 리그'가 두 개 생길 수 있었다.
+  function roundOfName(name) {
+    var m = String(name || '').match(/(\d+)\s*차/);
+    return m ? (parseInt(m[1], 10) || 0) : 0;
+  }
+  function usedRoundsOn(date, excludeId) {
+    var used = {};
+    if (!state) return used;
+    (state.history || []).forEach(function (h) {
+      if (h && h.date === date && h.id !== excludeId) {
+        var r = Number(h.round) || roundOfName(h.name);
+        if (r > 0) used[r] = true;
+      }
+    });
+    var L = state.league;
+    if (L && !L.placeholder && L.date === date && L.id !== excludeId) {
+      var r2 = Number(L.round) || roundOfName(L.name);
+      if (r2 > 0) used[r2] = true;
+    }
+    return used;
+  }
+  function nextRoundFor(date) {
+    var used = usedRoundsOn(date, null), max = 0;
+    Object.keys(used).forEach(function (k) { max = Math.max(max, Number(k) || 0); });
+    return max + 1;
+  }
+  function fixRoundCollision(date, round, name, excludeId) {
+    round = Number(round) || 0;
+    var used = usedRoundsOn(date, excludeId);
+    if (!round || used[round]) {
+      var max = 0;
+      Object.keys(used).forEach(function (k) { max = Math.max(max, Number(k) || 0); });
+      round = max + 1;
+      if (/(\d+)\s*차/.test(String(name || ''))) name = String(name).replace(/(\d+)\s*차/, round + '차');
+      else if (!String(name || '').trim()) name = autoName(date, round);
+    }
+    return { round: round, name: name };
+  }
   function normText(s) { return String(s || '').toLowerCase().replace(/[0-9\s\-_.·]+/g, ''); }
   function b64enc(s) {
     var bytes = new TextEncoder().encode(s), bin = '';
@@ -354,7 +394,7 @@
   }
   function freshState() {
     // placeholder: 실제로 시작한 리그가 아니라, 첫 방문에서 참가자를 고르기 전의 임시 판
-    return { league: emptyBoard(), drawing: null, actionAnim: null, history: [], log: [], event: null, event22: null, party: null, profiles: {}, suggests: [], updatedAt: Date.now(), rev: 0 };
+    return { league: emptyBoard(), drawing: null, actionAnim: null, history: [], log: [], event: null, event22: null, party: null, profiles: {}, suggests: [], trash: null, updatedAt: Date.now(), rev: 0 };
   }
   // 아직 시작한 리그가 없는 빈 판(첫 방문·현재 리그 지운 뒤). 대진·참가자는 비워 두고 안내만 띄운다.
   function emptyBoard() {
@@ -469,6 +509,13 @@
     ev.count = ev.entries.length;
     return ev;
   }
+  // 🗑️ 방금 지운 것(state.trash) — 실수로 지웠을 때 어느 기기에서든 되돌릴 수 있게 한 건만 보관한다.
+  function sanitizeTrash(t) {
+    if (!t || typeof t !== 'object' || Array.isArray(t)) return null;
+    if (['league', 'event', 'event22'].indexOf(t.kind) < 0) return null;
+    if (!t.data || typeof t.data !== 'object' || Array.isArray(t.data)) return null;
+    return { kind: t.kind, label: String(t.label || '').slice(0, 80), at: Number(t.at) || 0, by: String(t.by || ''), data: t.data };
+  }
   function migrate(s) {
     if (!s || !s.league) return freshState();
     s.history = Array.isArray(s.history) ? s.history : [];
@@ -492,6 +539,7 @@
       .map(function (x) {
         return { id: String(x.id), name: String(x.name || ''), text: String(x.text || ''), at: Number(x.at) || Date.now() };
       }).sort(function (a, b) { return b.at - a.at; }).slice(0, 200) : [];
+    s.trash = sanitizeTrash(s.trash);
     s.event = migrateEvent(s.event);
     s.drawing = sanitizeDrawing(s.drawing);
     s.actionAnim = sanitizeActionAnim(s.actionAnim);
@@ -2234,6 +2282,9 @@
       var goalBtn = (!done && canEdit() && !gOpen)
         ? '<button class="btn ghost sm" data-act="goaltoggle" data-kind="event" data-g="' + e.id + '" type="button" aria-label="' + e.no + '판 실시간 골 입력" title="실시간 골 입력">⚽</button>'
         : '';
+      var arrows = (!done && ev.entries.length > 1)
+        ? '<div class="arrows"><button class="btn ghost" data-act="evup" data-e="' + e.id + '" type="button" aria-label="위로">▲</button><button class="btn ghost" data-act="evdown" data-e="' + e.id + '" type="button" aria-label="아래로">▼</button></div>'
+        : '';
       return '<article class="ev-card' + (isNow ? ' now is-live' : '') + (lv ? ' has-live' : '') + '">' +
         '<div class="ev-note">“' + esc(e.note || '') + '”</div>' +
         '<div class="tl-board">' +
@@ -2246,7 +2297,7 @@
         (done ? '' : goalRowHTML(e, na, nb, gOpen, 'event')) +
         qRowHTML('event', e, na, nb, evOpen) +
         '<div class="tl-foot"><span class="tl-meta">' + (done && e.updatedAt ? timeLabel(e.updatedAt) + ' 저장' : (isNow ? '지금 차례' : '대기')) + '</span>' +
-          '<div class="tl-acts">' + goalBtn + btn + '</div></div>' +
+          '<div class="tl-acts">' + arrows + goalBtn + btn + '</div></div>' +
         '</article>';
     }).join('');
   }
@@ -2574,7 +2625,7 @@
     var hid = esc(L.id || '');
     var cur = !!opts.current;
     return '<div class="hcard' + (cur ? ' now' : '') + '" data-hid="' + hid + '">' +
-      '<div class="hc-top"><h3>' + esc(L.name) + '</h3><span class="hc-date">' + esc(L.date || '') + (cur ? ' · 현재 리그' : (complete ? '' : ' · 중단')) + '</span>' +
+      '<div class="hc-top"><h3>' + esc(opts.displayName || L.name) + '</h3><span class="hc-date">' + esc(L.date || '') + (cur ? ' · 현재 리그' : (complete ? '' : ' · 중단')) + '</span>' +
         (cur ? '' : '<button class="hc-dots" data-act="hmenu" data-id="' + hid + '" type="button" aria-label="기록 메뉴" aria-expanded="false">⋯</button>') +
       '</div>' +
       (cur ? '' : '<div class="hc-menu" hidden>' +
@@ -2598,6 +2649,36 @@
       '</div></details></div>';
   }
 
+  // 같은 날 차수가 겹친 옛 기록은 표시할 때만 순서대로 다시 번호를 매긴다(저장값은 그대로).
+  function displayNamesFor(items, current) {
+    var all = (items || []).slice();
+    if (current) all.push(current);
+    var byDate = {};
+    all.forEach(function (L) {
+      if (!L || !L.date) return;
+      (byDate[L.date] = byDate[L.date] || []).push(L);
+    });
+    var out = {};
+    Object.keys(byDate).forEach(function (date) {
+      var list = byDate[date].slice().sort(function (a, b) {
+        return ((a.closedAt || a.createdAt || 0) - (b.closedAt || b.createdAt || 0));
+      });
+      var seen = {}, dup = false;
+      list.forEach(function (L) {
+        var r = Number(L.round) || roundOfName(L.name);
+        if (r && seen[r]) dup = true;
+        if (r) seen[r] = true;
+      });
+      if (!dup) return;
+      list.forEach(function (L, i) {
+        if (/(\d+)\s*차/.test(String(L.name || ''))) {
+          out[L.id] = String(L.name).replace(/(\d+)\s*차/, (i + 1) + '차');
+        }
+      });
+    });
+    return out;
+  }
+
   function renderHistory() {
     var el = $('#historyList');
     if (!el) return;
@@ -2609,14 +2690,18 @@
     // 방금 끝난 현재 리그도 history 에 아직 안 들어갔을 뿐이지, 기록 목록 맨 위에 보여 준다(중복 없이).
     var nowCard = '';
     var L = state.league;
-    if (L && !L.placeholder && allDone(L) && L.matches && L.matches.length && !has[L.id]) {
-      nowCard = historyCardHTML(migrateHistory(L), { current: true });
+    var showCurrent = L && !L.placeholder && allDone(L) && L.matches && L.matches.length && !has[L.id];
+    var dispNames = displayNamesFor(items, showCurrent ? L : null);
+    if (showCurrent) {
+      nowCard = historyCardHTML(migrateHistory(L), { current: true, displayName: dispNames[L.id] });
     }
     if (!items.length && !nowCard) {
       el.innerHTML = '<div class="empty">아직 지난 리그 기록이 없습니다.<br>다음 리그를 시작하면 이곳에 보관됩니다.</div>';
       return;
     }
-    el.innerHTML = nowCard + items.map(function (lg) { return historyCardHTML(migrateHistory(lg)); }).join('');
+    el.innerHTML = nowCard + items.map(function (lg) {
+      return historyCardHTML(migrateHistory(lg), { displayName: dispNames[lg.id] });
+    }).join('');
   }
 
   // 기록 카드 ⋯ → 삭제는 두 단계(메뉴 열기 → 확인 창)를 거친다.
@@ -2665,6 +2750,7 @@
     renderFocusBar(rows);
     renderTimeline(rows);
     renderEvent();
+    renderTrash();
     updateUndoBtn();
     renderHall();
     renderHistory();
@@ -2805,6 +2891,24 @@
     addLog('경기 순서 변경 — ' + label + ' → ' + (j + 1) + '경기');
     persist(); invalidate(); renderAll();
     toast('경기 순서를 바꿨습니다 · 타임라인 갱신');
+  }
+
+  // 친선경기 판 순서 변경 — 리그와 같은 규칙(끝난 판은 못 바꿈)
+  function moveEvent(entryId, dir) {
+    var ev = state.event;
+    if (!ev) return;
+    var i = -1;
+    ev.entries.forEach(function (e, k) { if (e.id === entryId) i = k; });
+    if (i < 0) return;
+    var j = i + dir;
+    if (j < 0 || j >= ev.entries.length) return;
+    if (ev.entries[i].status === 'done' || ev.entries[j].status === 'done') { toast('이미 끝난 판은 순서를 바꿀 수 없어요'); return; }
+    var label = evName(ev.entries[i].a) + ' vs ' + evName(ev.entries[i].b);
+    var t = ev.entries[i]; ev.entries[i] = ev.entries[j]; ev.entries[j] = t;
+    ev.entries.forEach(function (e, k) { e.no = k + 1; });
+    addLog('친선경기 순서 변경 — ' + label + ' → ' + (j + 1) + '판');
+    persist(); renderAll();
+    toast('친선경기 순서를 바꿨습니다');
   }
 
   // ─────────────────────────── 결과 텍스트
@@ -3302,14 +3406,13 @@
 
   // ─────────────────────────── 업데이트 안내
   var UPDATE_NOTES = {
-    version: '1.7.1',
+    version: '1.7.2',
     date: '2026-12-15',
     items: [
-      { icon: '⚽', title: '[✅ 저장]이 실시간 골 점수로 저장됩니다', text: '실시간 골로 0:4까지 올린 뒤 [✅ 저장]을 누르면 0:0으로 저장되던 문제를 고쳤습니다. 골을 올리면 카드 아래 수동 입력 칸도 같은 점수로 즉시 맞춰지고, [✅ 이 스코어로 경기 종료]와 [✅ 저장] 어느 쪽을 눌러도 올린 점수가 그대로 저장됩니다(리그·친선경기 공통).' },
-      { icon: '🔢', title: '경기중 카드 가운데에 실시간 스코어 크게', text: '경기중인 카드에서도 현재 스코어가 완료 카드의 결과처럼 카드 가운데 VS 자리에 크고 굶게 바로 보입니다. [⚽ 실시간 골] 줄 오른쪽 점수도 크게 키워 한눈에 들어옵니다(리그·친선경기 공통).' },
-      { icon: '🔴', title: '경기중 카드가 한눈에 보이게', text: '지금 돌아가는 경기 카드는 2.5px 강조 테두리·은은한 빨간 글로우·윗줄 강조선·빨간 [LIVE · 경기중] 배지로 대기·완료 카드와 확실히 구분됩니다.' },
-      { icon: '🎬', title: '인원 변경·라운드 조정도 애니메이션 팝업으로', text: '리그 중도 인원 추가·인원 제외·라운드 조정·친선경기 다시 뽑기(고정 1인 로테이션)·친선 중도 인원 추가 때, 리그 처음 짤 때의 추첨 팝업처럼 애니메이션 팝업이 뜨고 접속한 모든 화면에서 동시에 재생됩니다(같은 팝업이 두 번 뜨지 않고, 새로고침해도 지난 이벤트는 다시 재생하지 않습니다).' },
-      { icon: '🖼️', title: '이전 버전 기능도 그대로', text: '인원 추가·제외, 라운드 조정, 친선경기 순위·실시간 골, 건의사항 게시판(1.7.0), 시상식·다시보기(1.6.x), 막경기 경우의 수·20종 테마·2:2 팀전(1.6.0)은 그대로 있습니다.' }
+      { icon: '🗑️', title: '리그와 친선경기 삭제 분리 + 되돌리기', text: '리그를 지워도 친선경기는 남고, 친선경기를 지워도 리그는 남습니다. 새 리그를 시작해도 친선경기는 그대로 둡니다. 지운 것은 되돌리기 버튼으로 복원할 수 있습니다.' },
+      { icon: '↕️', title: '친선경기 순서 변경', text: '친선경기 카드의 ▲▼ 버튼으로 판 순서를 바꿀 수 있습니다(끝난 판은 고정).' },
+      { icon: '🔢', title: '같은 날 차수 중복 수정', text: '같은 날 리그가 둘 다 2차로 표시되던 문제를 고쳤습니다. 새 리그는 이미 있는 차수 다음 번호를 쓰고, 옛 기록도 표시할 때 순서대로 번호를 정리합니다.' },
+      { icon: '🖼️', title: '이전 버전 기능도 그대로', text: '실시간 골 저장·경기중 스코어·액션 애니메이션(1.7.1), 인원 추가·제외·라운드 조정·친선경기 순위·건의사항 게시판(1.7.0)은 그대로 있습니다.' }
     ]
   };
 
@@ -4057,27 +4160,74 @@
     var table = rankedRows();
     var champs = table.filter(function (r) { return r.rank === 1; }).map(function (r) { return r.name; });
     var rounds = L.rounds === 2 ? 2 : 1;
+    var today = kstDate();
+    var nextInfo = fixRoundCollision(today, (Number(L.round) || 0) + 1, autoName(today, (Number(L.round) || 0) + 1), null);
     var msg = done
-      ? '리그를 마감하고 ' + (champs.join(' · ') || '우승자') + '을(를) 디펜딩 챔피언으로 ' + (L.round + 1) + '차 리그를 시작할까요?\n같은 멤버 · ' + (rounds === 2 ? '2라운드' : '1라운드') + '로 새 대진이 짜입니다.'
-      : '아직 경기가 남아 있습니다. 지금 리그를 중단하고 ' + (L.round + 1) + '차 리그를 시작할까요?\n현재 리그는 기록에 "중단"으로 보관됩니다.';
+      ? '리그를 마감하고 ' + (champs.join(' · ') || '우승자') + '을(를) 디펜딩 챔피언으로 ' + nextInfo.round + '차 리그를 시작할까요?\n같은 멤버 · ' + (rounds === 2 ? '2라운드' : '1라운드') + '로 새 대진이 짜입니다.'
+      : '아직 경기가 남아 있습니다. 지금 리그를 중단하고 ' + nextInfo.round + '차 리그를 시작할까요?\n현재 리그는 기록에 "중단"으로 보관됩니다.';
     confirmDialog('다음 리그 시작', msg, '시작').then(function (ok) {
       if (!ok) return;
       var parts = L.participants.map(function (p) { return { id: p.id, name: p.name, aliases: (p.aliases || []).slice(), late: false }; });
       archiveCurrent();
       var next = freshLeague(parts, {
-        round: L.round + 1,
+        round: nextInfo.round,
         rounds: rounds,
-        date: kstDate(),
+        date: today,
         defendingChampion: done && champs.length ? champs.join(' · ') : L.defendingChampion,
-        name: autoName(kstDate(), L.round + 1)
+        name: nextInfo.name
       });
       state.league = next;
-      state.event = null; // 새 리그를 시작하면 지난 친선경기는 정리
+      // 친선경기는 리그와 따로 진행될 수 있어 새 리그를 시작해도 그대로 둔다.
       addLog((L.name) + ' 마감 → ' + next.name + ' 시작');
       persist(); invalidate(); renderAll();
       closeModal('modalCeremony');
       toast(next.name + ' 시작!');
     });
+  }
+
+  // ─────────────────────────── 지우기 되돌리기 (실수 대비)
+  function stashTrash(kind, label, data) {
+    state.trash = { kind: kind, label: label, at: Date.now(), by: editorName(), data: JSON.parse(JSON.stringify(data)) };
+  }
+  function trashBannerHTML() {
+    var t = state.trash;
+    if (!t) return '';
+    return '<div class="trash-bar">🗑️ 방금 지운 <b>' + esc(t.label || '') + '</b>' +
+      (t.by ? ' <span class="muted small">(' + esc(t.by) + ' · ' + timeLabel(t.at) + ')</span>' : '') +
+      '<span class="trash-acts">' +
+      '<button class="btn sm primary" data-act="trashRestore" type="button">↩️ 되돌리기</button>' +
+      '<button class="btn ghost sm" data-act="trashDismiss" type="button">그대로 지우기</button>' +
+      '</span></div>';
+  }
+  function renderTrash() {
+    var t = state.trash;
+    var elL = $('#trashLeague'), elE = $('#trashEvent');
+    if (elL) elL.innerHTML = (t && t.kind === 'league') ? trashBannerHTML() : '';
+    if (elE) elE.innerHTML = (t && t.kind !== 'league') ? trashBannerHTML() : '';
+  }
+  function restoreTrash() {
+    var t = state.trash;
+    if (!t) return;
+    var apply = function () {
+      if (t.kind === 'league') state.league = t.data;
+      else if (t.kind === 'event') state.event = migrateEvent(JSON.parse(JSON.stringify(t.data)));
+      else if (t.kind === 'event22') state.event22 = sanitize22(JSON.parse(JSON.stringify(t.data)));
+      state.trash = null;
+      addLog('↩️ 지우기 되돌리기 — ' + (t.label || ''));
+      persist(); invalidate(); renderAll();
+      toast('되돌렸습니다 · ' + (t.label || ''));
+    };
+    var clash = (t.kind === 'league' && state.league && !state.league.placeholder && (state.league.matches || []).length) ||
+      (t.kind === 'event' && !!state.event) || (t.kind === 'event22' && !!state.event22);
+    if (clash) {
+      confirmDialog('되돌리기', '지금 있는 것을 지운 것으로 바꿀까요?\n지금 것은 사라집니다.', '바꾸기').then(function (ok) { if (ok) apply(); });
+    } else apply();
+  }
+  function dismissTrash() {
+    if (!state.trash) return;
+    state.trash = null;
+    persist(); renderAll();
+    toast('지운 것을 그대로 둡니다');
   }
 
   // ─────────────────────────── 현재 리그 지우기 (실수로 만든 리그 정리)
@@ -4087,17 +4237,19 @@
     var L = state.league;
     if (!L || L.placeholder) { toast('지울 리그가 없습니다'); return; }
     var doneN = (L.matches || []).filter(function (m) { return m.status === 'done'; }).length;
-    var msg = '현재 진행 중인 리그를 지울까요? (되돌릴 수 없습니다)' +
-      (doneN ? '\n입력한 ' + doneN + '경기 결과도 함께 사라집니다.' : '');
+    var msg = '현재 진행 중인 리그만 지울까요?\n친선경기는 그대로 남습니다.' +
+      (doneN ? '\n입력한 ' + doneN + '경기 결과도 함께 사라집니다.' : '') +
+      '\n지운 뒤에는 되돌리기 버튼으로 복원할 수 있습니다.';
     confirmDialog('현재 리그 지우기', msg, '지우기').then(function (ok) {
       if (!ok) return;
       var nm = L.name;
+      stashTrash('league', nm || '리그', L);
       state.league = emptyBoard();
       state.drawing = null;
-      state.event = null;
-      addLog((nm || '리그') + ' 지우기');
+      // 친선경기(state.event/event22)는 리그와 따로 진행될 수 있어 건드리지 않는다.
+      addLog((nm || '리그') + ' 지우기 (친선경기는 유지)');
       persist(); invalidate(); renderAll();
-      toast('현재 리그를 지웠습니다');
+      toast('현재 리그를 지웠습니다 · 되돌리기 가능');
     });
   }
 
@@ -4193,8 +4345,7 @@
     var keep = opts.keep !== false && !isEmptyBoard;
     var today = kstDate();
     $('#newDate').value = today;
-    var existing = state.history.filter(function (h) { return h.date === today; }).length + (L.date === today && !L.placeholder ? 1 : 0);
-    $('#newName').value = autoName(today, opts.nextRound ? (L.round + 1) : (existing + 1));
+    $('#newName').value = autoName(today, nextRoundFor(today));
 
     var saved = loadRoster();
     if (saved) {
@@ -4616,10 +4767,11 @@
   // 새 리그의 실제 값(이름·회차·참가자·대진)을 미리 계산한다 — 연출이 멈추는 대진과 확정 대진이 어긋나지 않게.
   function planLeague(parts) {
     var date = $('#newDate').value || kstDate();
-    var name = ($('#newName').value || '').trim() || autoName(date, state.league.round + 1);
-    var round = state.league.round;
-    var m = name.match(/(\d+)\s*차/);
-    if (m) round = parseInt(m[1], 10) || round;
+    var name = ($('#newName').value || '').trim() || autoName(date, nextRoundFor(date));
+    var round = roundOfName(name) || nextRoundFor(date);
+    var fixed = fixRoundCollision(date, round, name, null);
+    round = fixed.round;
+    name = fixed.name;
     var built = parts.map(function (p) {
       return { id: uid(), name: String(p.name).trim(), aliases: (p.aliases || []).map(function (a) { return String(a).trim(); }).filter(Boolean), late: !!p.late };
     });
@@ -4682,7 +4834,7 @@
     });
     state.league = next;
     state.drawing = null; // 추첨 종료 — 같은 저장으로 모두의 화면에서 오버레이가 내려간다
-    state.event = null; // 새 리그를 시작하면 지난 친선경기는 정리
+    // 친선경기는 리그와 따로 진행될 수 있어 새 리그를 시작해도 그대로 둔다.
     addLog(prevName + ' 보관 → ' + next.name + ' 시작 (' + built.length + '명 · ' + (plan.rounds === 2 ? '2라운드' : '1라운드') + ')');
     saveRoster();
     persist(); invalidate(); renderAll();
@@ -5092,12 +5244,13 @@
   function clearEventMatch() {
     if (!state.event) return;
     var n = (state.event.entries || []).length;
-    confirmDialog('친선경기 지우기', '지금 친선경기 ' + n + '판을 지울까요?\n리그 순위에는 영향이 없습니다.', '지우기').then(function (ok) {
+    confirmDialog('친선경기 지우기', '지금 친선경기 ' + n + '판만 지울까요?\n리그에는 영향이 없습니다. 지운 뒤 되돌릴 수 있습니다.', '지우기').then(function (ok) {
       if (!ok) return;
+      stashTrash('event', '친선경기 ' + n + '판', state.event);
       state.event = null;
-      addLog('친선경기 정리');
+      addLog('친선경기 지우기 (리그는 유지)');
       persist(); invalidate(); renderAll();
-      toast('친선경기를 지웠습니다');
+      toast('친선경기를 지웠습니다 · 되돌리기 가능');
     });
   }
 
@@ -5215,10 +5368,14 @@
 
   function clearEvent22() {
     if (!state.event22) return;
-    state.event22 = null;
-    addLog('2:2 팀전 정리');
-    persist(); renderEvent22();
-    toast('2:2 팀전을 지웠습니다');
+    confirmDialog('2:2 팀전 지우기', '2:2 팀전만 지울까요?\n리그와 1:1 친선경기는 그대로 남습니다. 지운 뒤 되돌릴 수 있습니다.', '지우기').then(function (ok) {
+      if (!ok) return;
+      stashTrash('event22', '2:2 팀전', state.event22);
+      state.event22 = null;
+      addLog('2:2 팀전 지우기 (리그·친선경기는 유지)');
+      persist(); renderAll();
+      toast('2:2 팀전을 지웠습니다 · 되돌리기 가능');
+    });
   }
 
   function ev22SideHTML(side, cls, ptsByName) {
@@ -5805,7 +5962,7 @@
         !$('#evMode') || !$('#ev22Chips') || !$('#btnStart22') || !$('#ev22Board') ||
         !verMeta || verMeta.getAttribute('content') !== APP_VERSION ||
         !gmSel || !gmSel.querySelector('option[value="gemini-3.5-flash-lite"]')) {
-      var RK = 'fcleague.reload.v171';
+      var RK = 'fcleague.reload.v172';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
@@ -5931,6 +6088,10 @@
         }
       }
       else if (act === 'hdel') { deleteHistory(el.getAttribute('data-id')); }
+      else if (act === 'evup') moveEvent(el.getAttribute('data-e'), -1);
+      else if (act === 'evdown') moveEvent(el.getAttribute('data-e'), 1);
+      else if (act === 'trashRestore') restoreTrash();
+      else if (act === 'trashDismiss') dismissTrash();
       else if (act === 'up') moveMatch(id, -1);
       else if (act === 'down') moveMatch(id, 1);
       else if (act === 'zoom') {
@@ -6247,8 +6408,7 @@
     });
     $('#newDate').addEventListener('change', function () {
       var d = this.value || kstDate();
-      var n = state.history.filter(function (h) { return h.date === d; }).length + (state.league.date === d ? 1 : 0);
-      $('#newName').value = autoName(d, n + 1);
+      $('#newName').value = autoName(d, nextRoundFor(d));
     });
 
     // 카드 안 빠른 입력: 숫자를 직접 키보드로 고칠 때
@@ -6404,6 +6564,11 @@
     theme: currentTheme,
     get fbCfg() { return getFbCfg(); },
     get usingDefaultFb() { return !storedFbCfg() && !fbOff(); },
+    moveEvent: moveEvent,
+    restoreTrash: restoreTrash,
+    clearCurrentLeague: clearCurrentLeague,
+    clearEventMatch: clearEventMatch,
+    nextRoundFor: nextRoundFor,
     version: APP_VERSION
   };
 })();
