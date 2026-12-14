@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.6.2'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.6.3'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -377,6 +377,7 @@
     }
     return {
       id: d.id || uid(),
+      kind: d.kind === 'event' ? 'event' : (d.kind === 'event22' ? 'event22' : 'league'),
       title: String(d.title || ''),
       names: names,
       rows: rows,
@@ -3897,17 +3898,20 @@
       }).join('');
     }
 
+    var kind = d.kind === 'event' ? 'event' : (d.kind === 'event22' ? 'event22' : 'league');
+    var slotLabel = kind === 'event' ? '판' : (kind === 'event22' ? '팀전' : '경기');
     var title = $('#drawTitle');
-    if (title) title.textContent = '🎲 리그 생성 중...';
+    if (title) title.textContent = kind === 'event' ? '🎲 이벤트 매치 추첨 중...' : (kind === 'event22' ? '⚔️ 2:2 팀 편성 중...' : '🎲 리그 생성 중...');
     var live = $('#drawLiveName');
     if (live) live.textContent = '—';
     slots.className = 'draw-slots' + (rows.length === 1 ? ' one' : '');
     slots.innerHTML = rows.map(function (_, idx) {
-      return '<div class="draw-slot"><span class="ds-no">' + (idx + 1) + '경기</span>' +
+      var noTxt = kind === 'event22' ? '2:2 매치' : ((idx + 1) + slotLabel);
+      return '<div class="draw-slot"><span class="ds-no">' + noTxt + '</span>' +
         '<span class="ds-a">—</span><i class="ds-vs">vs</i><span class="ds-b">—</span></div>';
     }).join('');
     var sub = $('#drawSub');
-    if (sub) sub.textContent = names.length + '명 · 대진을 섞는 중…';
+    if (sub) sub.textContent = names.length + '명 · ' + (kind === 'event22' ? '팀을 섞는 중…' : '대진을 섞는 중…');
     var bar = $('#drawBar');
     if (bar) bar.style.width = '2%';
     var box = $('#drawBox');
@@ -3959,7 +3963,7 @@
 
       // 이름이 빠르게 굴러가다가 끝으로 갈수록 느려진다 — '진짜 뽑고 있다'는 느낌.
       if (now >= nextTick) {
-        if (!reduced) rollSlots();
+        rollSlots();
         nextTick = now + Math.round(50 + 120 * p * p);
         var liveName = randomName('');
         if (live) live.textContent = liveName;
@@ -3973,15 +3977,19 @@
         if (A[i]) A[i].textContent = rows[i][0];
         if (B[i]) B[i].textContent = rows[i][1];
         if (slotEls[i]) slotEls[i].classList.add('locked');
-        if (sub) sub.textContent = (i + 1) + '경기 확정 · ' + rows[i][0] + ' vs ' + rows[i][1];
+        if (sub) sub.textContent = (kind === 'event22' ? '팀 확정 · ' : (i + 1) + slotLabel + ' 확정 · ') + rows[i][0] + ' vs ' + rows[i][1];
         if (live) live.textContent = rows[i][0];
       }
 
       if (bar) bar.style.width = Math.round(2 + 98 * p) + '%';
       if (!saidDone && p >= 0.86) {
         saidDone = true;
-        if (title) title.textContent = '✅ 대진 확정!';
-        if (sub) sub.textContent = '리그를 여는 중… ' + rows.length + '경기 대진이 나왔습니다';
+        if (title) title.textContent = kind === 'event' ? '✅ 이벤트 대진 확정!' : (kind === 'event22' ? '✅ 2:2 팀 편성 완료!' : '✅ 대진 확정!');
+        if (sub) {
+          if (kind === 'event') sub.textContent = '이벤트 매치 ' + (d.matchCount || rows.length) + '판 대진이 나왔습니다';
+          else if (kind === 'event22') sub.textContent = rows[0][0] + ' vs ' + rows[0][1];
+          else sub.textContent = '리그를 여는 중… ' + rows.length + '경기 대진이 나왔습니다';
+        }
         if (box) box.classList.add('done');
       }
     }
@@ -4227,21 +4235,52 @@
     return entries;
   }
 
+  function runEventWithDraw(kind, names, rowsPreview, matchCount, onDone) {
+    if (state.drawing && (Date.now() - state.drawing.startedAt) <= DRAW_GUARD_MS) {
+      toast('추첨이 끝난 뒤에 시작해 주세요');
+      return;
+    }
+    var drawing = {
+      id: uid(),
+      kind: kind,
+      title: kind === 'event22' ? '2:2 팀전' : '이벤트 매치',
+      names: names.slice(),
+      rows: rowsPreview.slice(0, DRAW_MAX_ROWS),
+      matchCount: matchCount,
+      roundMode: 1,
+      startedAt: Date.now(),
+      by: editorName()
+    };
+    state.drawing = drawing;
+    persist();
+    drawShownId = drawing.id;
+    drawOverlayShow(drawing);
+    setTimeout(function () {
+      if (!state.drawing || state.drawing.id !== drawing.id) return;
+      state.drawing = null;
+      onDone();
+    }, DRAW_MS);
+  }
+
   function startEventMatch() {
     if (!eventSel || eventSel.length < 2) { toast('참가자를 2명 이상 선택해 주세요'); return; }
     var make = function () {
-      var entries = buildEventEntries(eventSel.slice(), eventCount);
+      var players = eventSel.slice();
+      var entries = buildEventEntries(players, eventCount);
       var bet = state.event && state.event.bet ? state.event.bet : '';
-      state.event = {
-        id: uid(), createdAt: Date.now(), by: editorName(),
-        players: eventSel.slice(), count: entries.length, entries: entries, bet: bet
-      };
-      eventSelSyncedId = state.event.id;
-      addLog('이벤트 매치 ' + entries.length + '판 편성 (' + eventSel.join('·') + ')');
-      persist(); invalidate(); renderAll();
-      toast('🎲 이벤트 매치 ' + entries.length + '판 편성!');
-      var now = $('#eventNow');
-      if (now) setTimeout(function () { try { now.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }, 200);
+      var preview = entries.slice(0, DRAW_MAX_ROWS).map(function (e) { return [e.a, e.b]; });
+      runEventWithDraw('event', players, preview, entries.length, function () {
+        state.event = {
+          id: uid(), createdAt: Date.now(), by: editorName(),
+          players: players, count: entries.length, entries: entries, bet: bet
+        };
+        eventSelSyncedId = state.event.id;
+        addLog('이벤트 매치 ' + entries.length + '판 편성 (' + players.join('·') + ')');
+        persist(); invalidate(); renderAll();
+        toast('🎲 이벤트 매치 ' + entries.length + '판 편성!');
+        var now = $('#eventNow');
+        if (now) setTimeout(function () { try { now.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }, 200);
+      });
     };
     var hasResult = !!(state.event && (state.event.entries || []).some(function (e) { return e.status === 'done'; }));
     if (hasResult) confirmDialog('새로 뽑기', '지금 이벤트의 입력한 결과가 사라집니다. 새로 뽑을까요?', '새로 뽑기').then(function (ok) { if (ok) make(); });
@@ -4254,15 +4293,18 @@
     var go = function () {
       var players = (ev.players || []).slice();
       var entries = buildEventEntries(players, ev.count || (ev.entries || []).length || 3);
-      state.event = {
-        id: uid(), createdAt: Date.now(), by: editorName(),
-        players: players, count: entries.length, entries: entries
-      };
-      eventSel = players.slice();
-      eventSelSyncedId = state.event.id;
-      addLog('이벤트 매치 다시 뽑기 (' + entries.length + '판)');
-      persist(); invalidate(); renderAll();
-      toast('🎲 이벤트 매치를 다시 뽑았습니다');
+      var preview = entries.slice(0, DRAW_MAX_ROWS).map(function (e) { return [e.a, e.b]; });
+      runEventWithDraw('event', players, preview, entries.length, function () {
+        state.event = {
+          id: uid(), createdAt: Date.now(), by: editorName(),
+          players: players, count: entries.length, entries: entries
+        };
+        eventSel = players.slice();
+        eventSelSyncedId = state.event.id;
+        addLog('이벤트 매치 다시 뽑기 (' + entries.length + '판)');
+        persist(); invalidate(); renderAll();
+        toast('🎲 이벤트 매치를 다시 뽑았습니다');
+      });
     };
     var hasResult = (ev.entries || []).some(function (e) { return e.status === 'done'; });
     if (hasResult) confirmDialog('다시 뽑기', '입력한 이벤트 결과가 사라집니다. 다시 뽑을까요?', '다시 뽑기').then(function (ok) { if (ok) go(); });
@@ -4368,11 +4410,15 @@
 
   function startEvent22() {
     if (!ev22Sel || ev22Sel.length < 4) { toast('2:2는 4명 이상 선택해 주세요'); return; }
-    var r = roll22(ev22Sel);
-    state.event22 = { id: uid(), createdAt: Date.now(), by: editorName(), pool: ev22Sel.slice(), a: r.a, b: r.b };
-    addLog('⚔️ 2:2 팀전 편성 — ' + r.a.names.join('·') + ' vs ' + r.b.names.join('·'));
-    persist(); renderEvent22();
-    toast('🎲 2:2 팀전을 짰습니다');
+    var pool = ev22Sel.slice();
+    var r = roll22(pool);
+    var preview = [[r.a.names.join('·'), r.b.names.join('·')]];
+    runEventWithDraw('event22', pool, preview, 1, function () {
+      state.event22 = { id: uid(), createdAt: Date.now(), by: editorName(), pool: pool, a: r.a, b: r.b };
+      addLog('⚔️ 2:2 팀전 편성 — ' + r.a.names.join('·') + ' vs ' + r.b.names.join('·'));
+      persist(); renderEvent22();
+      toast('🎲 2:2 팀전을 짰습니다');
+    });
   }
 
   function reroll22() {
@@ -4380,10 +4426,13 @@
     if (!ev) { toast('먼저 2:2 팀을 짜 주세요'); return; }
     var pool = (ev.pool && ev.pool.length >= 4) ? ev.pool.slice() : (ev22Sel || []).slice();
     var r = roll22(pool);
-    state.event22 = { id: ev.id, createdAt: Date.now(), by: editorName(), pool: pool, a: r.a, b: r.b };
-    addLog('🔄 2:2 재추첨 — ' + r.a.names.join('·') + ' vs ' + r.b.names.join('·'));
-    persist(); renderEvent22();
-    toast('🔄 2:2 팀을 다시 짰습니다');
+    var preview = [[r.a.names.join('·'), r.b.names.join('·')]];
+    runEventWithDraw('event22', pool, preview, 1, function () {
+      state.event22 = { id: ev.id, createdAt: Date.now(), by: editorName(), pool: pool, a: r.a, b: r.b };
+      addLog('🔄 2:2 재추첨 — ' + r.a.names.join('·') + ' vs ' + r.b.names.join('·'));
+      persist(); renderEvent22();
+      toast('🔄 2:2 팀을 다시 짰습니다');
+    });
   }
 
   function clearEvent22() {
