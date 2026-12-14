@@ -1528,8 +1528,11 @@
     // 실시간 골이 올라간 경기는 그 값을 기준으로 저장한다(직접 고친 칸이 있을 때만 그 값을 쓴다).
     var d = qDraft(kind, id, m);
     var k = qKeyOf(kind, id);
-    var ok = commitScore(kind, m, Number(d.a) || 0, Number(d.b) || 0, { note: '카드에서 바로 입력' });
-    if (ok) { delete quickDraft[k]; delete quickEdited[k]; delete quickOpen[k]; }
+    var a = Number(d.a) || 0, b = Number(d.b) || 0;
+    // 저장하면 입력 줄은 접는다(commitScore 안에서 다시 그리므로 미리 정리). 실패하면 되돌린다.
+    delete quickDraft[k]; delete quickEdited[k]; delete quickOpen[k];
+    var ok = commitScore(kind, m, a, b, { note: '카드에서 바로 입력' });
+    if (!ok) { quickDraft[k] = { a: a, b: b }; quickEdited[k] = true; quickOpen[k] = true; }
   }
 
   // ─────────────────────────── 실시간 골 (+1 / −1) · 축하 애니메이션
@@ -4668,7 +4671,7 @@
         if (!r || typeof r !== 'object') return;
         var x = String(r.a == null ? '' : r.a).trim(), y = String(r.b == null ? '' : r.b).trim();
         if (!x || !y) return;
-        rows.push({ no: Number(r.no) || 0, a: x, b: y });
+        rows.push({ no: Number(r.no) || 0, a: x, b: y, u: r.u === '판' ? '판' : '경기' });
       });
     }
     return {
@@ -4699,8 +4702,9 @@
   }
 
   function actRowsOf(matches, kind) {
+    var u = kind === 'event' ? '판' : '경기';
     return (matches || []).slice(0, 3).map(function (m) {
-      return { no: m.no || 0, a: sideName(kind, m.a), b: sideName(kind, m.b) };
+      return { no: m.no || 0, a: sideName(kind, m.a), b: sideName(kind, m.b), u: u };
     });
   }
 
@@ -4733,7 +4737,7 @@
     if (rows) {
       rows.innerHTML = a.rows.map(function (r, i) {
         return '<div class="act-row" style="animation-delay:' + (0.18 + i * 0.13).toFixed(2) + 's">' +
-          '<span class="ar-no">' + (r.no ? r.no + '경기' : '대진') + '</span>' +
+          '<span class="ar-no">' + (r.no ? r.no + (r.u === '판' ? '판' : '경기') : '대진') + '</span>' +
           '<span class="ar-a">' + esc(r.a) + '</span>' +
           '<span class="ar-vs">vs</span>' +
           '<span class="ar-b">' + esc(r.b) + '</span></div>';
