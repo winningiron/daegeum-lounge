@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.6.1'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.6.2'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -3056,14 +3056,12 @@
 
   // ─────────────────────────── 업데이트 안내
   var UPDATE_NOTES = {
-    version: '1.6.1',
+    version: '1.6.2',
     date: '2026-12-14',
     items: [
-      { icon: '🏆', title: '시상식 — 우승자가 맨 위에 가장 크게', text: '위에서부터 1위(가장 크게) → 2위(중간) → 3위(작게) 순서로 자리가 정해집니다. 등장은 3위 → 2위 → 1위 순서로 이어지고, 1위 자리는 [🥁 두구두구두구...!]로 긴장을 만든 뒤 6.2초에 대폭발합니다.' },
-      { icon: '🥁', title: '시상식 6.5~8초 타임라인', text: '0~1초 암전·스포트라이트 인트로 → 1.0초 3위(🥉) → 2.5초 2위(🥈) → 4.0~6.2초 1위 자리 두구두구 → 6.2초 1위 대폭발(👑 폭죽·컨페티·트로피) → 7.4초 최종 순위표. 시작 시각을 Firebase로 함께 맞추므로 접속한 모든 기기가 같은 순간에 같은 장면을 봅니다. 테마 20종은 그대로입니다.' },
-      { icon: '🧹', title: '시상식과 겹치던 자동 팝업 정리', text: '마지막 경기가 끝날 때 먼저 저절로 뜨던 [🎉 우승 세레머니] 창은 더 이상 자동으로 뜨지 않습니다. 종료 배너의 [🏆 시상식] 버튼을 누르면 다 같이 봅니다. [🎉 세레머니]는 눌렀을 때만 뜹니다.' },
-      { icon: '⚔️', title: '이벤트 매치 2:2 — 우리 팀으로 출전', text: '임의의 클럽·국가대표 대신, 짝지어진 두 사람의 실제 구단 중 하나로 출전합니다. “길룡 팀(나는나는룡)으로 출전!”처럼 누구 팀인지 함께 보이고, [🔄 재추첨]은 팀 편성과 어느 사람 팀을 쓸지 함께 다시 뽑습니다.' },
-      { icon: '🖼️', title: '이전 버전 기능도 그대로', text: '실시간 골·골 축하·인원 추가 재편성·점수 되돌리기·막경기 경우의 수·순위표 큰 글씨·월간 어워드·1:1 상대 전적은 그대로 있습니다.' }
+      { icon: '🏆', title: '시상식이 어느 기기에서나 끝까지 재생됩니다', text: '휴대폰의 [애니메이션 줄이기]·[배터리 절약] 설정이 켜져 있어도 시상식이 최종 화면으로 건너뛰지 않습니다. 0초 인트로 → 1.0초 3위 → 2.5초 2위 → 4.0초 두구두구 → 6.2초 1위 → 7.4초 최종 순위표 타임라인이 폰 설정과 무관하게 그대로 흐릅니다. 20종 테마도 그대로입니다.' },
+      { icon: '🔁', title: '다시보기 — 보던 그 리그 그대로', text: '기록 탭에서 지난 리그 시상식을 연 뒤 [🔁 다시보기]를 눌러도 그 리그 시상식이 다시 재생됩니다. 예전처럼 현재 리그로 바뀌지 않습니다.' },
+      { icon: '🖼️', title: '이전 버전 기능도 그대로', text: '1위 맨 위·가장 크게(1→2→3 위계), 이벤트 2:2 우리 팀 출전, 실시간 골·골 축하·인원 추가 재편성·점수 되돌리기·막경기 경우의 수·월간 어워드는 그대로 있습니다.' }
     ]
   };
 
@@ -3270,7 +3268,8 @@
 
   function awBurst(colors) {
     var box = $('#awConfetti');
-    if (!box || prefersReduced()) return;
+    // v1.6.2 — 컨페티도 기기의 '애니메이션 줄이기' 설정과 무관하게 터뜨린다(시상식 연출은 어디서나 같게).
+    if (!box) return;
     box.innerHTML = '';
     for (var i = 0; i < 46; i++) {
       var s = document.createElement('i');
@@ -3343,8 +3342,9 @@
     veil.setAttribute('aria-hidden', 'false');
     document.body.classList.add('aw-open');
     // 늦게 받은 기기는 이미 지난 단계를 건너뛰고 현재 장면부터 보여 준다.
+    // v1.6.2 — 기기의 '애니메이션 줄이기'(prefers-reduced-motion)와 무관하게 인트로→3위→2위→두구두구→1위→순위표
+    // 타임라인을 그대로 재생한다. (예전에는 elapsed = 1e9 로 보내 최종 화면만 떴다 — 갤럭시 폴드5 증상)
     var elapsed = opts.local ? 0 : Math.max(0, Date.now() - Number(party.startedAt || Date.now()));
-    if (prefersReduced()) elapsed = 1e9;
     [['third', AW_T.third], ['second', AW_T.second], ['drum', AW_T.drum], ['first', AW_T.first], ['table', AW_T.table]].forEach(function (st) {
       var at = st[1] - elapsed;
       if (at <= 0) awApplyStep(veil, st[0]);
@@ -4975,7 +4975,7 @@
         !$('#evMode') || !$('#ev22Chips') || !$('#btnStart22') || !$('#ev22Board') ||
         !verMeta || verMeta.getAttribute('content') !== APP_VERSION ||
         !gmSel || !gmSel.querySelector('option[value="gemini-3.5-flash-lite"]')) {
-      var RK = 'fcleague.reload.v161';
+      var RK = 'fcleague.reload.v162';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
@@ -5238,7 +5238,8 @@
     var awCloseEl = $('#awClose');
     if (awCloseEl) awCloseEl.addEventListener('click', function () { closeAwards(true); });
     var awReplayEl = $('#awReplay');
-    if (awReplayEl) awReplayEl.addEventListener('click', function () { replayAwards(awParty && !awParty.local ? leagueForParty(awParty) : state.league); });
+    // v1.6.2 — 기록 탭에서 연 과거 리그 시상식을 다시보기해도 그 리그를 유지한다(현재 리그로 바뀌던 문제).
+    if (awReplayEl) awReplayEl.addEventListener('click', function () { replayAwards((awParty && leagueForParty(awParty)) || state.league); });
     var awVeilEl = $('#awardsVeil');
     if (awVeilEl) awVeilEl.addEventListener('click', function (e) {
       if (e.target === awVeilEl) closeAwards(true);

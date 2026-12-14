@@ -1410,9 +1410,8 @@ body.aw-open{overflow:hidden}
 @keyframes awFall{to{transform:translateY(118vh) rotate(620deg)}}
 .aw-tap{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:10.5px;opacity:.5;z-index:5}
 @media (prefers-reduced-motion:reduce){
-  .aw-card-in{transition:none;transform:none;opacity:1}
-  .aw-drum,.awards.s-drum .aw-drum,.awards.s-first .aw-shout,.aw-intro{animation:none!important}
-  .aw-intro{display:none}
+  /* v1.6.2 — 시상식의 단계 등장 연출(인트로 · 카드 플립 · 두구두구 흔들림 · 컨페티)은
+     기기의 '애니메이션 줄이기' 설정에서도 그대로 재생한다(최종 화면으로 건너뛰던 원인 제거).
+     여기서는 배경 스포트라이트의 끝없는 흔들림만 멈춘다. */
   .awards.open .aw-beam{animation:none}
-  .aw-confetti{display:none}
 }
