@@ -505,7 +505,7 @@ html[data-theme="dark"] .live-actions #btnUndoScore{color:var(--accent)}
 .tl-hint-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
 .tl-hint-acts .btn{min-height:40px}
 
-/* ── 이벤트 매치 ── */
+/* ── 친선경기 ── */
 .ev-intro{margin:0 2px 10px;line-height:1.55}
 .event-panel{
   padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);
@@ -550,6 +550,67 @@ html[data-theme="dark"] .ev-note{color:var(--blue)}
 .ev-card .tl-team .emb-wrap{height:28px}
 .ev-card .tl-vs{font-size:16px}
 .event-acts{margin-top:10px}
+
+/* ── 고정 1인 로테이션 · 순서 바꾸기 ── */
+.ev-order{display:flex;flex-direction:column;gap:5px;margin:4px 0 6px}
+.ev-orow{
+  display:grid;grid-template-columns:22px 1fr 34px 34px;align-items:center;gap:6px;
+  padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);
+}
+.ev-orow .eo-no{
+  display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;
+  background:var(--accent-soft);color:var(--accent-d);font-size:11px;font-weight:900;
+}
+html[data-theme="dark"] .ev-orow .eo-no{color:var(--accent)}
+.ev-orow .eo-nm{font-size:13.5px;font-weight:800;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev-orow .eo-b{min-width:0;width:34px;padding:0;min-height:30px;font-size:11px}
+.ev-add-panel{margin-top:10px;border-color:rgba(var(--acc-rgb),.28)}
+
+/* ── 친선경기 실시간 순위 — 한 줄에 한 사람 ── */
+.ev-rank-box{
+  margin:0 0 12px;padding:12px;border:1px solid var(--line);border-radius:14px;
+  background:var(--card);box-shadow:var(--card-shadow);
+}
+.ev-rank-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ev-rank-head h3{font-size:13.5px;font-weight:900}
+.ev-rank-champ{
+  display:flex;flex-direction:column;gap:2px;margin:0 0 10px;padding:10px 12px;border-radius:12px;
+  background:var(--gold-soft);border:1px solid rgba(180,83,9,.32);
+}
+.ev-rank-champ[hidden]{display:none}
+.ev-rank-champ .ec-k{font-size:10.5px;font-weight:900;color:var(--gold);letter-spacing:.02em}
+.ev-rank-champ b{font-size:19px;font-weight:900;color:var(--txt);letter-spacing:-.02em}
+.ev-rank-champ .ec-sub{font-size:11.5px;font-weight:700;color:var(--muted)}
+.ev-rank-list{display:flex;flex-direction:column;gap:5px}
+.ev-rank{
+  display:grid;grid-template-columns:24px 24px 1fr 66px;align-items:center;gap:7px;
+  padding:8px 9px;border:1px solid var(--line-soft);border-radius:11px;background:var(--card2);
+}
+.ev-rank.top{border-color:rgba(180,83,9,.4);background:var(--gold-soft)}
+.ev-rank .er-rk{font-size:14px;font-weight:900;color:var(--muted);text-align:center}
+.ev-rank.top .er-rk{color:var(--gold)}
+.ev-rank .er-emb{display:flex;align-items:center;justify-content:center}
+.ev-rank .er-main{min-width:0}
+.ev-rank .er-main b{display:block;font-size:14px;font-weight:900;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev-rank .er-main small{display:block;font-size:10.5px;font-weight:700;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev-rank .er-right{text-align:right;min-width:0}
+.ev-rank .er-right b{display:block;font-size:16px;font-weight:900;color:var(--accent-d);font-variant-numeric:tabular-nums}
+html[data-theme="dark"] .ev-rank .er-right b{color:var(--accent)}
+.ev-rank .er-right small{display:block;font-size:9.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.ev-rank-note{margin:8px 2px 0;font-size:10.5px;line-height:1.5;color:var(--muted)}
+
+/* ── 건의사항 게시판 ── */
+.sugg-form{padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--card-shadow);margin-bottom:14px}
+.sugg-form .field{margin:0 0 10px}
+.sugg-form .btn{width:100%;margin-top:2px}
+.sugg-text{min-height:92px;resize:vertical;line-height:1.5;font-family:inherit}
+.sugg-list{display:flex;flex-direction:column;gap:8px}
+.sugg-card{padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:var(--card);box-shadow:var(--card-shadow)}
+.sugg-card .sc-head{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.sugg-card .sc-head b{font-size:14px;font-weight:900;color:var(--txt)}
+.sugg-card .sc-at{font-size:10.5px;font-weight:700;color:var(--muted);margin-left:auto}
+.sugg-card .sc-del{min-width:0;padding:0 7px;min-height:26px;font-size:11px;color:var(--muted)}
+.sugg-card .sc-text{margin:0;font-size:13.5px;line-height:1.6;color:var(--txt);word-break:break-word}
 
 /* ── segmented controls (새 리그: 멤버·경기 방식) ── */
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 2px}
@@ -925,7 +986,7 @@ html[data-theme="dark"] .news-lead b{color:var(--accent)}
   .event-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 }
 @media (max-width:400px){
-  /* 320~390px: '이벤트 매치' 탭 이름을 한 줄로 유지 — 폰트·간격만 살짝 조인다 */
+  /* 320~390px: '친선경기' 탭 이름을 한 줄로 유지 — 폰트·간격만 살짝 조인다 */
   .tabbar{padding-left:4px;padding-right:4px}
   .tabbar-inner{gap:0}
   .tabbar .tab{font-size:10.5px;padding:6px 2px}
@@ -1418,4 +1479,10 @@ body.aw-open{overflow:hidden}
      기기의 '애니메이션 줄이기' 설정에서도 그대로 재생한다(최종 화면으로 건너뛰던 원인 제거).
      여기서는 배경 스포트라이트의 끝없는 흔들림만 멈춘다. */
   .awards.open .aw-beam{animation:none}
+}
+
+/* 390px 폰에서 관리 버튼이 한 줄씩 9단으로 길어지지 않게 2열 유지 */
+@media (max-width:400px){
+  .live-actions{grid-template-columns:1fr 1fr}
+  .live-actions #btnCopy,.live-actions #btnUndoScore,.live-actions #btnClearLeague{grid-column:1 / -1}
 }
