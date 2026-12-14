@@ -577,8 +577,11 @@ html[data-theme="dark"] .count-picker button.on{border-color:rgba(var(--acc-rgb)
 /* ── hall ── */
 .month-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 10px}
 .month-nav strong{font-size:15px}
-/* ── 월간 어워드 (6장 카드 그리드) ── */
-.awards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+/* ── 월간 어워드 6장 카드 그리드 ──
+   v1.6.4 — 예전에는 여기도 .awards 클래스를 썼는데, 아래 시상식 오버레이(.awards)의
+   position:fixed·opacity:0·visibility:hidden 에 덮여 전당 탭 카드가 통째로 사라졌다.
+   전당 탭은 .hall-awards, 시상식 오버레이(#awardsVeil)는 .awards 로 분리해 겹치지 않게 한다. */
+.hall-awards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
 .award-card{
   min-width:0;display:flex;flex-direction:column;gap:3px;
   background:var(--card);border:1px solid var(--line);border-radius:13px;
@@ -593,7 +596,7 @@ html[data-theme="dark"] .count-picker button.on{border-color:rgba(var(--acc-rgb)
 .award-card .aw-sub{font-size:10.5px;font-weight:700;color:var(--note-txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .award-card.dim{opacity:.72;border-style:dashed}
 .award-empty{grid-column:1/-1;padding:12px;border:1px dashed var(--line);border-radius:12px;background:var(--input-bg);color:var(--muted);font-size:12px;line-height:1.5;text-align:center}
-@media (max-width:359px){.awards{grid-template-columns:1fr}}
+@media (max-width:359px){.hall-awards{grid-template-columns:1fr}}
 /* ── 1:1 상대 전적 (H2H) ── */
 .h2h{margin:0 0 12px}
 .h2h-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px}
@@ -1255,6 +1258,7 @@ html[data-theme="dark"] .ev22-sum b{color:var(--accent)}
 }
 
 /* ─────────────────────────── 🏆 시상식 오버레이 (20종 테마) ─────────────────────────── */
+/* 이 .awards 는 시상식 오버레이(#awardsVeil) 전용. 전당 탭 카드는 .hall-awards 다. */
 .awards{
   position:fixed;inset:0;z-index:420;display:flex;align-items:center;justify-content:center;
   background:var(--aw-bg,#0a0a12);color:var(--aw-ink,#fff);
