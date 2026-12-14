@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.7.0'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.7.1'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -18,6 +18,7 @@
   var LS_FOCUS = 'fcleague.focus.v1';           // 순위표에서 탭한 '내 이름' (이 기기 기준)
   var LS_UNDO = 'fcleague.undo.v1';             // 방금 저장한 점수 되돌리기 기록
   var LS_GOALFX = 'fcleague.goalfx.v1';         // 골 축하 애니메이션 켜기/끄기 (이 기기)
+  var LS_ACT = 'fcleague.act.v1';               // 마지막으로 재생한 액션 애니메이션 id (새로고침 후 재재생 방지)
   var FB_PATH = 'fc-league/state';
   var FB_VER = '10.12.2';
   var SIM_LIMIT = 60000;
@@ -289,6 +290,7 @@
   var dirty = false;         // 이 브라우저에서 아직 원격에 못 보낸 변경이 있는지
   var focusPlayer = '';      // 이름 탭으로 강조 중인 참가자 ('' = 없음)
   var quickDraft = {};       // 카드 안 빠른 입력 임시값 (kind:id → {a,b})
+  var quickEdited = {};      // 사용자가 직접 고친 칸 (kind:id → true) — 실시간 골 값이 덮어쓰지 않는다
   var quickOpen = {};        // 카드 안 빠른 입력 줄을 펼친 상태
   var undoStack = [];        // 방금 저장한 점수 되돌리기 (최근 12건)
   var goalOpen = {};         // 카드에서 실시간 골 줄을 펼친 경기 (id → true)
@@ -352,7 +354,7 @@
   }
   function freshState() {
     // placeholder: 실제로 시작한 리그가 아니라, 첫 방문에서 참가자를 고르기 전의 임시 판
-    return { league: emptyBoard(), drawing: null, history: [], log: [], event: null, event22: null, party: null, profiles: {}, suggests: [], updatedAt: Date.now(), rev: 0 };
+    return { league: emptyBoard(), drawing: null, actionAnim: null, history: [], log: [], event: null, event22: null, party: null, profiles: {}, suggests: [], updatedAt: Date.now(), rev: 0 };
   }
   // 아직 시작한 리그가 없는 빈 판(첫 방문·현재 리그 지운 뒤). 대진·참가자는 비워 두고 안내만 띄운다.
   function emptyBoard() {
@@ -492,6 +494,7 @@
       }).sort(function (a, b) { return b.at - a.at; }).slice(0, 200) : [];
     s.event = migrateEvent(s.event);
     s.drawing = sanitizeDrawing(s.drawing);
+    s.actionAnim = sanitizeActionAnim(s.actionAnim);
     s.party = sanitizeParty(s.party);
     s.event22 = sanitize22(s.event22);
     s.profiles = (s.profiles && typeof s.profiles === 'object' && !Array.isArray(s.profiles)) ? s.profiles : {};
@@ -737,7 +740,7 @@
         change = { match: primary.match, edited: primary.edited, remote: opts.remote !== false, count: list.length, kind: primary.kind };
         // 다른 화면에서 점수가 바뀐 경기는 카드의 임시 입력값을 버리고, 그 경기의 되돌리기도 지운다(남의 결과를 덮어쓰지 않게)
         var changedIds = list.map(function (c) { return (c.kind === 'event' ? 'event' : 'league') + ':' + c.match.id; });
-        changedIds.forEach(function (k) { delete quickDraft[k]; quickOpen[k] = false; });
+        changedIds.forEach(function (k) { delete quickDraft[k]; delete quickEdited[k]; quickOpen[k] = false; });
         if (opts.remote !== false && undoStack.length) {
           var before = undoStack.length;
           undoStack = undoStack.filter(function (u) { return changedIds.indexOf(qKeyOf(u.kind, u.id)) < 0; });
@@ -1377,10 +1380,31 @@
     return { a: m && m.status === 'done' ? (Number(m.scoreA) || 0) : (lv ? lv.a : 0),
              b: m && m.status === 'done' ? (Number(m.scoreB) || 0) : (lv ? lv.b : 0) };
   }
+  // 빠른 입력 칸의 현재 값 — 사용자가 직접 고친 칸이 아니면 항상 기준값(실시간 골)을 따라간다.
+  //  · v1.7.1: 실시간 골로 0:4까지 올린 뒤 [✅ 저장]을 누르면 0:0이 저장되던 버그 수정.
+  //    원인: 카드가 그려질 때 만들어진 0:0 임시값이 골이 올라가도 그대로 남아 있었다.
   function qDraft(kind, id, m) {
     var k = qKeyOf(kind, id);
-    if (!quickDraft[k]) quickDraft[k] = qBase(m);
-    return quickDraft[k];
+    var b = qBase(m);
+    var d = quickDraft[k];
+    if (!d || !quickEdited[k]) {
+      d = { a: b.a, b: b.b };
+      quickDraft[k] = d;
+    }
+    return d;
+  }
+  // 실시간 골(+1/−1) — 화면에 펼쳐진 수동 입력 칸도 올린 점수로 즉시 맞춘다.
+  function qSyncLive(kind, id, m) {
+    var k = qKeyOf(kind, id);
+    var b = qBase(m);
+    if (!quickEdited[k]) { quickDraft[k] = { a: b.a, b: b.b }; }
+    var row = document.querySelector('[data-qrow="' + k + '"]');
+    if (!row) return;
+    ['a', 'b'].forEach(function (sd) {
+      var inp = row.querySelector('.qs-num[data-side="' + sd + '"]');
+      if (inp) inp.value = quickDraft[k][sd];
+    });
+    qSyncDirty(kind, id, m);
   }
   function qIsDirty(kind, id, m) {
     var d = qDraft(kind, id, m), b = qBase(m);
@@ -1414,8 +1438,8 @@
     if (!m) return;
     var rowNow = document.querySelector('[data-qrow="' + k + '"]');
     var isOpen = rowNow ? rowNow.classList.contains('on') : !!quickOpen[k];
-    if (isOpen) { quickOpen[k] = false; delete quickDraft[k]; }
-    else { quickOpen[k] = true; quickDraft[k] = qBase(m); }
+    if (isOpen) { quickOpen[k] = false; delete quickDraft[k]; delete quickEdited[k]; }
+    else { quickOpen[k] = true; quickDraft[k] = qBase(m); delete quickEdited[k]; }
     if (kind === 'event') renderEvent(); else renderTimeline(rankedRows());
     var row = document.querySelector('[data-qrow="' + k + '"]');
     if (row && quickOpen[k]) {
@@ -1427,6 +1451,7 @@
     kind = kind === 'event' ? 'event' : 'league';
     var m = resolveMatch(id, kind);
     if (!m) return;
+    quickEdited[qKeyOf(kind, id)] = true; // 직접 고친 칸 — 실시간 골 값으로 덮지 않는다
     var d = qDraft(kind, id, m);
     d[sd] = Math.max(0, Math.min(99, (Number(d[sd]) || 0) + delta));
     var row = document.querySelector('[data-qrow="' + qKeyOf(kind, id) + '"]');
@@ -1442,6 +1467,7 @@
     var sd = el.getAttribute('data-side');
     var m = resolveMatch(id, kind);
     if (!m) return;
+    quickEdited[qKeyOf(kind, id)] = true; // 직접 고친 칸
     var d = qDraft(kind, id, m);
     var v = parseInt(String(el.value).replace(/[^0-9]/g, ''), 10);
     d[sd] = isFinite(v) ? Math.max(0, Math.min(99, v)) : 0;
@@ -1451,9 +1477,11 @@
     kind = kind === 'event' ? 'event' : 'league';
     var m = resolveMatch(id, kind);
     if (!m) return;
+    // 실시간 골이 올라간 경기는 그 값을 기준으로 저장한다(직접 고친 칸이 있을 때만 그 값을 쓴다).
     var d = qDraft(kind, id, m);
+    var k = qKeyOf(kind, id);
     var ok = commitScore(kind, m, Number(d.a) || 0, Number(d.b) || 0, { note: '카드에서 바로 입력' });
-    if (ok) { delete quickDraft[qKeyOf(kind, id)]; delete quickOpen[qKeyOf(kind, id)]; }
+    if (ok) { delete quickDraft[k]; delete quickEdited[k]; delete quickOpen[k]; }
   }
 
   // ─────────────────────────── 실시간 골 (+1 / −1) · 축하 애니메이션
@@ -1494,7 +1522,7 @@
     return '<div class="tl-goal' + (open ? ' on' : '') + '">' +
       '<div class="gl-head">' +
         '<span class="gl-tag">⚽ 실시간 골</span>' +
-        (lv ? '<span class="gl-live">' + lv.a + ' : ' + lv.b + '</span>' : '<span class="gl-hint">골이 들어가면 +1</span>') +
+        (lv ? '<span class="gl-live" aria-label="실시간 골 스코어 ' + lv.a + ' 대 ' + lv.b + '"><i class="gl-dot" aria-hidden="true"></i>' + lv.a + ' : ' + lv.b + '</span>' : '<span class="gl-hint">골이 들어가면 +1</span>') +
       '</div>' +
       '<div class="gl-sides">' + side('a', nameA) + side('b', nameB) + '</div>' +
       '<button class="btn sm gl-end" data-act="goalend" data-kind="' + kind + '" data-g="' + m.id + '" type="button">✅ 이 스코어로 경기 종료</button>' +
@@ -1523,6 +1551,8 @@
       goalShown[m.id] = m.goal.n; // 내 화면에서 올린 골은 여기서 한 번만 띄운다
     }
     pushMatchLog(m, (delta > 0 ? '⚽ 골 +1' : '↩ 골 −1') + ' · ' + sideName(kind, side === 'a' ? m.a : m.b) + ' · ' + m.live.a + '-' + m.live.b);
+    // 카드 하단 수동 입력 칸도 올린 점수로 즉시 맞춘다(그대로 두면 [✅ 저장]이 예전 0:0을 저장한다).
+    qSyncLive(kind, m.id, m);
     // 골은 순위표(완료 경기 기준)를 바꾸지 않으므로 순위 계산 캐시는 그대로 둔다.
     persist(); renderAll();
     if (delta > 0) playGoal(m, side, true, kind);
@@ -1897,15 +1927,16 @@
     var aw = done && sa > sb, bw = done && sb > sa;
     var lv = liveScoreOf(m); // 실시간으로 올라간 골 (아직 결과 저장 전)
     var tags = tlTags(m);
+    var liveNow = !done && (kind === 'now' || !!lv); // 지금 돌아가는 경기 — 중앙 점수·배지 강조
     var top;
     if (done) top = '<span class="tl-state">종료 · ' + m.no + '경기</span>';
-    else if (kind === 'now' || lv) top = '<span class="tl-live">🔴 경기중</span>';
+    else if (liveNow) top = '<span class="tl-live"><i class="tl-dot" aria-hidden="true"></i>LIVE · 경기중</span>';
     else if (kind === 'next') top = '<span class="tl-state next">NEXT · ' + m.no + '경기</span>';
     else top = '<span class="tl-state">' + m.no + '경기 · 대기</span>';
     var mid = done
       ? '<span class="tl-score"><b class="' + (aw ? 'w' : '') + '">' + sa + '</b><i>-</i><b class="' + (bw ? 'w' : '') + '">' + sb + '</b></span>'
       : lv
-        ? '<span class="tl-score live"><b class="' + (lv.a > lv.b ? 'w' : '') + '">' + lv.a + '</b><i>-</i><b class="' + (lv.b > lv.a ? 'w' : '') + '">' + lv.b + '</b></span>'
+        ? '<span class="tl-score live" aria-label="실시간 스코어 ' + lv.a + ' 대 ' + lv.b + '"><b class="' + (lv.a > lv.b ? 'w' : '') + '">' + lv.a + '</b><i>:</i><b class="' + (lv.b > lv.a ? 'w' : '') + '">' + lv.b + '</b></span>'
         : '<span class="tl-vs">VS</span>';
     var arrows = (!done && state.league.matches.length > 1)
       ? '<div class="arrows"><button class="btn ghost" data-act="up" data-m="' + m.id + '" type="button" aria-label="위로">▲</button><button class="btn ghost" data-act="down" data-m="' + m.id + '" type="button" aria-label="아래로">▼</button></div>'
@@ -1920,7 +1951,7 @@
       ? (m.updatedAt ? timeLabel(m.updatedAt) + ' 저장' : '경기 종료')
       : (kind === 'now' ? '지금 이 경기' : kind === 'next' ? '바로 다음 차례' : '대기 중');
     var isFocus = !!focusPlayer && (A.name === focusPlayer || B.name === focusPlayer);
-    var cardCls = 'tl-card ' + kind + (lv ? ' has-live' : '') + (focusPlayer ? (isFocus ? ' focus' : ' dim') : '');
+    var cardCls = 'tl-card ' + kind + (lv ? ' has-live' : '') + (liveNow ? ' is-live' : '') + (focusPlayer ? (isFocus ? ' focus' : ' dim') : '');
     var qk = qKeyOf('league', m.id);
     var open = quickOpen[qk] === undefined ? false : !!quickOpen[qk];
     var gOpen = goalOpen[m.id] === undefined ? (kind === 'now' && !done) : !!goalOpen[m.id];
@@ -2185,10 +2216,13 @@
       if (isNow) pendingSeen = true;
       var top = done
         ? '<span class="tl-state">종료 · ' + e.no + '판</span>'
-        : (isNow ? '<span class="tl-live">🔴 경기중</span>' : '<span class="tl-state">' + e.no + '판 · 대기</span>');
+        : (isNow ? '<span class="tl-live"><i class="tl-dot" aria-hidden="true"></i>LIVE · 경기중</span>' : '<span class="tl-state">' + e.no + '판 · 대기</span>');
+      var lv = done ? null : liveScoreOf(e); // 친선경기도 실시간 골을 카드 중앙에 크게
       var mid = done
         ? '<span class="tl-score ev"><b class="' + (sa > sb ? 'w' : '') + '">' + sa + '</b><i>-</i><b class="' + (sb > sa ? 'w' : '') + '">' + sb + '</b></span>'
-        : '<span class="tl-vs">VS</span>';
+        : (lv
+          ? '<span class="tl-score ev live" aria-label="실시간 스코어 ' + lv.a + ' 대 ' + lv.b + '"><b class="' + (lv.a > lv.b ? 'w' : '') + '">' + lv.a + '</b><i>:</i><b class="' + (lv.b > lv.a ? 'w' : '') + '">' + lv.b + '</b></span>'
+          : '<span class="tl-vs">VS</span>');
       var btn = canEdit()
         ? '<button class="btn ghost sm" data-act="openEventScore" data-e="' + e.id + '" type="button">' + (done ? '✏️ 수정' : '📝 결과 입력') + '</button>'
         : '';
@@ -2200,7 +2234,7 @@
       var goalBtn = (!done && canEdit() && !gOpen)
         ? '<button class="btn ghost sm" data-act="goaltoggle" data-kind="event" data-g="' + e.id + '" type="button" aria-label="' + e.no + '판 실시간 골 입력" title="실시간 골 입력">⚽</button>'
         : '';
-      return '<article class="ev-card' + (isNow ? ' now' : '') + '">' +
+      return '<article class="ev-card' + (isNow ? ' now is-live' : '') + (lv ? ' has-live' : '') + '">' +
         '<div class="ev-note">“' + esc(e.note || '') + '”</div>' +
         '<div class="tl-board">' +
           '<div class="tl-team l"><span class="emb-wrap">' + emblemSVG(na, 26) + '</span>' +
@@ -2625,6 +2659,7 @@
     document.body.classList.toggle('is-booting', !!awaitingSync);
     renderHeader();
     syncDrawOverlay();
+    syncActionAnim();
     var rows = rankedRows();
     renderStandings(rows);
     renderFocusBar(rows);
@@ -3267,16 +3302,14 @@
 
   // ─────────────────────────── 업데이트 안내
   var UPDATE_NOTES = {
-    version: '1.7.0',
+    version: '1.7.1',
     date: '2026-12-15',
     items: [
-      { icon: '🎚️', title: '리그 중도 인원 추가·라운드 조정', text: '리그 도중에 사람이 늘어나도 이미 끝난 경기는 그대로 두고 남은 일정만 다시 짜서 이어 갑니다. [🎚️ 라운드 조정]으로 2라운드를 1라운드로 줄이거나 늘릴 수 있고, 초과한 남은 경기는 정리합니다(완료된 결과는 건드리지 않습니다).' },
-      { icon: '➖', title: '리그 중도 인원 제외', text: '[➖ 인원 제외]로 중간에 빠지는 사람을 뺄 수 있습니다. 그 사람의 남은 경기만 일정에서 정리하고, 이미 치른 경기는 기록으로 남아 상대 선수의 순위표에 그대로 들어갑니다.' },
-      { icon: '🤝', title: '‘친선경기’로 이름을 바꿨습니다', text: '앱 전체(탭·버튼·안내·결과 복사)에서 ‘이벤트 매치’를 전부 ‘친선경기’로 바꿨습니다. 친선경기도 참가자마다 경기 수가 달라도 공정하게 순위와 우승자를 내도록, 경기당 승점 → 경기당 득실 → 경기당 득점 → 승리 수 순으로 정렬해 보여 줍니다.' },
-      { icon: '⚽', title: '친선경기 실시간 골·축하 애니메이션', text: '친선경기 카드에도 [⚽ +1]·[−1]과 골 축하 배너가 붙었습니다. 모든 화면의 스코어와 순위가 함께 올라가고, 카드 위에는 친선경기 순위가 한 줄에 한 사람씩 바로 표시됩니다.' },
-      { icon: '🔁', title: '친선경기 중도 인원 추가·고정 1인 로테이션', text: '친선경기가 진행 중이어도 [👤 친선 인원 추가]로 늦게 온 사람을 넣을 수 있습니다(기존 결과 유지). [🔁 고정 1인 로테이션]을 고르면 한 사람이 연속으로 나가고, 상대만 ▲▼로 정한 순서대로 바뀝니다.' },
-      { icon: '✍️', title: '건의사항 게시판 탭', text: '아래 [✍️ 건의] 탭에서 이름과 내용을 적어 올리면 Firebase에 저장되어 새로고침해도 남고 친구 화면에도 함께 보입니다. 수정 요구·바라는 기능을 그때그때 적어 두세요.' },
-      { icon: '🖼️', title: '이전 버전 기능도 그대로', text: '시상식 7.4초 타임라인·다시보기 리그 유지(1.6.2), 전당 어워드 카드(1.6.4), 막경기 경우의 수·20종 테마·2:2 팀전(1.6.0), 월간 어워드·실시간 골은 그대로 있습니다.' }
+      { icon: '⚽', title: '[✅ 저장]이 실시간 골 점수로 저장됩니다', text: '실시간 골로 0:4까지 올린 뒤 [✅ 저장]을 누르면 0:0으로 저장되던 문제를 고쳤습니다. 골을 올리면 카드 아래 수동 입력 칸도 같은 점수로 즉시 맞춰지고, [✅ 이 스코어로 경기 종료]와 [✅ 저장] 어느 쪽을 눌러도 올린 점수가 그대로 저장됩니다(리그·친선경기 공통).' },
+      { icon: '🔢', title: '경기중 카드 가운데에 실시간 스코어 크게', text: '경기중인 카드에서도 현재 스코어가 완료 카드의 결과처럼 카드 가운데 VS 자리에 크고 굶게 바로 보입니다. [⚽ 실시간 골] 줄 오른쪽 점수도 크게 키워 한눈에 들어옵니다(리그·친선경기 공통).' },
+      { icon: '🔴', title: '경기중 카드가 한눈에 보이게', text: '지금 돌아가는 경기 카드는 2.5px 강조 테두리·은은한 빨간 글로우·윗줄 강조선·빨간 [LIVE · 경기중] 배지로 대기·완료 카드와 확실히 구분됩니다.' },
+      { icon: '🎬', title: '인원 변경·라운드 조정도 애니메이션 팝업으로', text: '리그 중도 인원 추가·인원 제외·라운드 조정·친선경기 다시 뽑기(고정 1인 로테이션)·친선 중도 인원 추가 때, 리그 처음 짤 때의 추첨 팝업처럼 애니메이션 팝업이 뜨고 접속한 모든 화면에서 동시에 재생됩니다(같은 팝업이 두 번 뜨지 않고, 새로고침해도 지난 이벤트는 다시 재생하지 않습니다).' },
+      { icon: '🖼️', title: '이전 버전 기능도 그대로', text: '인원 추가·제외, 라운드 조정, 친선경기 순위·실시간 골, 건의사항 게시판(1.7.0), 시상식·다시보기(1.6.x), 막경기 경우의 수·20종 테마·2:2 팀전(1.6.0)은 그대로 있습니다.' }
     ]
   };
 
@@ -3820,6 +3853,14 @@
     addLog('➕ ' + name + (late ? ' 늦게 합류' : ' 합류') + ' → 완료 ' + doneN + '경기 그대로, 남은 ' + res.made.length + '경기 재편성' +
       (oldRounds !== target ? ' · ' + oldRounds + '라운드→' + target + '라운드' : '') +
       (res.dropped ? ' · 초과 ' + res.dropped + '경기 정리' : ''));
+    // 모든 화면에 같이 뜨는 애니메이션 팝업 (v1.7.1)
+    emitActionAnim({
+      type: 'add',
+      title: '➕ ' + name + ' 님 합류',
+      sub: '남은 ' + res.made.length + '경기를 새로 짰습니다' + (oldRounds !== target ? ' · ' + oldRounds + '→' + target + '라운드' : '') + (late ? ' · 늦게 합류' : ''),
+      chips: [{ name: name, k: 'in' }],
+      rows: actRowsOf(res.made, 'league')
+    });
     // 다음 리그 선택지에도 이 이름이 남게 한다
     try {
       var roster = loadRoster() || [];
@@ -3830,7 +3871,7 @@
     } catch (e) {}
     persist(); invalidate(); renderAll();
     closeModal('modalAddPlayer');
-    toast(name + ' 님 추가 · 남은 ' + res.made.length + '경기를 새로 짰습니다' + (target === 2 ? ' (2라운드)' : ''));
+    // v1.7.1 — 작은 검정 토스트 대신 애니메이션 팝업(모든 화면 동시)이 알린다.
   }
 
   // ─────────────────────────── 진행 중 라운드 조정 (2라운드 → 1라운드 등)
@@ -3896,14 +3937,22 @@
       '\n계속할까요?';
     confirmDialog('라운드 조정', msg, '바꾸기').then(function (ok) {
       if (!ok) return;
+      var oldRounds = L.rounds === 2 ? 2 : 1;
       var keepIds = roundKeepIds(L, target);
       L.rounds = target;
       var plan = remainingPlan(L, keepIds);
       var res = applyRemaining(L, plan);
       addLog('🎚️ 라운드 ' + target + '라운드로 조정 → 완료 경기 그대로, 남은 ' + res.made.length + '경기 재편성' + (res.dropped ? ' · ' + res.dropped + '경기 정리' : ''));
+      emitActionAnim({
+        type: 'round',
+        title: '🎚️ ' + oldRounds + '라운드 → ' + target + '라운드',
+        sub: '완료 경기 그대로 · 남은 ' + res.made.length + '경기로 다시 짰습니다',
+        chips: [],
+        rows: actRowsOf(res.made, 'league')
+      });
       persist(); invalidate(); renderAll();
       closeModal('modalRound');
-      toast('라운드를 ' + target + '라운드로 바꿨습니다 · 남은 ' + res.made.length + '경기');
+      // v1.7.1 — 애니메이션 팝업이 알린다(토스트 생략)
     });
   }
 
@@ -3968,10 +4017,17 @@
       L.matches.sort(function (a, b) { return a.no - b.no; });
       L.matches.forEach(function (m, i) { m.no = i + 1; });
       addLog('➖ ' + name + ' 제외 → 완료 ' + st.done + '경기 기록 유지, 남은 ' + st.pend + '경기 정리');
+      emitActionAnim({
+        type: 'drop',
+        title: '➖ ' + name + ' 님 제외',
+        sub: '완료 ' + st.done + '경기 기록은 그대로 · 남은 ' + st.pend + '경기를 일정에서 정리했습니다',
+        chips: [{ name: name, k: 'out' }],
+        rows: actRowsOf(L.matches.filter(function (m) { return m.status !== 'done'; }), 'league')
+      });
       dropPick = '';
       persist(); invalidate(); renderAll();
       closeModal('modalDropPlayer');
-      toast(name + ' 님 제외 · 남은 ' + st.pend + '경기를 정리했습니다');
+      // v1.7.1 — 애니메이션 팝업이 알린다(토스트 생략)
     });
   }
 
@@ -4422,6 +4478,141 @@
     }
   }
 
+  // ─────────────────────── v1.7.1 — 액션 애니메이션 팝업(접속한 모든 화면에서 동시에)
+  //  · 인원 추가 · 인원 제외 · 라운드 조정 · 친선경기 다시 뽑기/로테이션 · 친선 중도 인원 추가
+  //  · 동작: 바꾼 기기가 state.actionAnim(고유 id·제목·바뀐 대진)을 Firebase에 같이 올린다.
+  //          모든 화면은 새 id를 처음 본 순간에만 2.9초짜리 팝업을 재생한다.
+  //  · 중복 재생 방지: 이 실행에서 이미 띄운 id(actShownId) + 이 기기가 마지막으로 띄운 id(localStorage).
+  //  · 새로고침·늦은 접속: ACT_GUARD_MS(20초)보다 오래된 이벤트는 재생하지 않는다.
+  var ACT_MS = 2900;        // 팝업이 화면에 떠 있는 시간 2.9초 (요구 2.5~3.5초)
+  var ACT_GUARD_MS = 20000; // 이보다 오래된 이벤트는 재생하지 않는다
+  var actTimer = null;
+  var actShownId = null;
+  var ACT_TYPES = { add: 1, drop: 1, round: 1, event: 1, eventadd: 1 };
+  var ACT_KICKER = {
+    add: 'ROSTER IN', drop: 'ROSTER OUT', round: 'ROUND CHANGE',
+    event: 'EVENT DRAW', eventadd: 'EVENT ROSTER'
+  };
+
+  function actLastId() { try { return localStorage.getItem(LS_ACT) || ''; } catch (e) { return ''; } }
+  function actMarkId(id) { try { localStorage.setItem(LS_ACT, id); } catch (e) {} }
+
+  function sanitizeActionAnim(a) {
+    if (!a || typeof a !== 'object' || Array.isArray(a)) return null;
+    var ts = Number(a.ts) || 0;
+    if (!ts) return null;
+    var type = ACT_TYPES[a.type] ? a.type : 'event';
+    var chips = [];
+    if (Array.isArray(a.chips)) {
+      a.chips.slice(0, 4).forEach(function (c) {
+        if (!c || typeof c !== 'object') return;
+        var nm = String(c.name == null ? '' : c.name).trim();
+        if (!nm) return;
+        chips.push({ name: nm, k: c.k === 'out' ? 'out' : 'in' });
+      });
+    }
+    var rows = [];
+    if (Array.isArray(a.rows)) {
+      a.rows.slice(0, 4).forEach(function (r) {
+        if (!r || typeof r !== 'object') return;
+        var x = String(r.a == null ? '' : r.a).trim(), y = String(r.b == null ? '' : r.b).trim();
+        if (!x || !y) return;
+        rows.push({ no: Number(r.no) || 0, a: x, b: y });
+      });
+    }
+    return {
+      id: String(a.id || ''),
+      type: type,
+      title: String(a.title || '').slice(0, 60),
+      sub: String(a.sub || '').slice(0, 90),
+      chips: chips,
+      rows: rows,
+      ts: ts,
+      by: String(a.by || '')
+    };
+  }
+
+  // 바꾼 기기: 상태에 담아 두기만 한다 — persist() → renderAll() 이 이 화면에서도 바로 재생한다.
+  function emitActionAnim(spec) {
+    state.actionAnim = {
+      id: uid(),
+      type: ACT_TYPES[spec.type] ? spec.type : 'event',
+      title: spec.title || '',
+      sub: spec.sub || '',
+      chips: spec.chips || [],
+      rows: spec.rows || [],
+      ts: Date.now(),
+      by: editorName()
+    };
+    return state.actionAnim;
+  }
+
+  function actRowsOf(matches, kind) {
+    return (matches || []).slice(0, 3).map(function (m) {
+      return { no: m.no || 0, a: sideName(kind, m.a), b: sideName(kind, m.b) };
+    });
+  }
+
+  function actionAnimHide() {
+    clearTimeout(actTimer); actTimer = null;
+    var veil = $('#actVeil'), box = $('#actBox');
+    if (box) box.classList.add('out');
+    setTimeout(function () {
+      if (veil) { veil.classList.remove('show'); veil.setAttribute('aria-hidden', 'true'); }
+      if (box) box.classList.remove('out');
+    }, 260);
+  }
+
+  function actionAnimPlay(a) {
+    var veil = $('#actVeil');
+    if (!veil) return;
+    var kick = $('#actKicker'), title = $('#actTitle'), sub = $('#actSub');
+    var chips = $('#actChips'), rows = $('#actRows'), bar = $('#actBar');
+    var icon = a.type === 'add' ? '➕' : a.type === 'drop' ? '➖' : a.type === 'round' ? '🎚️' : a.type === 'eventadd' ? '🎲' : '🎲';
+    if (kick) kick.textContent = icon + ' ' + (ACT_KICKER[a.type] || 'UPDATE');
+    if (title) title.textContent = a.title || '라인업이 바뀌었습니다';
+    if (sub) sub.textContent = a.sub || '';
+    if (sub) sub.hidden = !a.sub;
+    if (chips) {
+      chips.innerHTML = a.chips.map(function (c, i) {
+        return '<span class="act-chip ' + c.k + '" style="animation-delay:' + (0.06 + i * 0.08).toFixed(2) + 's">' +
+          (c.k === 'out' ? '✕ ' : '＋ ') + esc(c.name) + '</span>';
+      }).join('');
+    }
+    if (rows) {
+      rows.innerHTML = a.rows.map(function (r, i) {
+        return '<div class="act-row" style="animation-delay:' + (0.18 + i * 0.13).toFixed(2) + 's">' +
+          '<span class="ar-no">' + (r.no ? r.no + '경기' : '대진') + '</span>' +
+          '<span class="ar-a">' + esc(r.a) + '</span>' +
+          '<span class="ar-vs">vs</span>' +
+          '<span class="ar-b">' + esc(r.b) + '</span></div>';
+      }).join('');
+    }
+    if (bar) bar.style.width = '0%';
+    veil.classList.add('show');
+    veil.setAttribute('aria-hidden', 'false');
+    // 진행 막대 — popup 이 떠 있는 시간과 같게
+    setTimeout(function () {
+      if (!bar) return;
+      bar.style.transition = 'width ' + (ACT_MS - 260) + 'ms linear';
+      bar.style.width = '100%';
+    }, 30);
+    clearTimeout(actTimer);
+    actTimer = setTimeout(function () { actionAnimHide(); }, ACT_MS);
+  }
+
+  // 렌더할 때마다: 새 액션 이벤트가 있으면 한 번만 재생한다.
+  function syncActionAnim() {
+    var a = sanitizeActionAnim(state.actionAnim);
+    if (!a || !a.id) return;
+    if (Date.now() - a.ts > ACT_GUARD_MS) return;   // 오래된 이벤트 — 새로고침·늦은 접속에서는 조용히 넘어간다
+    if (a.id === actShownId) return;                 // 이 실행에서 이미 재생
+    if (a.id === actLastId()) return;                // 이 기기가 이미 본 이벤트
+    actShownId = a.id;
+    actMarkId(a.id);
+    actionAnimPlay(a);
+  }
+
   // 새 리그의 실제 값(이름·회차·참가자·대진)을 미리 계산한다 — 연출이 멈추는 대진과 확정 대진이 어긋나지 않게.
   function planLeague(parts) {
     var date = $('#newDate').value || kstDate();
@@ -4713,6 +4904,13 @@
     evAddName = '';
     if ($('#evAddName')) $('#evAddName').value = '';
     addLog('👤 친선경기 인원 추가 — ' + name + ' ' + entries.length + '판 연속 (' + opps.join(' → ') + ')');
+    emitActionAnim({
+      type: 'eventadd',
+      title: '➕ ' + name + ' 님 친선경기 합류',
+      sub: entries.length + '판 추가 · ' + opps.join(' → ') + ' 순서로 연속 출전',
+      chips: [{ name: name, k: 'in' }],
+      rows: actRowsOf(entries, 'event')
+    });
     try {
       var roster = loadRoster() || [];
       if (!roster.some(function (p) { return String(p.name || '').trim() === name; })) {
@@ -4721,7 +4919,7 @@
       }
     } catch (e) {}
     persist(); invalidate(); renderAll();
-    toast(name + ' 님 ' + entries.length + '판 추가 · 연속 출전');
+    // v1.7.1 — 애니메이션 팝업이 알린다(토스트 생략)
   }
 
   function toggleEventChip(name) {
@@ -5602,11 +5800,12 @@
         !$('#btnDropPlayer') || !$('#btnRoundAdjust') || !$('#modalRound') || !$('#modalDropPlayer') ||
         !$('#evBuildMode') || !$('#evRankBox') || !$('#evAddPanel') || !$('#tab-suggest') || !$('#suggList') ||
         !$('#goalFx') || !$('#goalFxChk') || !$('#awardsVeil') || !$('#awCards') || !$('#awClose') ||
+        !$('#actVeil') || !$('#actRows') || !$('#actChips') || !$('#actBar') ||
         !$('#awShout') || !$('#awIntro') ||
         !$('#evMode') || !$('#ev22Chips') || !$('#btnStart22') || !$('#ev22Board') ||
         !verMeta || verMeta.getAttribute('content') !== APP_VERSION ||
         !gmSel || !gmSel.querySelector('option[value="gemini-3.5-flash-lite"]')) {
-      var RK = 'fcleague.reload.v170';
+      var RK = 'fcleague.reload.v171';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {

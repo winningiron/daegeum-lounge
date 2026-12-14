@@ -1486,3 +1486,143 @@ body.aw-open{overflow:hidden}
   .live-actions{grid-template-columns:1fr 1fr}
   .live-actions #btnCopy,.live-actions #btnUndoScore,.live-actions #btnClearLeague{grid-column:1 / -1}
 }
+
+/* ══════════════════════════════════════════════════════════════
+   v1.7.1 — 경기중(LIVE) 카드 강조 · 실시간 스코어 시인성 · 액션 애니메이션 팝업
+   ══════════════════════════════════════════════════════════════ */
+:root{
+  --live:#c8102e;
+  --live-2:#8f0a1d;
+  --live-border:rgba(200,16,46,.58);
+  --live-glow:0 0 0 1px rgba(200,16,46,.12), 0 0 24px -2px rgba(200,16,46,.34), 0 16px 34px -22px rgba(80,45,20,.55);
+  --live-chip:rgba(13,122,83,.13);
+  --live-chip-line:rgba(13,122,83,.30);
+}
+html[data-theme="dark"]{
+  --live:#ff5a6e;
+  --live-2:#e32744;
+  --live-border:rgba(255,90,110,.74);
+  --live-glow:0 0 0 1px rgba(255,90,110,.18), 0 0 26px -2px rgba(255,90,110,.40), 0 16px 34px -22px rgba(0,0,0,.8);
+  --live-chip:rgba(74,222,128,.16);
+  --live-chip-line:rgba(74,222,128,.34);
+}
+
+/* LIVE 배지 — 빨간 알약 + 깜빡이는 점 (예전 작은 빨간 글씨 대신) */
+.tl-live{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:2px 8px 2px 7px;border-radius:999px;
+  background:linear-gradient(180deg,var(--live),var(--live-2));
+  color:#fff !important;font-size:10px;font-weight:900;line-height:1.5;
+  letter-spacing:.04em;white-space:nowrap;
+  box-shadow:0 3px 10px -4px rgba(200,16,46,.8);
+  animation:liveBadge 1.6s ease-in-out infinite;
+}
+.tl-live .tl-dot{width:5px;height:5px;border-radius:50%;background:#fff;animation:liveDot 1.1s ease-out infinite}
+@keyframes liveBadge{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes liveDot{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9)}70%{box-shadow:0 0 0 5px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+
+/* 경기중 카드 — 2.5px 강조 테두리 + 글로우 + 위쪽 강조선 */
+.tl-card.is-live,.ev-card.is-live{border:2.5px solid var(--live-border);box-shadow:var(--live-glow)}
+.tl-card.is-live::after,.ev-card.is-live::after{
+  content:"";position:absolute;left:0;right:0;top:0;height:3px;pointer-events:none;
+  background:linear-gradient(90deg,var(--live),#ffb03b 55%,var(--live));opacity:.92;
+}
+.ev-card.is-live{border-radius:14px;overflow:hidden}
+
+/* 카드 가운데 실시간 스코어 — 완료 카드의 결과처럼 크고 굵고 선명하게 */
+.tl-card .tl-score.live,.ev-card .tl-score.live{
+  font-size:38px;font-weight:900;line-height:1;letter-spacing:0;
+  color:var(--txt);padding:2px 10px;border-radius:13px;
+  background:var(--live-chip);box-shadow:inset 0 0 0 1.5px var(--live-chip-line);
+  animation:scorePop .5s ease, liveScoreGlow 2.4s ease-in-out infinite;
+}
+.ev-card .tl-score.ev.live{font-size:32px;padding:1px 9px;border-radius:11px}
+.tl-card .tl-score.live b,.ev-card .tl-score.live b{color:var(--green);text-shadow:0 2px 12px rgba(13,122,83,.22)}
+.tl-card .tl-score.live i,.ev-card .tl-score.live i{font-size:.54em;margin:0 3px;color:var(--muted)}
+@keyframes liveScoreGlow{
+  0%,100%{box-shadow:inset 0 0 0 1.5px var(--live-chip-line)}
+  50%{box-shadow:inset 0 0 0 2.5px var(--live-chip-line), 0 0 18px -3px var(--live-chip)}
+}
+
+/* 실시간 골 줄의 점수도 크게 — '작은 초록 글씨' 문제 해결 */
+.gl-live{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:22px;font-weight:900;line-height:1;color:var(--green);
+  padding:3px 10px;border-radius:11px;background:var(--card);
+  box-shadow:inset 0 0 0 1.5px var(--live-chip-line);
+  font-variant-numeric:tabular-nums;letter-spacing:.01em;
+}
+.gl-live .gl-dot{width:7px;height:7px;border-radius:50%;background:var(--live);flex:none}
+
+/* 좁은 폰에서도 가운데 점수가 넘치지 않게 */
+@media (max-width:430px){
+  .tl-card .tl-score.live{font-size:34px;padding:1px 8px}
+  .ev-card .tl-score.ev.live{font-size:29px;padding:1px 7px}
+  .gl-live{font-size:20px;padding:3px 9px}
+}
+@media (max-width:360px){
+  .tl-card .tl-score.live{font-size:29px;padding:1px 6px;border-radius:11px}
+  .ev-card .tl-score.ev.live{font-size:25px}
+  .gl-live{font-size:18px}
+}
+
+/* ── 액션 애니메이션 팝업 (인원 추가·제외·라운드 조정·친선 인원 추가) ── */
+.act-veil{
+  position:fixed;inset:0;z-index:270;display:none;align-items:center;justify-content:center;padding:18px;
+  background:radial-gradient(620px 340px at 50% 42%,rgba(24,12,8,.30),rgba(8,4,3,.62));
+  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+}
+.act-veil.show{display:flex;animation:actFade .18s ease}
+@keyframes actFade{from{opacity:0}to{opacity:1}}
+.act-box{
+  position:relative;width:100%;max-width:344px;padding:17px 17px 13px;border-radius:22px;text-align:center;overflow:hidden;
+  background:linear-gradient(160deg,var(--card),var(--card2) 96%);
+  border:1px solid rgba(var(--acc-rgb),.32);
+  box-shadow:0 40px 90px -40px rgba(20,8,4,.78), inset 0 0 0 1px rgba(255,255,255,.55);
+  animation:actPop .44s cubic-bezier(.2,.95,.25,1.06);
+}
+html[data-theme="dark"] .act-box{box-shadow:0 40px 90px -34px rgba(0,0,0,.92), inset 0 0 0 1px rgba(255,255,255,.06)}
+@keyframes actPop{0%{transform:scale(.86) translateY(14px);opacity:0}62%{transform:scale(1.02) translateY(0);opacity:1}100%{transform:scale(1)}}
+.act-box.out{animation:actOut .26s ease forwards}
+@keyframes actOut{to{transform:scale(.94);opacity:0}}
+.act-kicker{display:flex;align-items:center;justify-content:center;gap:6px;font-size:9.5px;font-weight:900;letter-spacing:.28em;color:var(--accent)}
+html[data-theme="dark"] .act-kicker{color:var(--accent)}
+.act-title{font-size:20px;font-weight:900;line-height:1.25;margin-top:5px;letter-spacing:-.01em}
+.act-sub{font-size:12px;font-weight:700;color:var(--muted);margin-top:5px;line-height:1.4}
+.act-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:11px}
+.act-chips:empty{display:none}
+.act-chip{
+  display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;
+  font-size:13px;font-weight:900;background:var(--accent-soft);border:1px solid rgba(var(--acc-rgb),.32);color:var(--accent-d);
+  animation:actChip .52s cubic-bezier(.2,.9,.3,1.12) both;
+}
+html[data-theme="dark"] .act-chip{color:var(--accent)}
+.act-chip.in{border-color:rgba(13,122,83,.45);background:var(--green-soft);color:var(--green)}
+.act-chip.out{border-color:rgba(200,16,46,.42);background:var(--red-soft);color:var(--red);text-decoration:line-through}
+@keyframes actChip{0%{transform:translateY(10px) scale(.8);opacity:0}100%{transform:none;opacity:1}}
+.act-rows{display:grid;gap:5px;margin-top:12px;perspective:640px}
+.act-rows:empty{display:none}
+.act-row{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;
+  padding:6px 9px;border-radius:10px;background:var(--input-bg);border:1px solid var(--line-soft);font-size:12px;
+  animation:actRow .55s cubic-bezier(.2,.9,.3,1.05) both;
+}
+.act-row .ar-no{font-size:9.5px;font-weight:900;color:var(--muted);white-space:nowrap}
+.act-row .ar-a{text-align:right;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act-row .ar-b{text-align:left;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act-row .ar-vs{font-size:9.5px;font-weight:900;color:var(--muted)}
+@keyframes actRow{0%{transform:rotateX(-72deg) translateY(-6px);opacity:0}100%{transform:none;opacity:1}}
+.act-bar{height:4px;border-radius:99px;background:var(--track);margin-top:13px;overflow:hidden}
+.act-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),#ffb03b)}
+html[data-theme="dark"] .act-bar i{background:linear-gradient(90deg,var(--accent),#ffd23b)}
+
+@media (max-width:390px){
+  .act-box{padding:15px 14px 12px;border-radius:20px}
+  .act-title{font-size:18px}
+  .act-row{font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  .act-veil.show,.act-box,.act-chip,.act-row{animation:none}
+  .tl-live,.tl-live .tl-dot,.tl-card .tl-score.live,.ev-card .tl-score.live{animation:none}
+  .act-veil.show{opacity:1}
+}
