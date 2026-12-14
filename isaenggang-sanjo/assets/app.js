@@ -611,14 +611,20 @@
       const pg = pages.get(s.page);
       s.top = pg ? pg.top + s.y0 * pg.h : 0;
     });
-    // 한 줄 동안 화면이 다음 줄만큼 올라가므로, 그만큼을 미리 내려 두어야 줄이 헤더에 가리지 않는다
+    // 지금 연주하는 줄은 늘 화면 세로 가운데(가시 영역의 47%) 부근에 둔다.
+    // 한 줄을 연주하는 동안 화면은 다음 줄까지의 높이(step)만큼 위로 올라가므로,
+    // 줄이 놓일 자리(focal)는 47% 지점에 step의 절반을 더한 곳 — 올라가는 동안
+    // 중심을 기준으로 위아래로 반씩 움직여, 줄 위로도 아래로도 악보가 넉넉히 남는다.
+    // (예전에는 band.top + step 으로 두어 연주하는 줄이 화면 맨 위 가장자리에 붙었다)
     const band = bandRect();
+    const bandH = Math.max(1, band.bottom - band.top);
+    const centerY = band.top + bandH * 0.47;
     SYS.forEach(function (s, i) {
       const next = SYS[i + 1];
       const step = next ? Math.max(0, next.top - s.top) : 0;
       const h = lineHeightOf(s.bar);
-      let f = band.top + step;
-      const hi = band.bottom - h;
+      let f = centerY + step / 2;
+      const hi = band.bottom - Math.max(h, step);   // 줄 아래로 다음 줄이 보일 자리를 남긴다
       if (f > hi) f = hi;
       if (f < band.top) f = band.top;
       s.focal = f;
@@ -989,7 +995,11 @@
   // 스크롤바를 끌거나 키보드로 움직여도 사용자가 본 것으로 친다(우리가 옮긴 값과 다르면)
   document.addEventListener("scroll", function (e) {
     const t = e.target;
-    const main = t === document || t === document.documentElement || t === document.body || t === elScore;
+    // 지금 실제로 스크롤되는 곳(전체화면이면 악보 상자, 아니면 문서)의 사건만 사용자가 민 것으로 본다.
+    // 전체화면을 여닫는 순간 문서 쪽 스크롤 사건이 섞여 들어와 따라가기가 2.6초 멈추던 것을 막는다.
+    const main = isFullscreen()
+      ? (t === elScore)
+      : (t === document || t === document.documentElement || t === document.body);
     if (!main) return;
     if (Math.abs(scrollInfo().get() - expectedScroll) > 30) userScrollAt = Date.now();
   }, { capture: true, passive: true });
@@ -1006,6 +1016,10 @@
     resizeTimer = setTimeout(function () {
       resizeTimer = null;
       geomDirty = true;
+      // 창을 바꾸면 우리가 다시 자리를 잡는 과정에서 scroll 사건이 따라 붙는다 —
+      // 그것을 '사용자가 민 것'으로 오해해 따라가기가 2.6초 멈추지 않게 지운다
+      userScrollAt = 0;
+      follow = true;
       if (isPlaying()) { smoothY = null; if (smoothOn) startFollow(); }
       else recenter(curBar, true);
     }, 180);
