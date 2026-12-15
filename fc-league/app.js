@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.7.3'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.7.4'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -2027,12 +2027,14 @@
       '</article>';
   }
 
+  // v1.7.4 — 시상식(우승 배너)은 경기 목록 '바로 아래'(하단 액션 버튼 위)에 붙는다.
+  //  마지막 경기를 저장한 사람이 화면을 위로 올리지 않아도 그 자리에서 우승을 보게 하려는 것.
   function finishBannerHTML(rows) {
     var champs = rows.filter(function (r) { return r.rank === 1; });
     var name = champs.map(function (c) { return c.name; }).join(' · ');
     var pts = champs[0] ? champs[0].pts : 0;
     var gd = champs[0] ? champs[0].gd : 0;
-    return '<div class="tl-finish">' +
+    return '<div class="tl-finish" id="finishBanner">' +
       '<div class="tf-top">🏁 LEAGUE FINISHED</div>' +
       '<div class="tf-name">🏆 ' + esc(name) + '</div>' +
       '<div class="tf-sub">' + (champs.length > 1 ? '공동 우승' : '우승') + ' · 승점 ' + pts + ' · 득실 ' + signed(gd) + '</div>' +
@@ -2071,13 +2073,14 @@
     var nextId = demo ? null : (pending[1] ? pending[1].id : null);
     var html = '';
     if (demo) html += emptyStartHTML();
-    if (!pending.length) html += finishBannerHTML(rows);
     var scn = demo ? null : lastMatchScenarioCached(L);
     L.matches.forEach(function (m) {
       var kind = m.status === 'done' ? 'done' : (m.id === nowId ? 'now' : (m.id === nextId ? 'next' : 'up'));
       html += timelineCardHTML(m, kind);
       if (scn && m.id === scn.match.id) html += scenarioHTML(scn);
     });
+    // v1.7.4 — 모든 경기가 끝나면 우승 배너를 마지막 경기 카드 아래(하단 버튼 위)에 붙인다.
+    if (!pending.length) html += finishBannerHTML(rows);
     el.innerHTML = html;
   }
 
@@ -2205,18 +2208,7 @@
     var doneN = ev.entries.filter(function (e) { return e.status === 'done'; }).length;
     var st = $('#evRankState');
     if (st) st.textContent = doneN + '/' + ev.entries.length + '판 반영' + (doneN < ev.entries.length ? ' · 진행 중' : ' · 종료');
-    var champ = $('#evChamp');
-    var leads = eventLeaders(ev);
-    var all = eventAllDone(ev);
-    if (champ) {
-      champ.hidden = !(all && leads.length);
-      if (all && leads.length) {
-        champ.innerHTML = '<span class="ec-k">🏆 친선경기 우승</span>' +
-          '<b>' + leads.map(function (r) { return esc(r.name); }).join(' · ') + '</b>' +
-          '<span class="ec-sub">' + (leads.length > 1 ? '공동 우승 · ' : '') +
-          leads[0].w + '승 ' + leads[0].d + '무 ' + leads[0].l + '패 (' + leads[0].played + '판) · 경기당 승점 ' + leads[0].ppg.toFixed(2) + '</span>';
-      }
-    }
+    // v1.7.4 — 우승 배너는 순위표 안이 아니라 경기 목록 바로 아래(#evFinish)에서 그린다.
     var body = $('#evRankBody');
     if (!body) return;
     var rankCount = {};
@@ -2242,6 +2234,23 @@
     }).join('');
   }
 
+  // v1.7.4 — 친선경기도 마지막 판이 끝나면 우승 배너를 경기 목록 바로 아래(하단 버튼 위)에.
+  //  리그 종료 배너와 같은 모양(.tl-finish)으로 맞춰 두 탭이 같은 자리에서 같은 것을 보여 준다.
+  function eventFinishHTML(ev) {
+    var leads = eventLeaders(ev);
+    if (!leads.length) return '';
+    var lead = leads[0];
+    return '<div class="tl-finish ev-finish" id="evFinishBanner">' +
+      '<div class="tf-top">🏁 FRIENDLY FINISHED</div>' +
+      '<div class="tf-name">🏆 ' + leads.map(function (r) { return esc(r.name); }).join(' · ') + '</div>' +
+      '<div class="tf-sub">' + (leads.length > 1 ? '공동 우승' : '우승') + ' · ' +
+        lead.w + '승 ' + lead.d + '무 ' + lead.l + '패 (' + lead.played + '판) · 경기당 승점 ' + lead.ppg.toFixed(2) + '</div>' +
+      '<div class="tf-acts">' +
+        '<button class="btn sm ghost" data-act="copy" type="button">📋 결과 복사</button>' +
+        '<button class="btn sm" data-act="eventReroll" type="button">🔄 다시 뽑기</button>' +
+      '</div></div>';
+  }
+
   // ─────────────────────────── 렌더: 친선경기
   function renderEvent() {
     var ev = state.event;
@@ -2260,6 +2269,8 @@
     if (!has) {
       var list0 = $('#eventList');
       if (list0) list0.innerHTML = '';
+      var fin0 = $('#evFinish');
+      if (fin0) fin0.innerHTML = '';
       var ap0 = $('#evAddPanel');
       if (ap0) ap0.hidden = true;
       return;
@@ -2313,6 +2324,9 @@
           '<div class="tl-acts">' + arrows + goalBtn + btn + '</div></div>' +
         '</article>';
     }).join('');
+    // v1.7.4 — 마지막 판까지 끝나면 경기 목록 바로 아래(하단 버튼 위)에 우승 배너
+    var fin = $('#evFinish');
+    if (fin) fin.innerHTML = eventAllDone(ev) ? eventFinishHTML(ev) : '';
   }
 
   // ─────────────────────────── 건의사항 게시판 (Firebase 상태에 함께 저장 · 실시간 공유)
@@ -3438,13 +3452,13 @@
 
   // ─────────────────────────── 업데이트 안내
   var UPDATE_NOTES = {
-    version: '1.7.3',
+    version: '1.7.4',
     date: '2026-12-15',
     items: [
-      { icon: '⏭️', title: '다음 경기를 팝업의 주인공으로', text: '경기 저장 뒤 뜨는 팝업에서 방금 점수는 위에 한 줄로 정리하고, 다음에 할 경기를 큼직한 카드로 보여 줍니다. 양 선수 이름·구단 엠블럼·VS를 크게, 몇 경기(판)인지와 남은 경기 수도 함께 나옵니다. 리그·친선경기 공통입니다.' },
-      { icon: '📊', title: '친선경기 순위표도 리그처럼', text: '친선경기 순위를 카드 대신 리그 순위표와 같은 표로 바꿨습니다. 순위 · 참가자 · 경기 · 승점 · 승 · 무 · 패 · 득 · 실 · 득실차 · 경기당 승점이 390px 폰에서도 가로 넘침 없이 한눈에 들어옵니다.' },
-      { icon: '🔢', title: '정렬·공동 순위는 그대로', text: '경기 수가 달라도 공정하게 비교하려고 경기당 승점 → 경기당 득실차 → 경기당 득점 → 승리 수 순으로 정렬하고, 공동 순위와 친선경기 우승 배너도 그대로입니다.' },
-      { icon: '🖼️', title: '이전 버전 기능도 그대로', text: '리그/친선경기 삭제 분리·되돌리기, 친선경기 순서 변경, 차수 중복 수정(1.7.2), 실시간 골·경기중 큰 스코어·액션 애니메이션(1.7.1), 인원 추가·제외·라운드 조정·건의사항 게시판(1.7.0)은 그대로 있습니다.' }
+      { icon: '🏁', title: '시상식을 경기 목록 바로 아래로', text: '리그의 마지막 경기를 저장하면 우승 배너(🏆 우승자·승점·득실 + [🏆 시상식]·[🎉 세레머니])가 맨 위가 아니라 마지막 경기 카드 바로 아래, 하단 버튼 위에 나옵니다. 화면을 위로 올리지 않아도 그 자리에서 우승을 확인하고 시상식을 열 수 있습니다.' },
+      { icon: '🎲', title: '친선경기도 같은 자리에서', text: '친선경기도 마지막 판까지 끝나면 우승 배너가 경기 목록 바로 아래(하단 버튼 위)에 나옵니다. 순위표 안에 있던 우승 표시는 이 배너로 옮겨 두 번 보이지 않게 했습니다.' },
+      { icon: '🧭', title: '경기 중에는 그대로', text: '경기가 남아 있는 동안에는 종료 배너가 뜨지 않고, 순위표·경기 타임라인·다음 경기 안내도 이전과 같습니다. 마지막 경기 경우의 수 안내도 그 자리에 그대로 나옵니다.' },
+      { icon: '🖼️', title: '이전 버전 기능도 그대로', text: '다음 경기를 팝업의 주인공으로(1.7.3), 친선경기 풀 스탯 순위표(1.7.3), 삭제 분리·되돌리기·순서 변경(1.7.2), 실시간 골·액션 애니메이션(1.7.1), 인원 추가·제외·라운드 조정·건의사항(1.7.0)은 그대로 있습니다.' }
     ]
   };
 
@@ -5993,10 +6007,10 @@
         !$('#goalFx') || !$('#goalFxChk') || !$('#awardsVeil') || !$('#awCards') || !$('#awClose') ||
         !$('#actVeil') || !$('#actRows') || !$('#actChips') || !$('#actBar') ||
         !$('#awShout') || !$('#awIntro') ||
-        !$('#evMode') || !$('#ev22Chips') || !$('#btnStart22') || !$('#ev22Board') ||
+        !$('#evMode') || !$('#ev22Chips') || !$('#btnStart22') || !$('#ev22Board') || !$('#evFinish') ||
         !verMeta || verMeta.getAttribute('content') !== APP_VERSION ||
         !gmSel || !gmSel.querySelector('option[value="gemini-3.5-flash-lite"]')) {
-      var RK = 'fcleague.reload.v173';
+      var RK = 'fcleague.reload.v174';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {

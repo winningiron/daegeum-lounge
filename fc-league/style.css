@@ -481,6 +481,12 @@ html[data-theme="dark"] .tl-card.next{border-color:rgba(73,184,255,.32)}
 .tl-finish .tf-sub{font-size:12px;color:var(--muted);margin-top:2px}
 .tl-finish .tf-acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 
+/* v1.7.4 — 시상식(우승 배너)은 경기 목록 바로 아래, 하단 버튼 위 */
+.timeline .tl-finish{margin-top:2px}
+.ev-finish-slot{margin-top:8px}
+.ev-finish-slot:empty{display:none;margin:0}
+.ev-finish .tf-acts{margin-top:8px}
+
 /* 깜빡이는 LIVE 배지 (하단 탭) */
 .live-badge{
   display:inline-flex;align-items:center;gap:5px;flex:none;

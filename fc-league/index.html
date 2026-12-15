@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#faf6f0" id="metaTheme">
 <meta name="description" content="EA Sports FC 온라인 미니리그 실시간 순위·경기 타임라인 라운지">
-<meta name="fc-app-version" content="1.7.3">
+<meta name="fc-app-version" content="1.7.4">
 <title>⚽ FC 미니리그 라운지</title>
 <!-- 링크 공유(카톡·문자) 미리보기 -->
 <meta property="og:type" content="website">
@@ -22,7 +22,7 @@
 <meta name="twitter:description" content="친구끼리 실시간 순위 · 대진 추첨 · 1:1 상대 전적을 한 화면에서.">
 <meta name="twitter:image" content="https://winningiron.github.io/daegeum-lounge/fc-league/assets/og-thumb.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=1.7.3">
+<link rel="stylesheet" href="style.css?v=1.7.4">
 <script>
 /* 저장된 테마를 첫 페인트 전에 적용해 깜빡임을 막는다 (기본: 라이트) */
 try{document.documentElement.setAttribute('data-theme',localStorage.getItem('fcleague.theme.v1')==='dark'?'dark':'light');}catch(e){}
@@ -60,7 +60,7 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       <span class="progress-text" id="progressText">0 / 0경기 완료</span>
       <span class="hdr-sub-right">
         <span class="defending" id="defendingChip">디펜딩 챔피언 —</span>
-        <span class="ver-chip" id="verChip" role="button" tabindex="0" title="앱 버전 v1.7.3 · 업데이트 내역 보기" aria-label="앱 버전 v1.7.3, 업데이트 내역 보기">v1.7.3</span>
+        <span class="ver-chip" id="verChip" role="button" tabindex="0" title="앱 버전 v1.7.4 · 업데이트 내역 보기" aria-label="앱 버전 v1.7.4, 업데이트 내역 보기">v1.7.4</span>
       </span>
     </div>
     <div class="progressbar"><i id="progressBar" style="width:0%"></i></div>
@@ -231,7 +231,6 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
             <h3>📊 친선경기 순위 <span class="muted small" id="evRankState"></span></h3>
             <span class="hint">경기당 승점 › 경기당 득실 › 경기당 득점</span>
           </div>
-          <div class="ev-rank-champ" id="evChamp" hidden></div>
           <div class="ev-table-wrap">
             <table class="standings-table ev-st" id="evRankTable">
               <colgroup>
@@ -255,6 +254,8 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
         </div>
 
         <div id="eventList" class="event-list"></div>
+        <!-- v1.7.4 — 친선경기 시상식(우승 배너)은 경기 목록 바로 아래, 하단 버튼 위 -->
+        <div id="evFinish" class="ev-finish-slot"></div>
         <div class="row gap wrap event-acts">
           <button class="btn ghost sm" data-act="evAddToggle" id="btnEvAdd" type="button">👤 친선 인원 추가</button>
           <button class="btn ghost sm" data-act="eventReroll" type="button">🔄 다시 뽑기</button>
@@ -532,7 +533,7 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
 
       <section class="set-sec">
         <h4>📣 앱 정보</h4>
-        <p class="muted small">현재 버전 <b>v1.7.3</b> — 업데이트 내역은 언제든 다시 볼 수 있습니다.</p>
+        <p class="muted small">현재 버전 <b>v1.7.4</b> — 업데이트 내역은 언제든 다시 볼 수 있습니다.</p>
         <button class="btn ghost sm" id="btnNewsOpen" type="button">📣 업데이트 내역 보기</button>
       </section>
 
@@ -761,9 +762,9 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   <div class="modal-box news-box">
     <div class="modal-head"><h3>📣 업데이트 내역</h3><button class="btn ghost icon close" data-close type="button">✕</button></div>
     <div class="modal-body">
-      <div class="news-lead"><b>v1.7.3</b><span id="newsVersion">2026-12-15</span></div>
+      <div class="news-lead"><b>v1.7.4</b><span id="newsVersion">2026-12-15</span></div>
       <ul class="news-list" id="newsList"></ul>
-      <p class="hint">이 안내는 헤더의 <b>버전 표기(v1.7.3)</b>나 <b>📣 업데이트 내역</b> 버튼으로 언제든 다시 볼 수 있습니다.</p>
+      <p class="hint">이 안내는 헤더의 <b>버전 표기(v1.7.4)</b>나 <b>📣 업데이트 내역</b> 버튼으로 언제든 다시 볼 수 있습니다.</p>
       <div class="row gap right">
         <button class="btn ghost" id="btnNewsNever" type="button">이 버전 다시 보지 않기</button>
         <button class="btn primary" id="btnNewsClose" type="button">닫기</button>
@@ -794,6 +795,6 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   </div>
 </div>
 
-<script src="app.js?v=1.7.3"></script>
+<script src="app.js?v=1.7.4"></script>
 </body>
 </html>
