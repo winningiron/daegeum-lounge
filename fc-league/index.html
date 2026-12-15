@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#faf6f0" id="metaTheme">
 <meta name="description" content="EA Sports FC 온라인 미니리그 실시간 순위·경기 타임라인 라운지">
-<meta name="fc-app-version" content="1.7.2">
+<meta name="fc-app-version" content="1.7.3">
 <title>⚽ FC 미니리그 라운지</title>
 <!-- 링크 공유(카톡·문자) 미리보기 -->
 <meta property="og:type" content="website">
@@ -22,7 +22,7 @@
 <meta name="twitter:description" content="친구끼리 실시간 순위 · 대진 추첨 · 1:1 상대 전적을 한 화면에서.">
 <meta name="twitter:image" content="https://winningiron.github.io/daegeum-lounge/fc-league/assets/og-thumb.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=1.7.2">
+<link rel="stylesheet" href="style.css?v=1.7.3">
 <script>
 /* 저장된 테마를 첫 페인트 전에 적용해 깜빡임을 막는다 (기본: 라이트) */
 try{document.documentElement.setAttribute('data-theme',localStorage.getItem('fcleague.theme.v1')==='dark'?'dark':'light');}catch(e){}
@@ -60,7 +60,7 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
       <span class="progress-text" id="progressText">0 / 0경기 완료</span>
       <span class="hdr-sub-right">
         <span class="defending" id="defendingChip">디펜딩 챔피언 —</span>
-        <span class="ver-chip" id="verChip" role="button" tabindex="0" title="앱 버전 v1.7.2 · 업데이트 내역 보기" aria-label="앱 버전 v1.7.2, 업데이트 내역 보기">v1.7.2</span>
+        <span class="ver-chip" id="verChip" role="button" tabindex="0" title="앱 버전 v1.7.3 · 업데이트 내역 보기" aria-label="앱 버전 v1.7.3, 업데이트 내역 보기">v1.7.3</span>
       </span>
     </div>
     <div class="progressbar"><i id="progressBar" style="width:0%"></i></div>
@@ -225,14 +225,32 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
         </div>
         <div class="ev-bet" id="eventBet" hidden></div>
 
-        <!-- 친선경기 실시간 순위 — 한 줄에 한 명씩, 결과가 들어오는 대로 바로 바뀐다 -->
+        <!-- 친선경기 순위 — 리그 순위표와 같은 풀 스탯 표. 결과가 들어오는 대로 바로 바뀌다 -->
         <div class="ev-rank-box" id="evRankBox">
           <div class="ev-rank-head">
             <h3>📊 친선경기 순위 <span class="muted small" id="evRankState"></span></h3>
             <span class="hint">경기당 승점 › 경기당 득실 › 경기당 득점</span>
           </div>
           <div class="ev-rank-champ" id="evChamp" hidden></div>
-          <div id="evRankList" class="ev-rank-list"></div>
+          <div class="ev-table-wrap">
+            <table class="standings-table ev-st" id="evRankTable">
+              <colgroup>
+                <col class="ev-rk"><col class="ev-name"><col class="ev-n"><col class="ev-pts">
+                <col class="ev-w"><col class="ev-d"><col class="ev-l"><col class="ev-gf"><col class="ev-ga">
+                <col class="ev-gd"><col class="ev-ppg">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>#</th><th class="ta-l">참가자</th>
+                  <th><span class="th-full">경기수</span><span class="th-short">경기</span></th>
+                  <th class="pts-th">승점</th><th>승</th><th>무</th><th>패</th><th>득</th><th>실</th>
+                  <th><span class="th-full">득실차</span><span class="th-short">득실</span></th>
+                  <th class="ppg-th"><span class="th-full">경기당 승점</span><span class="th-short">경기당</span></th>
+                </tr>
+              </thead>
+              <tbody id="evRankBody"></tbody>
+            </table>
+          </div>
           <p class="ev-rank-note">경기 수가 달라도 공정하게 비교하려고 <b>경기당 승점(승점÷경기)</b>을 먼저 봅니다. 같으면 경기당 득실차 → 경기당 득점 → 승리 수 순입니다.</p>
         </div>
 
@@ -370,24 +388,42 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
 </div>
 
 <!-- ── 경기 결과 · 다음 경기 안내 팝업 ───────────── -->
+<!-- ── 경기 종료 · 다음 경기 안내 팝업 (v1.7.3 · 다음 경기가 주인공, 방금 결과는 한 줄) ─── -->
 <div class="result-pop" id="resultPop" role="status" aria-live="polite" aria-hidden="true">
   <div class="rp-head">
     <span class="rp-kicker" id="rpKicker">경기 종료</span>
     <span class="rp-by" id="rpBy" hidden></span>
     <button class="rp-close" id="rpClose" type="button" aria-label="닫기">✕</button>
   </div>
-  <div class="rp-teams">
-    <div class="rp-team"><span class="rp-nm" id="rpNameA">—</span></div>
-    <div class="rp-nums"><b id="rpScoreA">0</b><i>:</i><b id="rpScoreB">0</b></div>
-    <div class="rp-team right"><span class="rp-nm" id="rpNameB">—</span></div>
+
+  <!-- 방금 끝난 결과 — 상단에 됩니다. -->
+  <div class="rp-done" id="rpDone">
+    <span class="rp-done-tag" id="rpDoneTag">방금 결과</span>
+    <span class="rp-done-nm" id="rpNameA">—</span>
+    <span class="rp-done-sc"><b id="rpScoreA">0</b><i>:</i><b id="rpScoreB">0</b></span>
+    <span class="rp-done-nm right" id="rpNameB">—</span>
   </div>
   <div class="rp-result" id="rpResult"></div>
   <div class="rp-undo" id="rpUndoWrap" hidden>
     <button class="btn ghost sm" id="rpUndo" type="button">↩️ 방금 저장 되돌리기</button>
   </div>
+
+  <!-- 다음 경기 = 이 팝업의 주인공 -->
   <div class="rp-next" id="rpNext">
-    <div class="rp-next-lbl" id="rpNextLbl">⏭️ 다음 경기 진행하세요!</div>
-    <div class="rp-next-match" id="rpNextMatch"></div>
+    <div class="rp-next-k" id="rpNextLbl"><span class="rp-next-kk">⏭️ NEXT MATCH</span><span class="rp-next-go">지금 바로 진행!</span></div>
+    <div class="rp-next-teams" id="rpNextTeams">
+      <div class="rp-nt">
+        <span class="rp-nt-emb" id="rpNextEmbA"></span>
+        <b class="rp-nt-nm" id="rpNextNameA">—</b>
+      </div>
+      <div class="rp-vs" aria-hidden="true">VS</div>
+      <div class="rp-nt">
+        <span class="rp-nt-emb" id="rpNextEmbB"></span>
+        <b class="rp-nt-nm" id="rpNextNameB">—</b>
+      </div>
+    </div>
+    <div class="rp-next-msg" id="rpNextMsg" hidden></div>
+    <div class="rp-next-meta" id="rpNextMatch"></div>
   </div>
   <div class="rp-bar"><i id="rpBar"></i></div>
 </div>
@@ -496,7 +532,7 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
 
       <section class="set-sec">
         <h4>📣 앱 정보</h4>
-        <p class="muted small">현재 버전 <b>v1.7.2</b> — 업데이트 내역은 언제든 다시 볼 수 있습니다.</p>
+        <p class="muted small">현재 버전 <b>v1.7.3</b> — 업데이트 내역은 언제든 다시 볼 수 있습니다.</p>
         <button class="btn ghost sm" id="btnNewsOpen" type="button">📣 업데이트 내역 보기</button>
       </section>
 
@@ -725,9 +761,9 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   <div class="modal-box news-box">
     <div class="modal-head"><h3>📣 업데이트 내역</h3><button class="btn ghost icon close" data-close type="button">✕</button></div>
     <div class="modal-body">
-      <div class="news-lead"><b>v1.7.2</b><span id="newsVersion">2026-12-15</span></div>
+      <div class="news-lead"><b>v1.7.3</b><span id="newsVersion">2026-12-15</span></div>
       <ul class="news-list" id="newsList"></ul>
-      <p class="hint">이 안내는 헤더의 <b>버전 표기(v1.7.2)</b>나 <b>📣 업데이트 내역</b> 버튼으로 언제든 다시 볼 수 있습니다.</p>
+      <p class="hint">이 안내는 헤더의 <b>버전 표기(v1.7.3)</b>나 <b>📣 업데이트 내역</b> 버튼으로 언제든 다시 볼 수 있습니다.</p>
       <div class="row gap right">
         <button class="btn ghost" id="btnNewsNever" type="button">이 버전 다시 보지 않기</button>
         <button class="btn primary" id="btnNewsClose" type="button">닫기</button>
@@ -758,6 +794,6 @@ window.__pageErrors=[];addEventListener('error',function(e){window.__pageErrors.
   </div>
 </div>
 
-<script src="app.js?v=1.7.2"></script>
+<script src="app.js?v=1.7.3"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.7.2'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.7.3'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -2194,7 +2194,8 @@
     return eventTable(ev).filter(function (r) { return r.rank === 1 && r.played > 0; });
   }
 
-  // 친선경기 순위 — 한 줄에 한 사람씩. 결과가 들어오는 대로 바로 바뀐다.
+  // 친선경기 순위 — 리그 순위표와 같은 풀 스탯 표(승·무·패·득·실·득실차·승점·경기당 승점).
+  //  결과가 들어오는 대로 바로 바뀌고, 표라서 모바일에서도 한눈에 들어온다.
   function renderEventRank(ev) {
     var box = $('#evRankBox');
     if (!box) return;
@@ -2216,20 +2217,29 @@
           leads[0].w + '승 ' + leads[0].d + '무 ' + leads[0].l + '패 (' + leads[0].played + '판) · 경기당 승점 ' + leads[0].ppg.toFixed(2) + '</span>';
       }
     }
-    var list = $('#evRankList');
-    if (list) {
-      list.innerHTML = rows.map(function (r) {
-        var sub = r.played
-          ? (r.w + '승 ' + r.d + '무 ' + r.l + '패 · 득실 ' + signed(r.gd) + ' · 승점 ' + r.pts)
-          : '아직 경기 없음';
-        return '<div class="ev-rank' + (r.rank === 1 && r.played > 0 ? ' top' : '') + '">' +
-          '<span class="er-rk">' + r.rank + '</span>' +
-          '<span class="er-emb">' + emblemSVG(r.name, 22) + '</span>' +
-          '<div class="er-main"><b>' + esc(r.name) + '</b><small>' + sub + '</small></div>' +
-          '<div class="er-right"><b>' + (r.played ? r.ppg.toFixed(2) : '—') + '</b><small>경기당 승점</small></div>' +
-          '</div>';
-      }).join('');
-    }
+    var body = $('#evRankBody');
+    if (!body) return;
+    var rankCount = {};
+    rows.forEach(function (r) { rankCount[r.rank] = (rankCount[r.rank] || 0) + 1; });
+    body.innerHTML = rows.map(function (r) {
+      var joint = (rankCount[r.rank] || 0) > 1;
+      var rankTxt = joint
+        ? '<span class="rk-tie" title="공동 ' + r.rank + '위" aria-label="공동 ' + r.rank + '위">' + r.rank + '</span>'
+        : String(r.rank);
+      var gdCls = r.gd > 0 ? 'gdpos' : (r.gd < 0 ? 'gdneg' : '');
+      return '<tr class="ev-row' + (r.rank === 1 && r.played > 0 ? ' top' : '') + '">' +
+        '<td class="rk">' + rankTxt + '</td>' +
+        '<td class="pname ev-pname"><span class="nm-row">' + emblemSVG(r.name, 18) +
+          '<span class="ev-nm">' + esc(r.name) + '</span></span></td>' +
+        '<td>' + r.played + '</td>' +
+        '<td class="pts">' + r.pts + '</td>' +
+        '<td class="wcell' + (r.w ? '' : ' z') + '">' + r.w + '</td>' +
+        '<td class="dcell' + (r.d ? '' : ' z') + '">' + r.d + '</td>' +
+        '<td class="lcell' + (r.l ? '' : ' z') + '">' + r.l + '</td>' +
+        '<td class="ev-gf">' + r.gf + '</td><td class="ev-ga">' + r.ga + '</td>' +
+        '<td class="' + gdCls + '">' + signed(r.gd) + '</td>' +
+        '<td class="ev-ppg">' + (r.played ? r.ppg.toFixed(2) : '—') + '</td></tr>';
+    }).join('');
   }
 
   // ─────────────────────────── 렌더: 친선경기
@@ -3362,26 +3372,45 @@
     $('#rpNameB').textContent = b;
     $('#rpScoreA').textContent = sa;
     $('#rpScoreB').textContent = sb;
-    $('#rpNameA').className = 'rp-nm' + (sa > sb ? ' win' : '');
-    $('#rpNameB').className = 'rp-nm' + (sb > sa ? ' win' : '');
-    $('#rpScoreA').className = sa > sb ? 'win' : (sa < sb ? 'lose' : '');
-    $('#rpScoreB').className = sb > sa ? 'win' : (sb < sa ? 'lose' : '');
+    // 방금 결과는 상단에 컴팩트하게 — 이긴 쪽만 진하게, 진 쪽은 흐리게
+    $('#rpNameA').className = 'rp-done-nm' + (sa > sb ? ' win' : '');
+    $('#rpNameB').className = 'rp-done-nm right' + (sb > sa ? ' win' : '');
+    $('#rpScoreA').className = sa > sb ? 'win' : '';
+    $('#rpScoreB').className = sb > sa ? 'win' : '';
+    var tagEl = $('#rpDoneTag');
+    if (tagEl) tagEl.textContent = kind === 'event' ? '방금 친선' : '방금 결과';
 
     var result = sa > sb ? a + ' 승리' : (sb > sa ? b + ' 승리' : '무승부');
     $('#rpResult').textContent = (kind === 'event' ? '친선 ' : '') + m.no + unit + ' · ' + result + (change.count > 1 ? ' 외 ' + (change.count - 1) + '경기' : '');
 
+    // v1.7.3 — 다음 경기 카드가 이 팝업의 주인공. 양 선수 이름·구단 엠블럼·VS를 크게.
     var box = $('#rpNext'), lbl = $('#rpNextLbl'), mt = $('#rpNextMatch');
+    var teams = $('#rpNextTeams'), msg = $('#rpNextMsg');
     if (next) {
+      var list = kind === 'event' ? ((state.event && state.event.entries) || []) : ((L && L.matches) || []);
+      var remain = list.filter(function (x) { return x.status !== 'done'; }).length;
+      var nA = sideName(kind, next.a), nB = sideName(kind, next.b);
       box.className = 'rp-next';
-      lbl.textContent = kind === 'event' ? '⏭️ 다음 친선경기 진행하세요!' : '⏭️ 다음 경기 진행하세요!';
-      mt.textContent = (kind === 'event' ? '친선 ' : '') + next.no + unit + ' · ' + sideName(kind, next.a) + ' vs ' + sideName(kind, next.b);
+      lbl.innerHTML = '<span class="rp-next-kk">⏭️ NEXT MATCH</span><span class="rp-next-go">지금 바로 진행!</span>';
+      if (teams) teams.hidden = false;
+      msg.hidden = true; msg.textContent = '';
+      $('#rpNextNameA').textContent = nA;
+      $('#rpNextNameB').textContent = nB;
+      $('#rpNextEmbA').innerHTML = emblemSVG(nA, 34);
+      $('#rpNextEmbB').innerHTML = emblemSVG(nB, 34);
+      mt.textContent = (kind === 'event' ? '친선 ' : '') + next.no + unit +
+        (remain > 1 ? ' · 남은 ' + remain + unit : ' · 마지막 ' + unit);
     } else if (kind === 'event') {
       box.className = 'rp-next finished';
-      lbl.textContent = '🎲 친선경기 모두 종료!';
+      lbl.innerHTML = '<span class="rp-next-kk">🎲 친선경기 모두 종료!</span>';
+      if (teams) teams.hidden = true;
+      msg.hidden = false; msg.textContent = '마지막 판까지 끝났습니다';
       mt.textContent = '수고하셨습니다 — 리그 순위에는 영향 없습니다';
     } else {
       box.className = 'rp-next finished';
-      lbl.textContent = '🏆 모든 경기 종료!';
+      lbl.innerHTML = '<span class="rp-next-kk">🏆 모든 경기 종료!</span>';
+      if (teams) teams.hidden = true;
+      msg.hidden = false; msg.textContent = '모든 경기가 끝났습니다';
       mt.textContent = '이제 [🏆 시상식]으로 다 같이 보세요';
     }
 
@@ -3409,13 +3438,13 @@
 
   // ─────────────────────────── 업데이트 안내
   var UPDATE_NOTES = {
-    version: '1.7.2',
+    version: '1.7.3',
     date: '2026-12-15',
     items: [
-      { icon: '🗑️', title: '리그와 친선경기 삭제 분리 + 되돌리기', text: '리그를 지워도 친선경기는 남고, 친선경기를 지워도 리그는 남습니다. 새 리그를 시작해도 친선경기는 그대로 둡니다. 지운 것은 되돌리기 버튼으로 복원할 수 있습니다.' },
-      { icon: '↕️', title: '친선경기 순서 변경', text: '친선경기 카드의 ▲▼ 버튼으로 판 순서를 바꿀 수 있습니다(끝난 판은 고정).' },
-      { icon: '🔢', title: '같은 날 차수 중복 수정', text: '같은 날 리그가 둘 다 2차로 표시되던 문제를 고쳤습니다. 새 리그는 이미 있는 차수 다음 번호를 쓰고, 옛 기록도 표시할 때 순서대로 번호를 정리합니다.' },
-      { icon: '🖼️', title: '이전 버전 기능도 그대로', text: '실시간 골 저장·경기중 스코어·액션 애니메이션(1.7.1), 인원 추가·제외·라운드 조정·친선경기 순위·건의사항 게시판(1.7.0)은 그대로 있습니다.' }
+      { icon: '⏭️', title: '다음 경기를 팝업의 주인공으로', text: '경기 저장 뒤 뜨는 팝업에서 방금 점수는 위에 한 줄로 정리하고, 다음에 할 경기를 큼직한 카드로 보여 줍니다. 양 선수 이름·구단 엠블럼·VS를 크게, 몇 경기(판)인지와 남은 경기 수도 함께 나옵니다. 리그·친선경기 공통입니다.' },
+      { icon: '📊', title: '친선경기 순위표도 리그처럼', text: '친선경기 순위를 카드 대신 리그 순위표와 같은 표로 바꿨습니다. 순위 · 참가자 · 경기 · 승점 · 승 · 무 · 패 · 득 · 실 · 득실차 · 경기당 승점이 390px 폰에서도 가로 넘침 없이 한눈에 들어옵니다.' },
+      { icon: '🔢', title: '정렬·공동 순위는 그대로', text: '경기 수가 달라도 공정하게 비교하려고 경기당 승점 → 경기당 득실차 → 경기당 득점 → 승리 수 순으로 정렬하고, 공동 순위와 친선경기 우승 배너도 그대로입니다.' },
+      { icon: '🖼️', title: '이전 버전 기능도 그대로', text: '리그/친선경기 삭제 분리·되돌리기, 친선경기 순서 변경, 차수 중복 수정(1.7.2), 실시간 골·경기중 큰 스코어·액션 애니메이션(1.7.1), 인원 추가·제외·라운드 조정·건의사항 게시판(1.7.0)은 그대로 있습니다.' }
     ]
   };
 
@@ -5959,14 +5988,15 @@
         !$('#drawLiveName') || !$('#drawBar') || !$('#drawBox') || !$('#focusBar') || !$('#btnSaveStandings') ||
         !$('#btnSaveBracket') || !$('#btnUndoScore') || !$('#rpUndo') || !$('#btnAddPlayer') || !$('#modalAddPlayer') ||
         !$('#btnDropPlayer') || !$('#btnRoundAdjust') || !$('#modalRound') || !$('#modalDropPlayer') ||
-        !$('#evBuildMode') || !$('#evRankBox') || !$('#evAddPanel') || !$('#tab-suggest') || !$('#suggList') ||
+        !$('#evBuildMode') || !$('#evRankBox') || !$('#evRankBody') || !$('#evAddPanel') || !$('#tab-suggest') || !$('#suggList') ||
+        !$('#rpNextTeams') || !$('#rpNextNameA') || !$('#rpNextEmbA') || !$('#rpNextMsg') ||
         !$('#goalFx') || !$('#goalFxChk') || !$('#awardsVeil') || !$('#awCards') || !$('#awClose') ||
         !$('#actVeil') || !$('#actRows') || !$('#actChips') || !$('#actBar') ||
         !$('#awShout') || !$('#awIntro') ||
         !$('#evMode') || !$('#ev22Chips') || !$('#btnStart22') || !$('#ev22Board') ||
         !verMeta || verMeta.getAttribute('content') !== APP_VERSION ||
         !gmSel || !gmSel.querySelector('option[value="gemini-3.5-flash-lite"]')) {
-      var RK = 'fcleague.reload.v172';
+      var RK = 'fcleague.reload.v173';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
