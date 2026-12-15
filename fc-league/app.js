@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.7.4'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.7.5'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -3452,13 +3452,13 @@
 
   // ─────────────────────────── 업데이트 안내
   var UPDATE_NOTES = {
-    version: '1.7.4',
-    date: '2026-12-15',
+    version: '1.7.5',
+    date: '2026-12-16',
     items: [
-      { icon: '🏁', title: '시상식을 경기 목록 바로 아래로', text: '리그의 마지막 경기를 저장하면 우승 배너(🏆 우승자·승점·득실 + [🏆 시상식]·[🎉 세레머니])가 맨 위가 아니라 마지막 경기 카드 바로 아래, 하단 버튼 위에 나옵니다. 화면을 위로 올리지 않아도 그 자리에서 우승을 확인하고 시상식을 열 수 있습니다.' },
-      { icon: '🎲', title: '친선경기도 같은 자리에서', text: '친선경기도 마지막 판까지 끝나면 우승 배너가 경기 목록 바로 아래(하단 버튼 위)에 나옵니다. 순위표 안에 있던 우승 표시는 이 배너로 옮겨 두 번 보이지 않게 했습니다.' },
-      { icon: '🧭', title: '경기 중에는 그대로', text: '경기가 남아 있는 동안에는 종료 배너가 뜨지 않고, 순위표·경기 타임라인·다음 경기 안내도 이전과 같습니다. 마지막 경기 경우의 수 안내도 그 자리에 그대로 나옵니다.' },
-      { icon: '🖼️', title: '이전 버전 기능도 그대로', text: '다음 경기를 팝업의 주인공으로(1.7.3), 친선경기 풀 스탯 순위표(1.7.3), 삭제 분리·되돌리기·순서 변경(1.7.2), 실시간 골·액션 애니메이션(1.7.1), 인원 추가·제외·라운드 조정·건의사항(1.7.0)은 그대로 있습니다.' }
+      { icon: '🎲', title: '다음 리그도 추첨 연출과 함께', text: '리그를 마감하고 [🔄 현재 멤버로 다음 리그]로 새 리그를 시작할 때도, [➕ 새 리그 만들기]와 똑같이 3.8초 랜덤 대진 추첨 애니메이션이 뜨고 접속한 모든 기기에 동시에 보입니다. (지금까지는 이 경로에만 연출이 없었습니다.)' },
+      { icon: '🥇', title: '연출에서 본 대진 그대로', text: '추첨 연출이 마지막에 멈춘 그 대진으로 새 리그가 시작됩니다. 연출과 실제 대진이 달라지는 일은 없습니다.' },
+      { icon: '🪟', title: '팝업에 가려지지 않게', text: '방금 경기 결과 팝업이나 시상식 창이 떠 있어도 추첨 연출이 맨 앞에 뜨도록 했습니다. 인원 추가·제외·라운드 조정 애니메이션 팝업도 다른 팝업에 가려지지 않습니다.' },
+      { icon: '🖼️', title: '이전 버전 기능도 그대로', text: '경기 목록 아래 시상식(1.7.4), 다음 경기를 팝업의 주인공으로(1.7.3), 삭제 분리·되돌리기(1.7.2), 실시간 골·액션 애니메이션(1.7.1), 인원 추가·제외·라운드 조정(1.7.0)은 그대로 있습니다.' }
     ]
   };
 
@@ -4213,22 +4213,45 @@
       : '아직 경기가 남아 있습니다. 지금 리그를 중단하고 ' + nextInfo.round + '차 리그를 시작할까요?\n현재 리그는 기록에 "중단"으로 보관됩니다.';
     confirmDialog('다음 리그 시작', msg, '시작').then(function (ok) {
       if (!ok) return;
-      var parts = L.participants.map(function (p) { return { id: p.id, name: p.name, aliases: (p.aliases || []).slice(), late: false }; });
-      archiveCurrent();
-      var next = freshLeague(parts, {
+      // v1.7.5 — 마감 → 다음 리그도 '➕ 새 리그 만들기'와 똑같이 🎲 추첨 연출을 모든 화면에 띄운다.
+      var built = L.participants.map(function (p) {
+        return { id: p.id || uid(), name: String(p.name).trim(), aliases: (p.aliases || []).slice(), late: false };
+      });
+      if (built.length < 2) { toast('참가자가 2명 이상이어야 다음 리그를 시작할 수 있습니다'); return; }
+      var plan = {
+        date: today,
+        name: nextInfo.name,
         round: nextInfo.round,
         rounds: rounds,
-        date: today,
-        defendingChampion: done && champs.length ? champs.join(' · ') : L.defendingChampion,
-        name: nextInfo.name
+        built: built,
+        matches: buildSchedule(built, nextInfo.round, rounds),
+        defendingChampion: done && champs.length ? champs.join(' · ') : L.defendingChampion
+      };
+      beginLeagueDraw(plan, built, {
+        closeModal: 'modalCeremony',
+        onDone: function () { finalizeNextLeague(L, plan); }
       });
-      state.league = next;
-      // 친선경기는 리그와 따로 진행될 수 있어 새 리그를 시작해도 그대로 둔다.
-      addLog((L.name) + ' 마감 → ' + next.name + ' 시작');
-      persist(); invalidate(); renderAll();
-      closeModal('modalCeremony');
-      toast(next.name + ' 시작!');
     });
+  }
+
+  // 마감한 리그를 기록에 보관하고, 연출에서 보여 준 대진 그대로 다음 리그를 확정한다.
+  function finalizeNextLeague(prev, plan) {
+    var built = plan.built;
+    archiveCurrent();
+    var next = freshLeague(built, {
+      round: plan.round,
+      rounds: plan.rounds,
+      date: plan.date,
+      name: plan.name,
+      matches: plan.matches,   // 추첨 연출에서 보여 준 대진 그대로(여기서 다시 뽑지 않는다)
+      defendingChampion: plan.defendingChampion
+    });
+    state.league = next;
+    // 친선경기는 리그와 따로 진행될 수 있어 새 리그를 시작해도 그대로 둔다.
+    addLog(prev.name + ' 마감 → ' + next.name + ' 시작 (' + built.length + '명 · ' + (plan.rounds === 2 ? '2라운드' : '1라운드') + ')');
+    persist(); invalidate(); renderAll();
+    closeModal('modalCeremony');
+    toast(next.name + ' 시작! ' + built.length + '명 · ' + next.matches.length + '경기');
   }
 
   // ─────────────────────────── 지우기 되돌리기 (실수 대비)
@@ -4832,36 +4855,56 @@
     };
   }
 
-  function createLeagueFromDraft() {
-    var parts = (draftParticipants || []).filter(function (p) { return p.checked && String(p.name || '').trim(); });
-    if (parts.length < 2) { toast('참가자를 2명 이상 선택해 주세요'); return; }
-    if (state.drawing && (Date.now() - state.drawing.startedAt) <= DRAW_GUARD_MS) { toast('추첨이 끝난 뒤에 시작해 주세요'); return; }
-    saveRoster();
-    var plan = planLeague(parts);
+  // 새 리그 연출(🎲 두구두구) 시작 — '➕ 새 리그 만들기' 와 '🔄 현재 멤버로 다음 리그' 가 같은 연출을 쓴다.
+  //  ① state.drawing 을 먼저 서버에 올려 접속한 모든 화면에 '리그 생성 중' 오버레이를 띄우고
+  //  ② DRAW_MS(3.8초) 뒤 onDone() 으로 실제 대진을 확정 저장한다.
+  //  · 경기 결과·시상식 팝업이 떠 있으면 먼저 닫는다 — 연출이 다른 팝업 뒤로 가려지지 않게.
+  function beginLeagueDraw(plan, built, opts) {
+    opts = opts || {};
+    if (state.drawing && (Date.now() - state.drawing.startedAt) <= DRAW_GUARD_MS) {
+      toast('추첨이 끝난 뒤에 시작해 주세요');
+      return false;
+    }
     var byId = {};
-    plan.built.forEach(function (p) { byId[p.id] = p.name; });
-    // ① 추첨 시작을 먼저 서버에 올린다 → 접속한 모든 화면에 '리그 생성 중' 오버레이가 동시에 뜬다.
+    built.forEach(function (p) { byId[p.id] = p.name; });
     var drawing = {
       id: uid(),
+      kind: 'league',
       title: plan.name,
-      names: plan.built.map(function (p) { return p.name; }),
+      names: built.map(function (p) { return p.name; }),
       rows: plan.matches.slice(0, DRAW_MAX_ROWS).map(function (m) { return [byId[m.a] || '', byId[m.b] || '']; }),
       matchCount: plan.matches.length,
       roundMode: plan.rounds,
       startedAt: Date.now(),
       by: editorName()
     };
+    // ① 추첨 시작을 먼저 서버에 올린다 → 접속한 모든 화면에 '리그 생성 중' 오버레이가 동시에 뜬다.
     state.drawing = drawing;
     persist();
-    // ② 새 리그 창은 바로 닫고, 내 화면에서도 같은 연출을 시작한다.
-    closeModal('modalNewLeague');
+    // ② 창은 바로 닫고, 내 화면에서도 같은 연출을 시작한다.
+    hideResultPop();
+    closeModal('modalCeremony');
+    if (opts.closeModal) closeModal(opts.closeModal);
     drawShownId = drawing.id;
     drawOverlayShow(drawing);
     // ③ 3.8초 뒤 확정 대진을 저장하며 state.drawing 을 해제 → 모두의 화면에서 동시에 대진표 등장
     setTimeout(function () {
       if (!state.drawing || state.drawing.id !== drawing.id) return; // 이미 정리됨
-      finalizeLeague(plan);
+      state.drawing = null;
+      opts.onDone();
     }, DRAW_MS);
+    return true;
+  }
+
+  function createLeagueFromDraft() {
+    var parts = (draftParticipants || []).filter(function (p) { return p.checked && String(p.name || '').trim(); });
+    if (parts.length < 2) { toast('참가자를 2명 이상 선택해 주세요'); return; }
+    saveRoster();
+    var plan = planLeague(parts);
+    beginLeagueDraw(plan, plan.built, {
+      closeModal: 'modalNewLeague',
+      onDone: function () { finalizeLeague(plan); }
+    });
   }
 
   function finalizeLeague(plan) {
@@ -6010,7 +6053,7 @@
         !$('#evMode') || !$('#ev22Chips') || !$('#btnStart22') || !$('#ev22Board') || !$('#evFinish') ||
         !verMeta || verMeta.getAttribute('content') !== APP_VERSION ||
         !gmSel || !gmSel.querySelector('option[value="gemini-3.5-flash-lite"]')) {
-      var RK = 'fcleague.reload.v174';
+      var RK = 'fcleague.reload.v175';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
