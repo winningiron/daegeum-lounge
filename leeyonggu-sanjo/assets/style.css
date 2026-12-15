@@ -428,3 +428,19 @@ main { padding: 0 8px; }
   .fsbar .fval { min-width: 38px; font-size: 11.5px; }
   .fsbar .fbtn.close { position: sticky; right: 0; background: #16150f; box-shadow: -6px 0 8px rgba(22, 21, 15, 0.9); }
 }
+
+/* ---------- 좁은 폰: 장단 줄이 가로로 넘칠 때 쪽 넘김(pager)이 화면 밖으로 밀리지 않게 ---------- */
+/* v10 — 390px 이하에서 장단 칩만 옆으로 넘기고, 쪽 [◀ 1/35 ▶]은 오른쪽에 붙여 둔다 */
+@media (max-width: 480px) {
+  .jumpbar { overflow-x: visible; }
+  .jumpbar .chips {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .jumpbar .chips::-webkit-scrollbar { display: none; }
+  .jumpbar .pager { margin-left: 4px; }
+}
