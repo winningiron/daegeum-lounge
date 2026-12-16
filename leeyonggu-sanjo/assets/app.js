@@ -185,10 +185,14 @@
 
   // ---------- 전체화면 / 스크롤 컨테이너 ----------
   const stage = document.getElementById('viewScan');
+  const scanScroll = document.getElementById('scanScroll');   // 전체화면에서 악보가 실제로 스크롤되는 상자
   let fsMode = null;             // null | 'native' | 'fallback'
 
   const isFs = () => !!fsMode;
-  function scEl() { return fsMode ? stage : null; }        // 전체화면에서는 #viewScan 이 스크롤 상자
+  /* 전체화면에서는 #viewScan 은 화면을 채우는 틀일 뿐 스크롤하지 않고, 그 안의
+     .scan-scroll 이 스크롤 상자다. 조작 바(#fsBar)는 그 틀 안의 절대 위치에 있어
+     스크롤과 상관없이 화면 맨 위 같은 자리에 머문다. */
+  function scEl() { return fsMode ? scanScroll : null; }
   function scTop() { const s = scEl(); return s ? s.scrollTop : (window.scrollY || window.pageYOffset || 0); }
   function scViewTop() { const s = scEl(); return s ? s.getBoundingClientRect().top : 0; }
   function scHeight() { const s = scEl(); return s ? s.clientHeight : window.innerHeight; }
@@ -208,7 +212,11 @@
     return el.getBoundingClientRect().top - scViewTop() + scTop();
   }
   function headHeight() {
-    if (isFs()) return 8;
+    if (isFs()) {
+      // 전체화면 맨 위 조작 바에 쪽 위쪽이 가리지 않도록 그 높이만큼 띄운다
+      const bar = $('#fsBar');
+      return (bar && !bar.hidden ? bar.offsetHeight : 44) + 12;
+    }
     const top = $('.top'), jump = $('.jumpbar'), read = $('.readbar');
     return (top ? top.offsetHeight : 0) + (jump ? jump.offsetHeight : 0) + (read ? read.offsetHeight : 0);
   }
@@ -508,6 +516,7 @@
     const keepPage = autoPage;
     $('#fsBar').hidden = !on;
     stage.classList.toggle('fs-on', on);
+    if (scanScroll) scanScroll.scrollTop = 0;
     document.documentElement.classList.toggle('fs-open', on);
     const b = $('#btnFs');
     b.textContent = on ? '⤢ 전체화면 끄기' : '⛶ 전체화면';
@@ -728,6 +737,7 @@
     applySection(SECTIONS[0], false);
     window.addEventListener('scroll', onScroll, { passive: true });
     stage.addEventListener('scroll', onScroll, { passive: true });
+    if (scanScroll) scanScroll.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', () => { syncHeights(); measure(); if (autoOn) { autoLast = 0; setScroll(scrollForProgress(autoPage, pageProgress())); } paintSpeed(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { syncHeights(); measure(); });
 

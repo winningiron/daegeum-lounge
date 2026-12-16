@@ -210,19 +210,25 @@ main { padding: 0 8px; }
 .page .badge.sec { background: rgba(125, 90, 46, 0.9); }
 .copyright { text-align: center; font-size: 11px; color: var(--ink-3); margin: 14px 0 8px; }
 
-/* ---------- 전체화면 ---------- */
+/* ---------- 전체화면 ----------
+   전체화면에서는 #viewScan 이 화면을 차지하는 틀이 되고(스크롤하지 않는다),
+   악보는 그 안의 .scan-scroll 만 스크롤한다. 조작 바는 틀 안에 절대 위치로 두어
+   스크롤과 무관하게 늘 같은 자리에 남는다. 자리는 
+   화면 아래쪽이 아니라 8px 아래(맨 위)다 — 안드로이드 크롬은 전체화면에 들어가면
+   화면 아래쪽 가운데에 "전체 화면을 종료하려면…" 안내 풍선을 띄우는데,
+   아래쪽에 둔 버튼은 그 풍선에 정확히 가려져 보이지 않았다. */
 #viewScan.fs-on .note,
 #viewScan.fs-on .copyright { display: none; }
-#viewScan.fs-on { background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#viewScan.fs-on { background: var(--bg); }
 #viewScan.fs-on #score { max-width: 1100px; margin: 0 auto; }
 #viewScan.fs-on .page { margin: 0; border-radius: 0; border-left: 0; border-right: 0; border-top: 0; }
 
 #viewScan:fullscreen {
   background: var(--bg);
-  overflow-y: auto;
   padding: 0;
   height: 100%;
   width: 100%;
+  margin: 0;
 }
 #viewScan:fullscreen #score { max-width: 1100px; margin: 0 auto; }
 #viewScan:fullscreen .page { margin: 0; border-radius: 0; border-left: 0; border-right: 0; border-top: 0; }
@@ -235,35 +241,49 @@ main { padding: 0 8px; }
   width: 100%;
   height: 100%;
   height: 100dvh;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
   margin: 0;
-  padding: 0 0 calc(64px + env(safe-area-inset-bottom));
+  padding: 0;
 }
-#viewScan:fullscreen { margin: 0; padding: 0 0 calc(64px + env(safe-area-inset-bottom)); }
+
+/* 전체화면 틀: 조작 바는 흐르지 않고, 악보만 그 아래에서 스크롤 */
+#viewScan.fs-on,
+#viewScan:fullscreen {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+#viewScan.fs-on .scan-scroll,
+#viewScan:fullscreen .scan-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
 
 .fsbar {
-  position: fixed;
-  left: 50%;
-  bottom: calc(10px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 8px;
+  right: 8px;
   z-index: 10000;
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 5px;
   padding: 6px 8px;
   border-radius: 999px;
-  background: rgba(22, 21, 15, 0.86);
+  background: rgba(22, 21, 15, 0.9);
   color: #f4efe4;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(8px);
-  max-width: calc(100vw - 16px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34);
   overflow-x: auto;
   scrollbar-width: none;
   transition: opacity 0.3s;
 }
 .fsbar::-webkit-scrollbar { display: none; }
-.fsbar.dim { opacity: 0.32; }
+.fsbar.dim { opacity: 0.55; }
 .fsbar[hidden] { display: none; }
 .fsbar .fbtn {
   flex: none;
@@ -279,7 +299,14 @@ main { padding: 0 8px; }
   font-weight: 700;
   cursor: pointer;
 }
-.fsbar .fbtn.wide { min-width: 62px; font-size: 12.5px; }
+.fsbar .fbtn.wide { min-width: 74px; font-size: 13px; font-weight: 800; }
+.fsbar .fbtn.main {
+  border-color: #dcb46e;
+  background: linear-gradient(180deg, #c8a05a, #a87a3a);
+  color: #1a1610;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+.fsbar .fbtn.main.on { background: linear-gradient(180deg, #f0c477, #d0a052); border-color: #f6d79a; color: #16120c; }
 .fsbar .fbtn.on { background: rgba(200, 160, 90, 0.9); border-color: #dcb46e; color: #1a1610; }
 .fsbar .fbtn.close { min-width: 30px; }
 .fsbar .fpage { display: flex; align-items: baseline; gap: 4px; font-variant-numeric: tabular-nums; flex: none; padding: 0 2px; }
@@ -307,8 +334,15 @@ main { padding: 0 8px; }
   transition: opacity 0.2s, transform 0.2s;
 }
 .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
-#viewScan.is-fs .toast { bottom: calc(70px + env(safe-area-inset-bottom)); }
-#viewScan:fullscreen .toast { bottom: calc(70px + env(safe-area-inset-bottom)); }
+/* 전체화면 안내 토스트는 조작 바 아래(위쪽)에 — 화면 아래쪽은 크롬 전체화면 풍선 자리 */
+#viewScan.is-fs .toast,
+#viewScan:fullscreen .toast {
+  top: calc(70px + env(safe-area-inset-top));
+  bottom: auto;
+  transform: translateX(-50%) translateY(-6px);
+}
+#viewScan.is-fs .toast.on,
+#viewScan:fullscreen .toast.on { transform: translateX(-50%) translateY(0); }
 
 /* ---------- dock ---------- */
 .dock {
@@ -421,7 +455,7 @@ main { padding: 0 8px; }
 @media (max-width: 430px) {
   .rbtn { padding: 7px 9px; font-size: 12px; }
   .rval { flex: 1 1 100%; text-align: right; font-size: 10.5px; }
-  .fsbar { gap: 4px; padding: 5px 6px; }
+  .fsbar { gap: 4px; padding: 5px 6px; left: 6px; right: 6px; }
   .fsbar .fpage b#fsSec { display: none; }
   .fsbar .fbtn { min-width: 30px; padding: 0 7px; }
   .fsbar .fbtn.wide { min-width: 52px; font-size: 12px; }
