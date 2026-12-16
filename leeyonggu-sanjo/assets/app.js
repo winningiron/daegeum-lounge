@@ -1,9 +1,9 @@
 /* 이용구 채보 이생강류 대금산조 — 손사보 35쪽 화면
-   · 이용구 선생님 공식 유튜브 음원(D2utg_9MXPQ, 52:11) 연동 — 재생·탐색·배속 양방향 싱크
+   · 개인 전용 암호화 음원(AES-GCM, <audio id="realAudio">) — 재생·탐색·배속 양방향 싱크
    · 전체화면(브라우저 Fullscreen + 모바일 폴백)
    · 탭으로 쪽 넘김
    · 음원 없이 쓰는 타이머 스크롤(장단별 기본 속도) + 0.50~2.00× 배속
-   · 음원·악보 싱크 오프셋 / 장단 시작 시각 보정 (localStorage)
+   · 장단 시작 시각 / 현재 읽기 위치(임의 좌표) 앵커 싱크 (localStorage)
    · 장단별 메트로놈 */
 (function () {
   'use strict';
@@ -30,7 +30,7 @@
     { name: '자진모리', page: 27, meter: '12/8', beats: 4, sub: 3, bpm: 100, unit: '♩.', quarter: 150 }
   ];
   /* 백대웅 채보(이생강 연주) 분석값 — 장단별 장단 수·1장단 평균 소요 시간·총 연주 시간.
-     여기서는 '장단끼리의 시간 비율'만 가져와 이용구 선생님 음원 길이(52분 11초)에 맞춰 나눈다.
+     여기서는 '장단끼리의 시간 비율'만 가져와 이용구 음원 길이(52분 11초)에 맞춰 나눈다.
      진양조 97장단 887.9초 · 중모리 77장단 660.0초 · 중중모리 169장단 507.0초 · 자진모리 222장단 533.1초 */
   const SEC_META = {
     '진양': { jangdan: 97, per: 9.15, total: 887.9, tempo: '♩.≈40', rule: '6/8 두 마디 = 1장단' },
@@ -39,13 +39,10 @@
     '자진모리': { jangdan: 222, per: 2.40, total: 533.1, tempo: '♩.=100', rule: '12/8 한 마디 = 1장단' }
   };
   const BASE_SUM = 887.9 + 660.0 + 507.0 + 533.1;   // 2588.0초 — 백대웅 채보 전체
-
-  // ---------- 유튜브 음원 ----------
-  const YT_ID = 'D2utg_9MXPQ';
-  const YT_URL = 'https://youtu.be/' + YT_ID;
-  const YT_TITLE = '이생강류 대금산조 긴산조 · 이용구';
-  let SRC_DUR = 3131;              // 이용구 공식 음원 길이 52:11 — 플레이어가 알려 주는 값으로 다시 맞춘다
-  let ytRates = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+  const SECTION_S = SECTIONS.map((s) => s.page - 1);  // [0, 8, 17, 26] — 쪽눈금(쪽-1)
+  const END_S = PAGES;                                // 35 — 마지막 쪽 끝
+  const FALLBACK_DUR = 3130.919;                      // 실제 음원 길이 약 52:10.9
+  let SRC_DUR = FALLBACK_DUR;
 
   function sectionOfPage(p) {
     let cur = SECTIONS[0];
@@ -58,27 +55,129 @@
     return (next ? next.page : PAGES + 1) - sec.page;
   }
 
-  /* ---------- 장단 시작 시각 (음원 52:11 위에서) ----------
-     백대웅 비율로 나눈 기본값을 쓰고, 사용자가 들으면서 맞춘 값(syncStore.starts)이 있으면 그 값을 쓴다. */
-  const SYNC_KEY = 'sanjo.ytSync';
-  const LINK_KEY = 'sanjo.ytLinked';
-  const syncStore = { offset: 0, starts: [null, null, null, null] };
+  // ---------- 개인 전용 암호화 음원 ----------
+  const AUDIO_ENC = 'audio/sanjo-master.m4a.enc';
+  const AUDIO_MIME = 'audio/mp4';
+  const KEY_STORE = 'sanjo.yonggu.audioKey';
+  const LINK_KEY = 'sanjo.yonggu.linked';
+  const au = {
+    el: null, keyB64: null, loading: false, ready: false, linked: true,
+    error: null, blobUrl: null, wantPlay: false, raf: 0, lastFrame: 0, lastPaint: 0
+  };
+  try { if (localStorage.getItem(LINK_KEY) === '0') au.linked = false; } catch (e) { /* 무시 */ }
+
+  function decodeB64url(s) {
+    const str = String(s || '').trim();
+    if (!/^[A-Za-z0-9_-]+$/.test(str)) throw new Error('key');
+    const pad = '='.repeat((4 - (str.length % 4)) % 4);
+    const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + pad;
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function validKey(s) {
+    try { return decodeB64url(s).length === 32; } catch (e) { return false; }
+  }
+  function captureKeyFromHash() {
+    const raw = String(location.hash || '').replace(/^#/, '');
+    if (!raw) return;
+    let k = '';
+    try { k = new URLSearchParams(raw).get('k') || ''; } catch (e) { k = ''; }
+    if (!k) return;
+    try {
+      if (!validKey(k)) throw new Error('key');
+      au.keyB64 = k;
+      try { localStorage.setItem(KEY_STORE, k); } catch (e) { /* 저장소를 못 쓰면 이번 방문만 */ }
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 무시 */ }
+      toast('개인 전용 음원 키를 이 브라우저에 저장했습니다');
+    } catch (e) {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (x) { /* 무시 */ }
+      toast('음원 키 형식이 올바르지 않습니다');
+    }
+  }
+  function loadStoredKey() {
+    let k = null;
+    try { k = localStorage.getItem(KEY_STORE); } catch (e) { k = null; }
+    if (k && validKey(k)) au.keyB64 = k;
+    else if (k) { try { localStorage.removeItem(KEY_STORE); } catch (e) { /* 무시 */ } }
+  }
+  function hasKey() { return !!au.keyB64; }
+  function audioActive() { return !!(au.linked && au.ready && !au.error && au.el && au.el.readyState >= 1); }
+  function audioPlayingNow() { return !!(au.el && !au.el.paused && !au.el.ended); }
+  function drivePlaying() { return audioActive() ? audioPlayingNow() : autoOn; }
+  function scoreTimeNow() { return audioActive() ? clamp(au.el.currentTime || 0, 0, totalTime) : clamp(autoT, 0, totalTime); }
+
+  async function loadAudio() {
+    if (au.loading || au.ready) return;
+    if (!au.keyB64) { paintTransport(); return; }
+    if (!window.crypto || !crypto.subtle) {
+      au.error = 'crypto'; paintTransport();
+      toast('이 브라우저에서는 암호화 음원을 열 수 없습니다');
+      return;
+    }
+    au.loading = true; au.error = null; paintTransport();
+    try {
+      const keyBytes = decodeB64url(au.keyB64);
+      if (keyBytes.length !== 32) throw new Error('key');
+      const res = await fetch(AUDIO_ENC, { cache: 'force-cache' });
+      if (!res.ok) throw new Error('http ' + res.status);
+      const data = await res.arrayBuffer();
+      if (data.byteLength <= 28) throw new Error('enc');
+      const iv = new Uint8Array(data, 0, 12);
+      const body = new Uint8Array(data, 12);
+      const ck = await crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['decrypt']);
+      let plain;
+      try {
+        plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, ck, body);
+      } catch (e) {
+        const err = new Error('decrypt'); err.code = 'decrypt'; throw err;
+      }
+      const blob = new Blob([plain], { type: AUDIO_MIME });
+      if (au.blobUrl) { try { URL.revokeObjectURL(au.blobUrl); } catch (e) { /* 무시 */ } }
+      au.blobUrl = URL.createObjectURL(blob);
+      au.el.src = au.blobUrl;
+      au.loading = false;
+      au.el.load();
+      paintTransport();
+    } catch (err) {
+      au.loading = false;
+      au.error = (err && err.code) || (err && err.message) || 'load';
+      paintTransport(); paintClock(); paintSyncHint();
+      toast(au.error === 'decrypt'
+        ? '음원 키가 올바르지 않아 복호화하지 못했습니다'
+        : '음원을 불러오지 못했습니다 · 잠시 뒤 다시 시도해 주세요');
+    }
+  }
+
+  // ---------- 장단 시작 시각 & 임의 앵커 싱크 ----------
+  const SYNC_KEY = 'sanjo.yonggu.sync';
+  const syncStore = { starts: [null, null, null, null], anchors: [] };
   try {
     const raw = localStorage.getItem(SYNC_KEY);
     if (raw) {
       const o = JSON.parse(raw) || {};
-      if (isFinite(o.offset)) syncStore.offset = clamp(Number(o.offset), -300, 300);
       if (Array.isArray(o.starts)) {
         for (let i = 0; i < 4; i++) {
           const v = o.starts[i];
           syncStore.starts[i] = (v == null || !isFinite(Number(v))) ? null : clamp(Number(v), 0, 36000);
         }
       }
+      if (Array.isArray(o.anchors)) {
+        syncStore.anchors = o.anchors.map((a) => {
+          const p = clamp(Math.round(Number(a && a.p) || 1), 1, PAGES);
+          const f = clamp(Number(a && a.f) || 0, 0, 1);
+          const t = Number(a && a.t);
+          return isFinite(t) ? { p: p, f: Math.round(f * 1000) / 1000, t: Math.round(clamp(t, 0, 36000) * 10) / 10 } : null;
+        }).filter(Boolean);
+      }
     }
   } catch (e) { /* 저장소를 못 쓰면 기본값 */ }
 
   let secStart = [0, 0, 0, 0];
   let secEnd = [0, 0, 0, 0];
+  let curve = [];                       // [{s(쪽눈금), t(음원초)}] — 시간·좌표 모두 오름차순
+  const anchorS = (a) => clamp((a.p - 1) + clamp(a.f || 0, 0, 1), 0, END_S);
 
   function baseStarts() {              // 백대웅 비율 → 장단이 끝나는 시각 (마지막 = SRC_DUR)
     let acc = 0;
@@ -95,16 +194,80 @@
     const starts = [0, ends[0], ends[1], ends[2]];
     for (let i = 0; i < 4; i++) if (syncStore.starts[i] != null) starts[i] = syncStore.starts[i];
     starts[0] = clamp(starts[0], 0, SRC_DUR - 240);
-    for (let i = 1; i < 4; i++) starts[i] = clamp(starts[i], starts[i - 1] + 40, SRC_DUR - 40 * (4 - i));
+    for (let i = 1; i < 4; i++) starts[i] = clamp(starts[i], starts[i - 1] + 20, SRC_DUR - 20 * (4 - i));
     for (let i = 0; i < 4; i++) {
       secStart[i] = starts[i];
       secEnd[i] = (i < 3) ? starts[i + 1] : SRC_DUR;
     }
   }
-  // 그 쪽의 연주 시간 = 그 장단 전체 시간 ÷ 이 장단 쪽 수
+  function cleanAnchors(starts) {
+    const sorted = syncStore.anchors.map((a) => ({ p: a.p, f: clamp(a.f || 0, 0, 1), t: Number(a.t), s: anchorS(a) }))
+      .filter((a) => isFinite(a.t))
+      .sort((a, b) => a.s - b.s || a.t - b.t);
+    const out = [];
+    for (const a of sorted) {
+      if (a.s <= 0.001 || a.s >= END_S - 0.001) continue;
+      if (SECTION_S.some((b) => Math.abs(b - a.s) < 0.005)) continue;
+      let prev = -Infinity, next = SRC_DUR;
+      for (let i = 0; i < 4; i++) {
+        if (SECTION_S[i] < a.s) prev = Math.max(prev, starts[i]);
+        if (SECTION_S[i] > a.s) next = Math.min(next, starts[i]);
+      }
+      if (a.t <= prev + 0.1 || a.t >= next - 0.1) continue;
+      if (out.length) {
+        const last = out[out.length - 1];
+        if (Math.abs(last.s - a.s) < 0.02) { out[out.length - 1] = a; continue; }
+        if (a.t <= last.t + 0.1) continue;
+      }
+      out.push(a);
+    }
+    return out.map((a) => ({ p: a.p, f: a.f, t: Math.round(a.t * 10) / 10 }));
+  }
+  function buildCurve() {
+    const cleaned = cleanAnchors(secStart);
+    const pts = [];
+    for (let i = 0; i < 4; i++) pts.push({ s: SECTION_S[i], t: secStart[i], kind: 'sec', i: i });
+    pts.push({ s: END_S, t: SRC_DUR, kind: 'end' });
+    for (const a of cleaned) pts.push({ s: anchorS(a), t: a.t, kind: 'anchor', a: a });
+    pts.sort((a, b) => a.s - b.s);
+    curve = pts;
+  }
+  function tAtS(s) {
+    s = clamp(Number(s) || 0, 0, END_S);
+    if (!curve.length) return 0;
+    if (s <= curve[0].s) return curve[0].t;
+    const last = curve[curve.length - 1];
+    if (s >= last.s) return last.t;
+    let lo = 0, hi = curve.length - 1;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1;
+      if (curve[mid].s <= s) lo = mid; else hi = mid;
+    }
+    const a = curve[lo], b = curve[lo + 1];
+    const f = b.s > a.s ? (s - a.s) / (b.s - a.s) : 0;
+    return a.t + (b.t - a.t) * f;
+  }
+  function sAtTime(t) {
+    t = clamp(Number(t) || 0, 0, TotalDur());
+    if (!curve.length) return 0;
+    if (t <= curve[0].t) return curve[0].s;
+    const last = curve[curve.length - 1];
+    if (t >= last.t) return last.s;
+    let lo = 0, hi = curve.length - 1;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1;
+      if (curve[mid].t <= t) lo = mid; else hi = mid;
+    }
+    const a = curve[lo], b = curve[lo + 1];
+    const f = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0;
+    return a.s + (b.s - a.s) * f;
+  }
+  function TotalDur() { return SRC_DUR; }
+
+  // 그 쪽의 연주 시간 = 그 쪽의 쪽눈금 1칸에 해당하는 시간
   function pageTimeSec(p) {
-    const i = SECTIONS.indexOf(sectionOfPage(p));
-    return Math.max(1, (secEnd[i] - secStart[i]) / pagesIn(SECTIONS[i]));
+    p = clamp(p, 1, PAGES);
+    return Math.max(0.1, tAtS(p) - tAtS(p - 1));
   }
 
   let curPage = 1;
@@ -118,7 +281,7 @@
     nextTime: 0, beatIdx: 0, dots: []
   };
 
-  function audio() {
+  function audioContext() {
     if (M.ctx) return M.ctx;
     const AC = window.AudioContext || window.webkitAudioContext;
     M.ctx = new AC();
@@ -197,7 +360,7 @@
   }
 
   async function metroStart() {
-    audio();
+    audioContext();
     if (M.ctx.state === 'suspended') await M.ctx.resume();
     M.on = true;
     M.beatIdx = 0;
@@ -283,7 +446,7 @@
     return (top ? top.offsetHeight : 0) + (jump ? jump.offsetHeight : 0) + (read ? read.offsetHeight : 0);
   }
 
-  /* 판(싱크·음원·메트로놈)을 열고 닫아 악보가 위아래로 밀리면, 그 위치 변화를 '손으로 민 스크롤'로
+  /* 판(싱크·메트로놈)을 열고 닫아 악보가 위아래로 밀리면, 그 위치 변화를 '손으로 민 스크롤'로
      오인해 음원을 엉뚱한 곳으로 옮기는 수가 있다. 레이아웃을 우리가 바꿨을 때는 그 사실을 알려
      다시 기준을 잡고, 잠깐 수동 스크롤 감지를 쉰다. */
   function reanchorLayout() {
@@ -301,7 +464,7 @@
   const pageSpan = new Map();    // 쪽 → 다음 쪽까지의 화면 픽셀 길이
   const K_READ = 0.47;           // 연주하는 자리를 가시 영역의 47%에 둔다(백대웅 채보와 같은 자리)
   const pageStart = [];          // 1..PAGES+1 — 그 쪽이 시작하는 시각(초, 누적)
-  const anchor = [];             // 1..PAGES+1 — 그 쪽 위쪽이 놓이는 스크롤 좌표
+  const anchor = [];             // 1..PAGES+1 — 그 쪽 위쪽이 놓이는 스크롤 좌표 (참고용)
   let totalTime = SRC_DUR;       // 전체 연주 시간(1.00× 기준) — 음원 길이와 같다
   let bandH = 600;               // 악보가 실제로 보이는 세로 길이(헤더·메트로놈 판 아래)
 
@@ -332,16 +495,11 @@
     const h = Math.max(0, Math.round(scHeight() - readLineY()) + 24);
     if (tail.style.height !== h + 'px') tail.style.height = h + 'px';
   }
-  // 쪽마다 '시작 시각'과 '화면 좌표'를 1:1로 묶어 둔다 —
-  // 시간이 흐르는 만큼 그 쪽 위쪽에서 다음 쪽 위쪽까지 등속으로 지나간다
+  // 장단 경계 + 사용자가 찍은 앵커로 시간↔쪽눈금 곡선을 만들고, 쪽별 시작 시각 표를 다시 채운다
   function buildTable() {
     buildTimeline();
-    for (let i = 0; i < SECTIONS.length; i++) {
-      const sec = SECTIONS[i];
-      const n = pagesIn(sec);
-      const span = (secEnd[i] - secStart[i]) / n;
-      for (let k = 0; k < n; k++) pageStart[sec.page + k] = secStart[i] + span * k;
-    }
+    buildCurve();
+    for (let p = 1; p <= PAGES; p++) pageStart[p] = tAtS(p - 1);
     pageStart[PAGES + 1] = SRC_DUR;
     totalTime = SRC_DUR;
     const K = readLineY();
@@ -362,7 +520,7 @@
     return cur;
   }
 
-  // 배속 (0.50 ~ 2.00×) — 음원 연동 중에는 유튜브가 지원하는 배속으로 맞춘다
+  // 배속 (0.50 ~ 2.00×) — 실제 <audio> 재생 속도에 그대로 들어간다
   const RATE_KEY = 'sanjo.autoRate';
   const RATE_MIN = 0.5, RATE_MAX = 2, RATE_STEP = 0.05, RATE_BTN = 0.1;
   let rate = 1;
@@ -380,154 +538,106 @@
     const s = Math.max(0, Math.round(sec));
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   }
+  function round1(v) { return Math.round(v * 10) / 10; }
 
-  // ---------- 유튜브 플레이어 ----------
-  const yt = {
-    linked: true, loading: false, ready: false, player: null, state: -1,
-    lastPt: 0, raf: 0, dur: SRC_DUR, errored: 0, adHold: 0, seek: null,
-    lastFrame: 0, expanded: false, wantPlay: false, back: null
-  };
-  try { if (localStorage.getItem(LINK_KEY) === '0') yt.linked = false; } catch (e) { /* 무시 */ }
-
-  function ytPlayingState(s) { return s === 1 || s === 3; }
-  function ytActive() { return !!(yt.linked && yt.ready && !yt.errored); }
-  /* 재생 중인가 — 광고가 나오는 동안 유튜브는 상태를 -1(시작 전)로 돌려주고 시간만 흘러간다.
-     그래서 상태값만 보지 않고 '우리가 틀라고 한 상태(wantPlay)'를 함께 본다. */
-  function ytPlayingNow() { return ytPlayingState(yt.state) || yt.wantPlay; }
-  function drivePlaying() { return ytActive() ? ytPlayingNow() : autoOn; }
-  function scoreTimeNow() {
-    return ytActive() ? clamp(yt.lastPt + syncStore.offset, 0, totalTime) : clamp(autoT, 0, totalTime);
-  }
-
-  function loadYT() {
-    if (yt.loading) return;
-    if (window.YT && window.YT.Player) { createPlayer(); return; }
-    yt.loading = true;
-    const s = document.createElement('script');
-    s.src = 'https://www.youtube.com/iframe_api';
-    s.async = true;
-    s.onerror = () => { yt.loading = false; ytFail('유튜브 플레이어를 불러오지 못했습니다'); };
-    document.head.appendChild(s);
-  }
-  window.onYouTubeIframeAPIReady = function () { createPlayer(); };
-
-  function createPlayer() {
-    if (yt.player || !window.YT || !window.YT.Player) return;
-    yt.player = new window.YT.Player('ytPlayer', {
-      width: 640, height: 360,
-      videoId: YT_ID,
-      playerVars: {
-        origin: location.origin, playsinline: 1, rel: 0, controls: 1,
-        enablejsapi: 1, modestbranding: 1, iv_load_policy: 3, autoplay: 0
-      },
-      events: { onReady: onYtReady, onStateChange: onYtState, onError: onYtError }
-    });
-  }
-
-  function onYtReady(e) {
-    yt.ready = true;
-    yt.loading = false;
+  function applyRate() {
+    if (!au.el || !au.ready) return;
     try {
-      ytRates = e.target.getAvailablePlaybackRates() || ytRates;
-    } catch (err) { /* 기본 목록 */ }
-    const d = e.target.getDuration();
-    if (d > 60) setSourceDuration(d);
-    applyRate();
-    paintTransport();
-    if (yt.linked) seekPlayer(autoT);
-    setTimeout(() => {
-      if (!yt.ready) return;
-      try { const d2 = yt.player.getDuration(); if (d2 > 60) setSourceDuration(d2); } catch (err) { /* 무시 */ }
-      if (yt.linked) seekPlayer(autoT);
-    }, 2200);
+      au.el.playbackRate = rate;
+      if ('preservesPitch' in au.el) au.el.preservesPitch = true;
+      else if ('webkitPreservesPitch' in au.el) au.el.webkitPreservesPitch = true;
+    } catch (e) { /* 무시 */ }
   }
-
   function setSourceDuration(d) {
-    d = Math.round(d);
-    if (!(d > 60) || d === SRC_DUR) return;
+    if (!(isFinite(d) && d > 60)) return;
+    if (Math.abs(d - SRC_DUR) < 0.05) return;
     SRC_DUR = d;
     measure();
     paintSpeed();
     paintSync();
+    paintClock();
+    paintSyncHint();
   }
 
-  function onYtState(e) {
-    yt.state = e.data;
-    if (e.data === 1) yt.wantPlay = true;
-    if (e.data === 2 || e.data === 0 || e.data === 5) yt.wantPlay = false;
+  // ---------- 실제 음원 재생 / 정지 / 탐색 ----------
+  function seekAudio(t) {
+    if (!au.el || !au.ready) return;
+    const target = clamp(Number(t) || 0, 0, Math.max(0, SRC_DUR - 0.05));
+    try {
+      if (Math.abs((au.el.currentTime || 0) - target) > 0.03) au.el.currentTime = target;
+    } catch (e) { /* 무시 */ }
+  }
+  function playAudio() {
+    if (!audioActive()) return;
+    const t = clamp(autoT, 0, totalTime);
+    if (Math.abs((au.el.currentTime || 0) - t) > 1.5) seekAudio(t);
+    au.wantPlay = true;
+    let pr = null;
+    try { pr = au.el.play(); } catch (e) { pr = null; au.wantPlay = false; }
+    if (pr && pr.catch) {
+      pr.catch(() => {
+        au.wantPlay = false;
+        paintTransport();
+        toast('음원을 재생할 수 없습니다 · 다시 눌러 주세요');
+      });
+    }
+    au.lastFrame = 0;
+    audioAgain();
     paintTransport();
-    if (e.data === 1 || e.data === 3) {
-      try { const d = yt.player.getDuration(); if (d > 60) setSourceDuration(d); } catch (err) { /* 무시 */ }
-      if (!yt.raf) { yt.lastFrame = 0; yt.raf = requestAnimationFrame(ytTick); }
-    }
-    if (e.data === 0) {            // 끝
-      autoT = totalTime;
-      paintSpeed();
+  }
+  function pauseAudio() {
+    au.wantPlay = false;
+    if (au.el && !au.el.paused) { try { au.el.pause(); } catch (e) { /* 무시 */ } }
+    if (au.raf) { cancelAnimationFrame(au.raf); au.raf = 0; }
+    paintTransport(); paintClock();
+  }
+  function onAudioMeta() {
+    if (!au.el) return;
+    const first = !au.ready;
+    const d = au.el.duration;
+    if (isFinite(d) && d > 60) setSourceDuration(d);
+    au.ready = true;
+    au.error = null;
+    applyRate();
+    if (first && au.linked) seekAudio(autoT);
+    paintTransport(); paintSpeed(); paintClock(); paintSyncHint();
+  }
+  function bindAudio() {
+    au.el = $('#realAudio');
+    if (!au.el) return;
+    au.el.addEventListener('loadedmetadata', onAudioMeta);
+    au.el.addEventListener('durationchange', onAudioMeta);
+    au.el.addEventListener('play', () => {
+      au.wantPlay = true; au.lastFrame = 0; paintTransport(); audioAgain();
+    });
+    au.el.addEventListener('playing', () => { au.wantPlay = true; paintTransport(); });
+    au.el.addEventListener('pause', () => {
+      au.wantPlay = false;
+      if (au.raf) { cancelAnimationFrame(au.raf); au.raf = 0; }
+      paintTransport(); paintClock();
+    });
+    au.el.addEventListener('ended', () => {
+      au.wantPlay = false; autoT = totalTime;
+      if (au.raf) { cancelAnimationFrame(au.raf); au.raf = 0; }
+      paintTransport(); paintClock();
       toast('음원이 끝났습니다');
-    }
-  }
-
-  const YT_ERR = {
-    2: '영상 주소가 올바르지 않습니다',
-    5: '브라우저에서 이 영상을 재생할 수 없습니다',
-    100: '영상이 삭제되었거나 비공개입니다',
-    101: '영상 올린 쪽이 다른 사이트에서의 재생을 막아 두었습니다',
-    150: '영상 올린 쪽이 다른 사이트에서의 재생을 막아 두었습니다',
-    153: '브라우저가 유튜브에 이 페이지 주소를 알려 주지 못했습니다'
-  };
-  function onYtError(e) {
-    yt.errored = e.data || 1;
-    ytFail(YT_ERR[e.data] || ('유튜브 재생 오류(' + e.data + ')'));
-  }
-  function ytFail(msg) {
-    yt.errored = yt.errored || 1;
-    yt.wantPlay = false;
-    if (yt.raf) { cancelAnimationFrame(yt.raf); yt.raf = 0; }
-    const el = $('#ytMsg');
-    if (el) {
-      el.innerHTML = msg + '. <b>🔇 악보만</b> 모드로 바꾸면 음원 없이 악보가 흐릅니다. 음원은 <a href="' + YT_URL +
-        '" target="_blank" rel="noopener">유튜브에서</a> 들으세요.';
-    }
-    if (yt.linked) setLinked(false, { quiet: true, persist: false });
-    toast('유튜브 음원을 재생할 수 없어 악보만 스크롤로 바꿨습니다');
-  }
-
-  function applyRate() {
-    if (!ytActive() || !yt.player || !yt.player.setPlaybackRate) return;
-    try { yt.player.setPlaybackRate(rate); } catch (e) { /* 무시 */ }
-  }
-
-  function nearestYtRate(r) {
-    const list = (ytRates && ytRates.length) ? ytRates : [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-    let best = list[0];
-    for (const v of list) if (Math.abs(v - r) < Math.abs(best - r)) best = v;
-    return best;
-  }
-  // 배속 − ＋ — 음원 연동 중에는 유튜브가 지원하는 배속 단계로 한 칸씩
-  function bumpRate(dir) {
-    if (yt.linked) {
-      const list = (ytRates && ytRates.length) ? ytRates : [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-      let i = 0;
-      for (let k = 1; k < list.length; k++) if (Math.abs(list[k] - rate) < Math.abs(list[i] - rate)) i = k;
-      const n = clamp(i + dir, 0, list.length - 1);
-      setRate(clamp(list[n], RATE_MIN, RATE_MAX), { announce: true });
-      return;
-    }
-    setRate(rate + dir * RATE_BTN, { announce: true });
-  }
-
-  function seekPlayer(t) {                       // 악보 시각 t 로 음원을 옮긴다
-    if (!ytActive() || !yt.player || !yt.player.seekTo) return;
-    const target = clamp(t - syncStore.offset, 0, Math.max(0, (yt.dur || SRC_DUR) - 0.2));
-    if (ytPlayingNow()) yt.seek = { t: t, until: now() + 2500 };
-    try { yt.player.seekTo(target, true); } catch (e) { /* 무시 */ }
+    });
+    au.el.addEventListener('seeked', () => {
+      if (!audioPlayingNow()) { autoT = clamp(au.el.currentTime || 0, 0, totalTime); }
+      paintClock(); paintSyncHint();
+    });
+    au.el.addEventListener('error', () => {
+      if (!au.el || !au.el.src) return;
+      au.error = au.error || 'media'; au.ready = false;
+      paintTransport(); paintClock();
+      toast('음원을 재생할 수 없습니다');
+    });
   }
 
   // ---------- 상태 표시 ----------
-  let clockAt = 0;
   function paintTransport() {
-    const active = ytActive();
-    const playing = active ? ytPlayingNow() : autoOn;
+    const active = audioActive();
+    const playing = active ? audioPlayingNow() : autoOn;
     const b = $('#btnAuto');
     if (b) {
       b.textContent = active ? (playing ? '⏸ 정지' : '▶ 재생')
@@ -544,18 +654,40 @@
     }
     const l = $('#btnLink');
     if (l) {
-      l.textContent = yt.linked ? '🔊 음원' : '🔇 악보만';
-      l.classList.toggle('on', !!yt.linked);
-      l.setAttribute('aria-pressed', yt.linked ? 'true' : 'false');
+      l.classList.remove('on', 'needkey');
+      l.setAttribute('aria-busy', 'false');
+      if (!hasKey()) {
+        l.textContent = '개인 전용 키 필요';
+        l.classList.add('needkey');
+        l.setAttribute('aria-pressed', 'false');
+        l.title = '개인 전용 음원입니다 · 전용 링크(#k=…)로 한 번 열면 이 브라우저에 키가 저장됩니다';
+      } else if (au.loading) {
+        l.textContent = '⏳ 음원 준비 중';
+        l.setAttribute('aria-busy', 'true');
+        l.setAttribute('aria-pressed', 'false');
+        l.title = '암호화된 음원을 불러와 복호화하는 중입니다';
+      } else if (au.error) {
+        l.textContent = au.error === 'decrypt' ? '⚠ 키 확인 필요' : '⚠ 음원 다시 불러오기';
+        l.classList.add('needkey');
+        l.setAttribute('aria-pressed', 'false');
+        l.title = au.error === 'decrypt' ? '저장된 키로 음원을 열지 못했습니다 · 새 전용 링크로 다시 열어 주세요' : '음원을 다시 불러옵니다';
+      } else if (au.ready) {
+        l.textContent = au.linked ? '🔊 음원' : '🔇 악보만';
+        l.classList.toggle('on', !!au.linked);
+        l.setAttribute('aria-pressed', au.linked ? 'true' : 'false');
+        l.title = '개인 전용 음원을 켜고 끕니다';
+      } else {
+        l.textContent = '⏳ 음원 준비 중';
+        l.setAttribute('aria-busy', 'true');
+      }
     }
   }
   function paintClock() {
-    const t = ytActive() ? clamp(yt.lastPt, 0, SRC_DUR) : clamp(autoT, 0, totalTime);
-    const a = $('#ytTime');
-    if (a) a.innerHTML = fmtClockLong(t) + '<i>/ ' + fmtClockLong(SRC_DUR) + '</i>';
+    const t = scoreTimeNow();
     const b = $('#fsTime');
     if (b) b.textContent = fmtClockLong(t);
     paintSpeed();
+    if ($('#syncPanel') && !$('#syncPanel').hidden) paintSyncHint();
   }
   function paintSpeed() {
     const sec = curSec;
@@ -563,9 +695,9 @@
     const meta = SEC_META[sec.name];
     const perPage = pageTimeSec(curPage) / Math.max(0.01, rate);
     const px = pagePxPerSec(curPage) * rate;
-    const t = ytActive() ? clamp(yt.lastPt, 0, SRC_DUR) : clamp(autoT, 0, totalTime);
+    const t = scoreTimeNow();
     const basis = sec.name + ' 1장단 ' + meta.per.toFixed(2) + '초(' + meta.tempo + ', 백대웅) · 음원 ' +
-      fmtClockLong(secStart[i]) + '~' + fmtClockLong(secEnd[i]) + (yt.linked ? ' · 유튜브 배속' : ' · 악보만');
+      fmtClockLong(secStart[i]) + '~' + fmtClockLong(secEnd[i]) + (audioActive() ? ' · 실음원' : ' · 악보만');
     const out = $('#spdOut');
     if (out) {
       const wide = window.innerWidth >= 560;
@@ -582,56 +714,61 @@
     if (spd && Number(spd.value) !== rate) spd.value = rate;
   }
   function setRate(v, opts) {
-    let r = clamp(Math.round(v / RATE_STEP) * RATE_STEP, RATE_MIN, RATE_MAX);
-    if (yt.linked) r = clamp(nearestYtRate(r), RATE_MIN, RATE_MAX);
+    const r = clamp(Math.round(v / RATE_STEP) * RATE_STEP, RATE_MIN, RATE_MAX);
     rate = Math.round(r * 100) / 100;
     try { localStorage.setItem(RATE_KEY, rate.toFixed(2)); } catch (e) { /* 무시 */ }
-    if (yt.linked) applyRate();
+    applyRate();
     paintSpeed();
     if (opts && opts.announce) {
-      toast('배속 ' + fmtRate() + (yt.linked ? ' (유튜브 배속)' : '') + ' · 1쪽 ' + fmtClock(pageTimeSec(curPage) / rate));
+      toast('배속 ' + fmtRate() + ' · 1쪽 ' + fmtClock(pageTimeSec(curPage) / rate));
     }
   }
 
-  // ---------- 스크롤 위치 ↔ 시각 ----------
-  function pageBase(p) {             // 그 쪽 맨 위를 화면 위쪽(헤더 아래)에 둔 스크롤 위치
-    const t = pageTop.get(p);
-    return Math.max(0, (t === undefined ? 0 : t) - headHeight());
-  }
-  // 시각 t(초)에 있어야 할 스크롤 좌표 — 쪽 안에서는 등속
-  function scrollAtTime(t) {
-    if (t >= totalTime) return clamp(anchor[PAGES + 1], 0, scMax());
-    if (t <= pageStart[1]) return clamp(anchor[1], 0, scMax());
-    let lo = 1, hi = PAGES;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (pageStart[mid + 1] <= t) lo = mid + 1; else hi = mid;
+  // ---------- 스크롤 위치 ↔ 시각 (쪽눈금 s = 쪽-1 + 쪽 안 비율) ----------
+  function sAtScrollY(y) {
+    const s = scEl();
+    const maxScroll = s ? Math.max(0, s.scrollHeight - s.clientHeight) : scMax();
+    const y1 = (pageTop.get(1) || 0) - readLineY();
+    if (y <= y1) return { s: 0, p: 1, f: 0 };
+    const endTop = (pageTop.get(PAGES) || 0) + (pageSpan.get(PAGES) || 0);
+    if (y >= endTop - readLineY()) return { s: END_S, p: PAGES, f: 1 };
+    const yDoc = clamp(y, 0, maxScroll) + readLineY();
+    let p = 1;
+    for (let i = 1; i <= PAGES; i++) {
+      const t = pageTop.get(i);
+      if (t !== undefined && yDoc >= t) p = i; else break;
     }
-    const t0 = pageStart[lo], t1 = pageStart[lo + 1];
-    const f = t1 > t0 ? (t - t0) / (t1 - t0) : 0;
-    return clamp(anchor[lo] + (anchor[lo + 1] - anchor[lo]) * f, 0, scMax());
+    const top = pageTop.get(p) || 0;
+    const span = pageSpan.get(p) || 1;
+    const f = clamp((yDoc - top) / span, 0, 1);
+    return { s: (p - 1) + f, p: p, f: f };
+  }
+  function scrollYAtS(s) {
+    s = clamp(Number(s) || 0, 0, END_S);
+    if (s >= END_S) {
+      const endTop = (pageTop.get(PAGES) || 0) + (pageSpan.get(PAGES) || 0);
+      return clamp(endTop - readLineY(), 0, scMax());
+    }
+    const p = clamp(Math.floor(s) + 1, 1, PAGES);
+    const f = clamp(s - (p - 1), 0, 1);
+    const yDoc = (pageTop.get(p) || 0) + (pageSpan.get(p) || 1) * f;
+    return clamp(yDoc - readLineY(), 0, scMax());
+  }
+  // 시각 t(초)에 있어야 할 스크롤 좌표 — 장단 경계·앵커 사이를 구간 선형 보간
+  function scrollAtTime(t) {
+    return scrollYAtS(sAtTime(t));
   }
   // 스크롤 좌표 → 시각 t(초)
   function timeAtScroll(y) {
-    if (y <= anchor[1]) {
-      const d = anchor[2] - anchor[1];
-      const f = d > 0 ? (y - anchor[1]) / d : 0;
-      return clamp(pageStart[1] + f * (pageStart[2] - pageStart[1]), 0, totalTime);
-    }
-    if (y >= anchor[PAGES + 1]) return totalTime;
-    let lo = 1, hi = PAGES;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (anchor[mid + 1] <= y) lo = mid + 1; else hi = mid;
-    }
-    const d = anchor[lo + 1] - anchor[lo];
-    const f = d > 0 ? (y - anchor[lo]) / d : 0;
-    return pageStart[lo] + f * (pageStart[lo + 1] - pageStart[lo]);
+    return tAtS(sAtScrollY(y).s);
   }
   function pageAtTime(t) {
-    let p = 1;
-    for (let i = 1; i <= PAGES; i++) { if (pageStart[i] <= t + 1e-9) p = i; else break; }
-    return p;
+    const s = sAtTime(t);
+    return clamp(Math.floor(s + 1e-9) + 1, 1, PAGES);
+  }
+  function pageBase(p) {             // 그 쪽 맨 위를 화면 위쪽(헤더 아래)에 둔 스크롤 위치
+    const t = pageTop.get(p);
+    return Math.max(0, (t === undefined ? 0 : t) - headHeight());
   }
 
   // ---------- 자동 스크롤 (음원 없이 쓰는 타이머 모드) ----------
@@ -661,7 +798,7 @@
       if (Math.abs(scTop() - expectedScroll) < 8) return;
     }
     holdDrive = true;
-    if (ytActive() && !yt.raf) { yt.lastFrame = 0; ytAgain(); }
+    if (audioActive() && audioPlayingNow() && !au.raf) { au.lastFrame = 0; audioAgain(); }
     if (manualTimer) clearTimeout(manualTimer);
     manualTimer = setTimeout(() => {
       holdDrive = false;
@@ -672,7 +809,9 @@
     }, 260);
   }
   function bindManualScroll() {
-    const g = () => { if (ytActive()) startManualHold(true); };
+    /* 손 스크롤 양방향 동기화는 음원이 '재생 중'일 때만 한다. 멈춰 있을 때는 악보만 자유롭게
+       스크롤할 수 있어야(원하는 자리를 읽기선에 두고 현재 음원 시각과 앵커로 찍을 수 있어야) 한다. */
+    const g = () => { if (audioActive() && audioPlayingNow()) startManualHold(true); };
     window.addEventListener('wheel', g, { passive: true, capture: true });
     window.addEventListener('touchmove', g, { passive: true, capture: true });
     window.addEventListener('pointermove', (e) => { if (e.buttons) g(); }, { passive: true, capture: true });
@@ -738,84 +877,20 @@
     autoRaf = requestAnimationFrame(autoStep);
   }
 
-  // ---------- 유튜브 따라가기 (음원 시각 → 악보) ----------
-  function ytTick(ts) {
-    yt.raf = 0;
-    if (!ytActive()) return;
-    const p = yt.player;
-    let st = yt.state, raw = yt.lastPt;
-    try { st = p.getPlayerState(); raw = p.getCurrentTime() || 0; } catch (e) { return; }
-    if (st !== yt.state) {
-      yt.state = st;
-      if (st === 2 || st === 0) yt.wantPlay = false;
-      paintTransport();
-    }
-    const playing = ytPlayingNow();
-    const dt = yt.lastFrame ? Math.min(0.35, (ts - yt.lastFrame) / 1000) : 0;
-    yt.lastFrame = ts;
+  // ---------- 실제 음원 따라가기 (음원 시각 → 악보) ----------
+  function audioTick(ts) {
+    au.raf = 0;
+    if (!audioActive()) { if (ts - au.lastPaint > 250) { au.lastPaint = ts; paintClock(); } return; }
+    const el = au.el;
+    const playing = audioPlayingNow();
+    const t = clamp(el.currentTime || 0, 0, totalTime);
+    const dt = au.lastFrame ? Math.min(0.35, (ts - au.lastFrame) / 1000) : 0;
+    au.lastFrame = ts;
 
     // 우리가 마지막으로 둔 자리에서 벗어나 있으면(사용자가 직접 민 경우) 미는 동안 화면을 놓아 준다
     if (!holdDrive && smoothY !== null && now() > ignoreManualUntil && Math.abs(scTop() - expectedScroll) > 2) startManualHold();
 
-    /* 광고가 나오는 동안 유튜브는 상태를 -1(시작 전)로 주고 광고 시간만 흘려보낸다.
-       본 영상이 -1 을 주는 일은 없으므로, 이때는 악보를 붙잡아 두고 lastPt 도 건드리지 않는다. */
-    if (st === -1 && yt.wantPlay && !yt.seek) {
-      if (ts - clockAt > 250) { clockAt = ts; paintClock(); }
-      ytAgain();
-      return;
-    }
-
-    /* 탐색(seek)·버퍼링 직후 getCurrentTime() 이 잠깐 0을 돌려주거나, 중간 광고가 0부터 시작한다.
-       '0 근처로 되돌아간 경우'는 악보를 붙잡아 두고, 본 영상이 20초를 넘어가면 그때부터 따라간다.
-       이때 lastPt(마지막으로 믿을 만한 재생 위치)는 절대 0으로 덮어쓰지 않는다 —
-       덮어쓰면 다음 탐색이 0초로 가 버린다. */
-    if (!yt.seek && raw < 5 && yt.lastPt > 20) yt.adHold = ts + 120000;
-    if (yt.adHold) {
-      if (raw > 20 || ts > yt.adHold) yt.adHold = 0;
-      else { if (ts - clockAt > 250) { clockAt = ts; paintClock(); } ytAgain(); return; }
-    }
-    /* 우리가 옮긴 게 아닌데 재생 위치가 8초 넘게 뒤로 갔으면(탐색 중 일시적인 0, 플레이어 재시작),
-       2.5초 동안은 일시적 현상으로 보고 악보를 붙잡아 둔다. 그 뒤에도 뒤에 있으면 받아들인다. */
-    if (!yt.seek && yt.lastPt - raw > 8) {
-      if (!yt.back) yt.back = { at: ts };
-      if (ts - yt.back.at < 2500) {
-        if (ts - clockAt > 250) { clockAt = ts; paintClock(); }
-        ytAgain();
-        return;
-      }
-      yt.back = null;
-      /* 2.5초 넘게 뒤에 있어도 그대로면 보통은 되감기다. 다만 악보 자리와 30초 넘게 벌어졌다면
-         광고 뒤 플레이어가 처음부터 다시 시작한 경우일 수 있으니, 20초에 한 번만 악보 자리로 다시 맞춰 본다. */
-      if (yt.lastPt - raw > 30 && !(yt.fixAt && ts - yt.fixAt < 20000)) {
-        yt.fixAt = ts;
-        seekPlayer(clamp(autoT, 0, totalTime));
-        ytAgain();
-        return;
-      }
-    } else if (yt.back) yt.back = null;
-    yt.lastPt = raw;
-
-    if (!playing && !yt.seek) {                     // 멈춰 있으면 화면도 멈춘다
-      yt.lastFrame = 0;
-      if (ts - clockAt > 250) { clockAt = ts; paintClock(); }
-      return;
-    }
-    let t;
-    if (yt.seek) {
-      const want = yt.seek.t - syncStore.offset;
-      if (Math.abs(raw - want) < 2.5) {
-        yt.seek = null;
-        t = clamp(raw + syncStore.offset, 0, totalTime);
-      } else if (ts > yt.seek.until) {
-        // 탐색이 오래 걸린다 — 목표 자리를 지키고, 들어온 값이 엉뚱해도 0초로 튀지 않게 한다
-        t = clamp(yt.seek.t, 0, totalTime);
-        yt.lastPt = clamp(want, 0, yt.dur || SRC_DUR);
-        yt.seek = null;
-      } else t = yt.seek.t;
-    } else {
-      t = clamp(raw + syncStore.offset, 0, totalTime);
-    }
-    if (!holdDrive) {
+    if (playing) {
       autoT = t;
       const sec = sectionOfPage(pageAtTime(t));
       if (sec !== autoSec) {
@@ -823,83 +898,49 @@
         paintSpeed();
         toast(sec.name + ' · ' + fmtClockLong(secStart[SECTIONS.indexOf(sec)]) + '부터');
       }
-      if (smoothY === null) smoothY = scTop();
-      const target = scrollAtTime(t);
-      const diff = target - smoothY;
-      if (Math.abs(diff) > scHeight() * 2.2) smoothY = target;
-      else if (Math.abs(diff) < 0.2) smoothY = target;
-      else smoothY += diff * (1 - Math.exp(-Math.max(dt, 0) / 0.28));
-      setScroll(smoothY);
+      if (!holdDrive) {
+        if (smoothY === null) smoothY = scTop();
+        const target = scrollAtTime(t);
+        const diff = target - smoothY;
+        if (Math.abs(diff) > scHeight() * 2.2) smoothY = target;
+        else if (Math.abs(diff) < 0.2) smoothY = target;
+        else smoothY += diff * (1 - Math.exp(-dt / 0.28));
+        setScroll(smoothY);
+      }
+      audioAgain();
     }
-    if (ts - clockAt > 250) { clockAt = ts; paintClock(); }
-    ytAgain();
+    if (ts - au.lastPaint > 250) { au.lastPaint = ts; paintClock(); }
   }
-  function ytAgain() { if (!yt.raf) yt.raf = requestAnimationFrame(ytTick); }
+  function audioAgain() { if (!au.raf && audioActive()) au.raf = requestAnimationFrame(audioTick); }
 
   // ---------- 재생 / 정지 / 이동 ----------
   function playToggle() {
-    if (yt.linked && !ytActive()) {
-      if (yt.errored) { autoStart(); return; }
-      loadYT();
-      toast('음원을 불러오는 중입니다 · 잠시 뒤 다시 눌러 주세요');
+    if (audioActive()) {
+      if (audioPlayingNow()) pauseAudio(); else playAudio();
       return;
     }
-    if (ytActive()) {
-      if (ytPlayingNow()) {
-        yt.wantPlay = false;
-        try { yt.player.pauseVideo(); } catch (e) { /* 무시 */ }
-      } else {
-        // 틀기 전에 악보 자리와 실제 재생 위치가 다르면(멈춰 있을 때 쪽을 옮긴 경우 등) 먼저 맞춘다
-        let actual = yt.lastPt;
-        try { actual = yt.player.getCurrentTime() || 0; } catch (e) { /* 무시 */ }
-        const want = clamp(autoT - syncStore.offset, 0, Math.max(0, (yt.dur || SRC_DUR) - 0.2));
-        if (Math.abs(actual - want) > 1.5) seekPlayer(clamp(autoT, 0, totalTime));
-        if (yt.lastPt >= (yt.dur || SRC_DUR) - 1.5) seekScore(0);
-        const t0 = yt.lastPt;
-        yt.wantPlay = true;
-        try { yt.player.playVideo(); } catch (e) { /* 무시 */ }
-        yt.lastFrame = 0;
-        ytAgain();
-        setTimeout(() => {
-          if (!ytActive() || !yt.wantPlay) return;
-          let pt = t0;
-          try { pt = yt.player.getCurrentTime() || t0; } catch (e) { /* 무시 */ }
-          if (Math.abs(pt - t0) < 0.4 && !ytPlayingState(yt.state)) {
-            toast('유튜브 화면의 ▶를 한 번 눌러 주세요');
-            if (!yt.expanded) { setYtExpanded(true); reanchorLayout(); }
-          }
-        }, 1800);
-      }
-      paintTransport();
-    } else {
-      if (autoOn) autoStop(false); else autoStart();
-    }
+    if (au.loading) { toast('음원을 준비하는 중입니다 · 잠시 뒤 다시 눌러 주세요'); return; }
+    if (autoOn) autoStop(false); else autoStart();
   }
 
-  function setLinked(on, opts) {
+  function setLinked(on) {
     on = !!on;
-    if (!(opts && opts.force) && yt.linked === on) { paintTransport(); return; }
-    yt.linked = on;
-    if (!(opts && opts.persist === false)) {
-      try { localStorage.setItem(LINK_KEY, on ? '1' : '0'); } catch (e) { /* 무시 */ }
-    }
+    if (!au.ready) { paintTransport(); return; }
+    if (au.linked === on) { paintTransport(); return; }
     if (!on) {
-      if (ytActive() && ytPlayingNow()) {
-        yt.wantPlay = false;
-        try { yt.player.pauseVideo(); } catch (e) { /* 무시 */ }
-      }
-      autoOn = false;
-      autoT = clamp(autoT, 0, totalTime);
-      smoothY = null;
+      autoT = clamp(audioPlayingNow() ? (au.el.currentTime || 0) : autoT, 0, totalTime);
+      if (!au.el.paused) { au.wantPlay = false; try { au.el.pause(); } catch (e) { /* 무시 */ } }
+      if (autoOn) autoStop(false);
+      au.linked = false;
+      if (au.raf) { cancelAnimationFrame(au.raf); au.raf = 0; }
     } else {
-      if (!yt.ready) loadYT();
-      else seekPlayer(autoT);
+      if (autoOn) autoStop(false);
+      au.linked = true;
+      seekAudio(autoT);
     }
-    paintTransport();
-    paintSpeed();
-    if (!(opts && opts.quiet)) {
-      toast(on ? '유튜브 음원에 맞춰 악보가 움직입니다' : '음원 없이 악보만 스크롤합니다 · ▶ 자동 스크롤');
-    }
+    try { localStorage.setItem(LINK_KEY, au.linked ? '1' : '0'); } catch (e) { /* 무시 */ }
+    paintTransport(); paintSpeed(); paintClock();
+    toast(on ? '개인 전용 음원에 맞춰 악보가 움직입니다' : '음원 없이 악보만 스크롤합니다 · ▶ 자동 스크롤');
   }
 
   // 악보 시각 t 로 이동 (음원이 있으면 음원도 함께)
@@ -908,11 +949,7 @@
     t = clamp(Number(t) || 0, 0, totalTime);
     autoT = t;
     autoSec = sectionOfPage(pageAtTime(t));
-    if (yt.linked) {
-      seekPlayer(t);
-      // 멈춰 있을 때는 유튜브가 seek 을 늦게 받아들일 수 있다 — 표시는 목표 자리로 두고, ▶ 를 누를 때 다시 맞춘다
-      if (!ytPlayingNow()) yt.lastPt = clamp(t - syncStore.offset, 0, yt.dur || SRC_DUR);
-    }
+    if (audioActive()) seekAudio(t);
     smoothY = scTop();
     setCurPage(pageAtTime(t), true);
     paintClock();
@@ -947,7 +984,7 @@
       // 재생 중 — 그 쪽 시작 시각으로 음원을 옮기고 화면은 지금 자리에서 미끄러져 간다
       autoT = t;
       autoSec = sectionOfPage(p);
-      if (yt.linked) seekPlayer(t);
+      if (audioActive()) seekAudio(t);
       else { autoLast = 0; smoothY = scTop(); }
       setCurPage(p, true);
       expectedScroll = scTop();
@@ -956,11 +993,7 @@
     // 멈춰 있을 때 — 그 쪽 맨 위를 화면 위쪽(헤더 아래)에 둔다
     autoT = t;
     autoSec = sectionOfPage(p);
-    if (yt.linked) {
-      seekPlayer(t);
-      // 멈춰 있을 때는 유튜브가 seek 을 늦게 받아들일 수 있다 — 표시는 목표 자리로 두고, ▶ 를 누를 때 다시 맞춘다
-      if (!ytPlayingNow()) yt.lastPt = clamp(t - syncStore.offset, 0, yt.dur || SRC_DUR);
-    }
+    if (audioActive()) seekAudio(t);
     const el = document.getElementById('p' + p);
     if (el) {
       ignoreManualUntil = now() + 700;
@@ -1006,10 +1039,14 @@
         else break;
       }
       setCurPage(best, false);
-      if (ytActive()) {
+      if ($('#syncPanel') && !$('#syncPanel').hidden) paintSyncHint();
+      if (audioActive()) {
         if (y === expectedScroll) return;
         if (now() < ignoreManualUntil) return;
-        if (Math.abs(y - expectedScroll) > 8) startManualHold();
+        if (Math.abs(y - expectedScroll) > 8) {
+          if (audioPlayingNow()) startManualHold();
+          else { autoT = clamp(au.el.currentTime || autoT, 0, totalTime); expectedScroll = y; }
+        }
       } else if (autoOn && Math.abs(y - expectedScroll) > 8) {
         autoT = timeAtScroll(y);
         smoothY = y;
@@ -1152,71 +1189,125 @@
     toast((dir > 0 ? '다음 쪽 · ' : '이전 쪽 · ') + to + '쪽');
   }
 
-  // ---------- 유튜브 판 접기/펴기 ----------
-  function setYtExpanded(on) {
-    yt.expanded = !!on;
-    const panel = $('#ytPanel');
-    if (panel) panel.classList.toggle('open', yt.expanded);
-    const btn = $('#ytToggle');
-    if (btn) btn.setAttribute('aria-expanded', yt.expanded ? 'true' : 'false');
-    const lab = $('#ytToggleLabel');
-    if (lab) lab.textContent = yt.expanded ? '음원 영상 접기' : '음원 영상 크게 보기';
-  }
-  // 악보를 보다가도 음원 화면으로 돌아가기(광고 건너뛰기·유튜브 조작). 전체화면이면 먼저 나온다.
-  function showPlayer() {
-    if (isFs()) { exitFs(); setTimeout(showPlayer, 320); return; }
-    setYtExpanded(true);
-    reanchorLayout();
-    const p = $('#ytPanel');
-    if (!p) return;
-    ignoreManualUntil = now() + 900;
-    scrollToY(posOf(p) - headHeight() + 4, true);
-    setTimeout(() => { expectedScroll = scTop(); }, 700);
-    resetIdle();
-  }
-
-  // ---------- 싱크 맞춤 ----------
+  // ---------- 싱크 맞춤 (장단 시작 + 지금 이 자리 앵커) ----------
   function saveSync() {
-    try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncStore)); } catch (e) { /* 무시 */ }
+    try {
+      localStorage.setItem(SYNC_KEY, JSON.stringify({ starts: syncStore.starts, anchors: syncStore.anchors }));
+    } catch (e) { /* 무시 */ }
+  }
+  function pointLabel(pt) {
+    if (!pt) return '';
+    if (pt.kind === 'sec') return SECTIONS[pt.i].name + ' 시작(' + SECTIONS[pt.i].page + '쪽)';
+    if (pt.kind === 'end') return '마지막 쪽 끝';
+    return pt.a.p + '쪽 ' + Math.round(pt.a.f * 100) + '% 앵커';
+  }
+  function anchorPointsForValidation(ignoreAnchor) {
+    const pts = [];
+    for (let i = 0; i < 4; i++) pts.push({ s: SECTION_S[i], t: secStart[i], kind: 'sec', i: i });
+    pts.push({ s: END_S, t: SRC_DUR, kind: 'end' });
+    for (const a of cleanAnchors(secStart)) {
+      if (ignoreAnchor && Math.abs(anchorS(a) - anchorS(ignoreAnchor)) < 0.02) continue;
+      pts.push({ s: anchorS(a), t: a.t, kind: 'anchor', a: a });
+    }
+    pts.sort((a, b) => a.s - b.s);
+    return pts;
+  }
+  function validateAnchor(s, t, ignoreAnchor) {
+    const pts = anchorPointsForValidation(ignoreAnchor);
+    let prev = null, next = null;
+    for (const pt of pts) {
+      if (pt.s < s - 0.019) prev = pt;
+      else if (pt.s > s + 0.019) { next = pt; break; }
+    }
+    if (prev && t <= prev.t + 0.2) {
+      return { ok: false, msg: '이 자리(' + Math.floor(s) + '쪽 ' + Math.round((s - Math.floor(s)) * 100) + '%)는 ' + pointLabel(prev) + ' ' + fmtClockLong(prev.t) + '보다 늦어야 합니다' };
+    }
+    if (next && t >= next.t - 0.2) {
+      return { ok: false, msg: '이 자리는 ' + pointLabel(next) + ' ' + fmtClockLong(next.t) + '보다 빨라야 합니다 · 장단 시작이나 앞 앵커를 먼저 조정하세요' };
+    }
+    return { ok: true };
+  }
+  function validateSectionStart(i, t) {
+    if (!isFinite(t) || t < 0 || t > SRC_DUR - 1) return { ok: false, msg: '음원 범위를 벗어난 시각입니다' };
+    if (i > 0 && t < secStart[i - 1] + 5) return { ok: false, msg: SECTIONS[i - 1].name + ' 시작보다 5초 이상 뒤여야 합니다' };
+    if (i < 3 && t > secStart[i + 1] - 5) return { ok: false, msg: SECTIONS[i + 1].name + ' 시작보다 5초 이상 앞서야 합니다' };
+    const sB = SECTION_S[i];
+    for (const a of cleanAnchors(secStart)) {
+      const s = anchorS(a);
+      if (s < sB && s >= (i > 0 ? SECTION_S[i - 1] : 0) && a.t >= t - 0.2) {
+        return { ok: false, msg: a.p + '쪽 ' + Math.round(a.f * 100) + '% 앵커(' + fmtClockLong(a.t) + ')보다 늦어야 합니다 · 앵커를 먼저 지우거나 조정하세요' };
+      }
+      if (s > sB && s <= (i < 3 ? SECTION_S[i + 1] : END_S) && a.t <= t + 0.2) {
+        return { ok: false, msg: a.p + '쪽 ' + Math.round(a.f * 100) + '% 앵커(' + fmtClockLong(a.t) + ')보다 빨라야 합니다 · 앵커를 먼저 지우거나 조정하세요' };
+      }
+    }
+    return { ok: true };
+  }
+  function readLineLoc() {
+    const loc = sAtScrollY(scTop());
+    return { s: loc.s, p: loc.p, f: loc.f, pct: Math.round(loc.f * 100) };
+  }
+  function paintSyncHint() {
+    const hint = $('#markHint');
+    if (!hint) return;
+    const loc = readLineLoc();
+    let txt = '읽기선: ' + loc.p + '쪽 ' + loc.pct + '%';
+    if (au.ready && au.el) txt += ' · 음원 ' + fmtClockLong(au.el.currentTime || 0);
+    else if (au.loading) txt += ' · 음원 준비 중';
+    else if (!hasKey()) txt += ' · 전용 키 필요';
+    else if (au.error) txt += ' · ' + (au.error === 'decrypt' ? '키 확인 필요' : '음원 오류');
+    else txt += ' · 음원 준비 전';
+    hint.textContent = txt;
   }
   function paintSync() {
-    const o = $('#offOut');
-    if (o) {
-      const v = Math.round(syncStore.offset * 10) / 10;
-      o.textContent = (v > 0 ? '+' : '') + v + '초';
-    }
-    $$('#offChips button').forEach((b) => b.classList.remove('on'));
     const list = $('#syncList');
     if (list) {
-      list.innerHTML = SECTIONS.map((sec, i) => {
+      const anchors = cleanAnchors(secStart).map((a) => ({ a: a, s: anchorS(a) }));
+      let html = '<div class="sync-sec-head">장단 시작 <span>지금＝시작 · −1초 · +1초</span></div>';
+      html += SECTIONS.map((sec, i) => {
         const base = baseStartOf(i);
         const diff = Math.abs(secStart[i] - base) >= 0.5;
         return '<div class="sync-item">' +
           '<b>' + sec.name + '</b>' +
           '<span class="sync-t">' + fmtClockLong(secStart[i]) + '</span>' +
           '<span class="sync-page">' + sec.page + '쪽' + (diff ? ' · 기본 ' + fmtClockLong(base) : '') + '</span>' +
-          '<button type="button" class="sync-s" data-sec="' + i + '" data-dd="-1" aria-label="' + sec.name + ' 시작 1초 앞으로">−1</button>' +
-          '<button type="button" class="sync-s" data-sec="' + i + '" data-dd="1" aria-label="' + sec.name + ' 시작 1초 뒤로">+1</button>' +
+          '<button type="button" class="sync-s" data-sec="' + i + '" data-dd="-1" aria-label="' + sec.name + ' 시작 1초 앞으로">−1초</button>' +
+          '<button type="button" class="sync-s" data-sec="' + i + '" data-dd="1" aria-label="' + sec.name + ' 시작 1초 뒤로">+1초</button>' +
           '<button type="button" class="sync-s go" data-sec="' + i + '" data-dd="0">지금＝시작</button>' +
           '</div>';
       }).join('');
+      html += '<div class="sync-sec-head">지금 이 자리 앵커 <span>' + anchors.length + '개 · 화면 읽기선 47% 기준</span></div>';
+      if (anchors.length) {
+        html += anchors.map((x, idx) => {
+          const a = x.a;
+          return '<div class="sync-item anchor">' +
+            '<b>' + a.p + '쪽 ' + Math.round(a.f * 100) + '%</b>' +
+            '<span class="sync-t">↔ ' + fmtClockLong(a.t) + '</span>' +
+            '<span class="sync-page">쪽눈금 ' + x.s.toFixed(2) + '</span>' +
+            '<button type="button" class="sync-s del" data-ai="' + idx + '" aria-label="' + a.p + '쪽 ' + Math.round(a.f * 100) + '% 앵커 삭제">삭제</button>' +
+            '</div>';
+        }).join('');
+      } else {
+        html += '<div class="sync-empty">아직 찍은 앵커가 없습니다. 화면에서 음원과 맞는 자리를 읽기선(47%)에 두고 📍 지금 이 자리 맞춤을 누르세요.</div>';
+      }
+      list.innerHTML = html;
     }
     const info = $('#syncInfo');
     if (info) {
-      const any = syncStore.starts.some((v) => v != null);
-      info.textContent = '음원 ' + fmtClockLong(SRC_DUR) + ' · 백대웅 비율 887.9 : 660.0 : 507.0 : 533.1 로 나눈 값' +
-        (any ? ' · 손으로 맞춘 장단 있음' : '');
+      const any = syncStore.starts.some((v) => v != null) || syncStore.anchors.length > 0;
+      info.textContent = '음원 ' + fmtClockLong(SRC_DUR) + ' · 백대웅 비율 기본 배분' +
+        (any ? ' · 손으로 맞춘 기준 있음' : '');
     }
+    paintSyncHint();
   }
   function applySync() {
     saveSync();
     syncHeights();
     measure();
     paintSync();
-    const t = clamp(scoreTimeNow(), 0, totalTime);
+    const t = audioActive() ? clamp(au.el.currentTime || 0, 0, totalTime) : clamp(autoT, 0, totalTime);
     autoT = t;
-    /* 싱크를 바꾸면 '악보 시각 ↔ 음원 시각' 대응만 달라진다. 음원은 그 자리에 그대로 두고 악보만 새 대응으로 옮긴다
-       (음원을 다시 seek 하면 들리는 자리가 튀거나 처음으로 돌아가는 수가 있다). */
+    /* 싱크를 바꾸면 '악보 시각 ↔ 음원 시각' 대응만 달라진다. 음원은 그 자리에 그대로 두고 악보만 새 대응으로 옮긴다. */
     smoothY = null;
     holdDrive = false;
     ignoreManualUntil = now() + 900;
@@ -1228,29 +1319,97 @@
     }
     paintClock();
   }
+  function captureAnchor() {
+    if (!au.ready || !au.el) {
+      toast(hasKey() ? '음원을 아직 준비하지 못했습니다' : '음원을 맞추려면 먼저 개인 전용 키가 있는 브라우저에서 열어 주세요');
+      return;
+    }
+    if (au.error) { toast('음원이 준비되지 않아 앵커를 찍을 수 없습니다'); return; }
+    const loc = readLineLoc();
+    const s = loc.s, t = round1(clamp(au.el.currentTime || 0, 0, SRC_DUR));
+    if (SECTION_S.some((b) => Math.abs(b - s) < 0.005)) {
+      toast('장단 첫 쪽 맨 위입니다 · 아래 장단의 "지금＝시작"을 눌러 주세요');
+      return;
+    }
+    if (s <= 0.002 || s >= END_S - 0.002) {
+      toast('악보 맨 처음이나 맨 끝입니다 · 안쪽 자리에서 찍어 주세요');
+      return;
+    }
+    const same = cleanAnchors(secStart).find((a) => Math.abs(anchorS(a) - s) < 0.02) || null;
+    const v = validateAnchor(s, t, same);
+    if (!v.ok) { toast(v.msg); return; }
+    const fresh = { p: loc.p, f: Math.round(loc.f * 1000) / 1000, t: t };
+    syncStore.anchors = cleanAnchors(secStart).filter((a) => Math.abs(anchorS(a) - s) >= 0.02);
+    syncStore.anchors.push(fresh);
+    syncStore.anchors.sort((a, b) => anchorS(a) - anchorS(b));
+    applySync();
+    toast('📍 ' + loc.p + '쪽 ' + loc.pct + '% ↔ ' + fmtClockLong(t) + ' 앵커를 찍었습니다');
+  }
+  function removeAnchor(idx) {
+    const anchors = cleanAnchors(secStart);
+    if (!anchors[idx]) return;
+    const a = anchors[idx];
+    syncStore.anchors = anchors.filter((_, i) => i !== idx);
+    applySync();
+    toast(a.p + '쪽 ' + Math.round(a.f * 100) + '% 앵커를 삭제했습니다');
+  }
   function calibrateSection(i) {
-    if (!ytActive()) { toast('음원을 먼저 틀어 주세요'); return; }
-    const t = clamp(yt.lastPt + syncStore.offset, 0, SRC_DUR);
-    syncStore.starts[i] = Math.round(t * 10) / 10;
+    if (!au.ready || !au.el || au.error) { toast('음원을 먼저 틀어 주세요'); return; }
+    const t = round1(clamp(au.el.currentTime || 0, 0, SRC_DUR));
+    const v = validateSectionStart(i, t);
+    if (!v.ok) { toast(v.msg); return; }
+    syncStore.starts[i] = t;
     applySync();
     toast(SECTIONS[i].name + ' 시작을 ' + fmtClockLong(secStart[i]) + '로 맞췄습니다');
   }
   function nudgeSection(i, d) {
-    const cur = secStart[i] + d;
-    syncStore.starts[i] = Math.round(clamp(cur, 0, SRC_DUR) * 10) / 10;
+    const t = round1(clamp(secStart[i] + d, 0, SRC_DUR));
+    const v = validateSectionStart(i, t);
+    if (!v.ok) { toast(v.msg); return; }
+    syncStore.starts[i] = t;
     applySync();
     toast(SECTIONS[i].name + ' 시작 ' + fmtClockLong(secStart[i]));
   }
-  function addOffset(d) {
-    syncStore.offset = Math.round(clamp(syncStore.offset + d, -300, 300) * 10) / 10;
+  function syncReset() {
+    syncStore.starts = [null, null, null, null];
+    syncStore.anchors = [];
     applySync();
-    toast('싱크 오프셋 ' + (syncStore.offset > 0 ? '+' : '') + syncStore.offset + '초');
+    toast('싱크를 처음 장단 배분으로 되돌렸습니다');
   }
-  function setFirst() {
-    if (!ytActive()) { toast('음원을 먼저 틀어 주세요'); return; }
-    syncStore.offset = Math.round(clamp(-yt.lastPt, -300, 300) * 10) / 10;
-    applySync();
-    toast('지금 들리는 자리를 악보 1쪽 첫 음으로 맞췄습니다');
+  function syncJsonObject() {
+    const ps = {};
+    for (let p = 1; p <= PAGES + 1; p++) ps[String(p)] = Math.round(pageStart[p] * 10) / 10;
+    const sectionStarts = {};
+    for (let i = 0; i < 4; i++) sectionStarts[SECTIONS[i].name] = Math.round(secStart[i] * 10) / 10;
+    return {
+      totalTime: Math.round(SRC_DUR * 100) / 100,
+      sectionStarts: sectionStarts,
+      anchors: cleanAnchors(secStart).map((a) => ({
+        page: a.p,
+        fraction: a.f,
+        percent: Math.round(a.f * 1000) / 10,
+        s: Math.round(anchorS(a) * 1000) / 1000,
+        time: Math.round(a.t * 10) / 10
+      })),
+      pageStart: ps
+    };
+  }
+  function copySyncTable() {
+    const txt = JSON.stringify(syncJsonObject(), null, 2);
+    const fallback = () => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = txt; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast(ok ? '📋 싱크표를 클립보드에 복사했습니다' : '복사하지 못했습니다 · 다시 시도해 주세요');
+      } catch (e) { toast('복사하지 못했습니다 · 다시 시도해 주세요'); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => toast('📋 싱크표를 클립보드에 복사했습니다')).catch(fallback);
+    } else fallback();
   }
 
   // ---------- 시작 ----------
@@ -1263,8 +1422,30 @@
     if (dock) root.setProperty('--dock-h', dock.offsetHeight + 'px');
     root.setProperty('--head-h', headHeight() + 'px');
   }
+  function onLinkClick() {
+    if (!hasKey()) {
+      toast('개인 전용 음원입니다 · 전용 링크(#k=…)로 한 번 열면 이 브라우저에 키가 저장됩니다');
+      return;
+    }
+    if (au.loading) { toast('음원을 준비하는 중입니다 · 잠시 뒤 다시 눌러 주세요'); return; }
+    if (au.error) {
+      if (au.error === 'decrypt') {
+        toast('저장된 키로 음원을 열지 못했습니다 · 새 전용 링크로 다시 열어 주세요');
+      } else {
+        au.error = null; au.ready = false;
+        loadAudio();
+        toast('음원을 다시 불러옵니다');
+      }
+      return;
+    }
+    if (au.ready) setLinked(!au.linked);
+    resetIdle();
+  }
 
   function init() {
+    captureKeyFromHash();
+    loadStoredKey();
+    bindAudio();
     renderPages();
 
     $('#secChips').innerHTML = SECTIONS.map((s) =>
@@ -1299,27 +1480,21 @@
       }
     });
 
-    // 재생·배속·음원 연동
+    // 재생·배속·음원
     $('#btnAuto').addEventListener('click', playToggle);
     $('#fsAuto').addEventListener('click', () => { playToggle(); resetIdle(); });
-    $('#btnLink').addEventListener('click', () => { setLinked(!yt.linked); resetIdle(); });
-    $('#btnVideo').addEventListener('click', () => { showPlayer(); });
+    $('#btnLink').addEventListener('click', onLinkClick);
     const spd = $('#spd');
     spd.value = rate;
     spd.addEventListener('input', (e) => setRate(Number(e.target.value)));
     spd.addEventListener('change', () => setRate(rate, { announce: true }));
-    $('#spdDown').addEventListener('click', () => bumpRate(-1));
-    $('#spdUp').addEventListener('click', () => bumpRate(1));
-    $('#fsSpdDown').addEventListener('click', () => { bumpRate(-1); resetIdle(); });
-    $('#fsSpdUp').addEventListener('click', () => { bumpRate(1); resetIdle(); });
+    $('#spdDown').addEventListener('click', () => setRate(rate - RATE_BTN, { announce: true }));
+    $('#spdUp').addEventListener('click', () => setRate(rate + RATE_BTN, { announce: true }));
+    $('#fsSpdDown').addEventListener('click', () => { setRate(rate - RATE_BTN, { announce: true }); resetIdle(); });
+    $('#fsSpdUp').addEventListener('click', () => { setRate(rate + RATE_BTN, { announce: true }); resetIdle(); });
     $('#fsPrev').addEventListener('click', () => { scrollToPage(curPage - 1); resetIdle(); });
     $('#fsNext').addEventListener('click', () => { scrollToPage(curPage + 1); resetIdle(); });
     stage.addEventListener('pointerdown', resetIdle);
-
-    // 유튜브 판
-    $('#ytToggle').addEventListener('click', () => { setYtExpanded(!yt.expanded); reanchorLayout(); });
-    const head = $('#ytPanel .yt-head');
-    if (head) head.addEventListener('dblclick', () => { setYtExpanded(!yt.expanded); reanchorLayout(); });
 
     // 싱크 맞춤
     const panel = $('#syncPanel');
@@ -1329,23 +1504,17 @@
       syncBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
       syncBtn.classList.toggle('on', on);
       reanchorLayout();
+      if (on) paintSync();
     };
     syncBtn.addEventListener('click', () => toggleSync(panel.hidden));
     $('#syncClose').addEventListener('click', () => toggleSync(false));
-    $('#offChips').addEventListener('click', (e) => {
-      const b = e.target.closest('button');
-      if (b) addOffset(Number(b.dataset.d) || 0);
-    });
-    $('#setFirst').addEventListener('click', setFirst);
-    $('#syncReset').addEventListener('click', () => {
-      syncStore.offset = 0;
-      syncStore.starts = [null, null, null, null];
-      applySync();
-      toast('싱크를 처음 배분으로 되돌렸습니다');
-    });
+    $('#markHere').addEventListener('click', captureAnchor);
+    $('#syncCopy').addEventListener('click', copySyncTable);
+    $('#syncReset').addEventListener('click', syncReset);
     $('#syncList').addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
+      if (b.dataset.ai != null) { removeAnchor(Number(b.dataset.ai)); return; }
       const i = Number(b.dataset.sec);
       const d = Number(b.dataset.dd);
       if (!d) calibrateSection(i); else nudgeSection(i, d);
@@ -1394,6 +1563,7 @@
       measure();
       if (drivePlaying()) { autoLast = 0; smoothY = null; setScroll(scrollAtTime(autoT)); }
       paintSpeed();
+      if ($('#syncPanel') && !$('#syncPanel').hidden) paintSyncHint();
     });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { syncHeights(); measure(); });
 
@@ -1407,14 +1577,13 @@
       else if (e.key === 'Escape' && isFs()) { exitFs(); }
     });
 
-    setYtExpanded(window.innerWidth >= 700);
     paintSync();
     paintTransport();
     syncHeights();
-    requestAnimationFrame(() => { syncHeights(); measure(); paintSync(); paintSpeed(); });
+    requestAnimationFrame(() => { syncHeights(); measure(); paintSync(); paintSpeed(); paintClock(); });
     onScroll();
     paintClock();
-    if (yt.linked) loadYT();
+    if (au.keyB64) loadAudio();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -1437,19 +1606,20 @@
     get bandH() { return bandH; },
     get readLine() { return readLineY(); },
     pageBaseFor(p) { measure(); return pageBase(p); },
-    // 유튜브
-    yt,
-    get ytReady() { return yt.ready; },
-    get ytActive() { return ytActive(); },
-    get ytState() { return yt.state; },
-    get ytTime() { return yt.lastPt; },
-    get ytError() { return yt.errored; },
-    get linked() { return yt.linked; },
-    get offset() { return syncStore.offset; },
+    // 개인 전용 음원
+    audio: au,
+    get audioReady() { return au.ready; },
+    get audioActive() { return audioActive(); },
+    get audioLoading() { return au.loading; },
+    get audioError() { return au.error; },
+    get linked() { return au.linked; },
+    get hasKey() { return hasKey(); },
+    playToggle, setLinked, seekScore, seekAudio, loadAudio, playAudio, pauseAudio,
+    // 싱크
     get syncStarts() { return syncStore.starts.slice(); },
-    playToggle, setLinked, seekScore, setYtExpanded, loadYT, showPlayer,
-    seekPlayer(t) { seekPlayer(t); },
-    addOffset, setFirst, calibrateSection, nudgeSection, applySync,
+    get anchors() { return cleanAnchors(secStart).map((a) => ({ p: a.p, f: a.f, t: a.t, s: anchorS(a) })); },
+    get curvePoints() { return curve.map((c) => ({ s: c.s, t: c.t, kind: c.kind })); },
+    captureAnchor, removeAnchor, calibrateSection, nudgeSection, applySync, syncReset, syncJson: syncJsonObject,
     scrollToTime(t) { measure(); const y = scrollAtTime(clamp(t, 0, totalTime)); setScroll(y); return y; },
     seek(sec) { return seekScore(sec); },
     get progress() { return clamp(scoreTimeNow() / totalTime, 0, 1); },
