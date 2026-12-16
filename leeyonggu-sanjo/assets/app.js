@@ -221,9 +221,15 @@
     return (top ? top.offsetHeight : 0) + (jump ? jump.offsetHeight : 0) + (read ? read.offsetHeight : 0);
   }
 
-  // ---------- 쪽별 화면 높이 · 스크롤 속도 ----------
+  // ---------- 쪽별 화면 높이 · 시각 표 ----------
   const pageTop = new Map();     // 쪽 → 문서 좌표
   const pageSpan = new Map();    // 쪽 → 다음 쪽까지의 화면 픽셀 길이
+  const K_READ = 0.47;           // 연주하는 자리를 가시 영역의 47%에 둔다(백대웅 채보와 같은 자리)
+  const pageStart = [];          // 1..PAGES+1 — 그 쪽이 시작하는 시각(초, 누적)
+  const anchor = [];             // 1..PAGES+1 — 그 쪽 위쪽이 놓이는 스크롤 좌표
+  let totalTime = 0;             // 35쪽 전체 연주 시간(1.00× 기준)
+  let bandH = 600;               // 악보가 실제로 보이는 세로 길이(헤더·메트로놈 판 아래)
+
   function measure() {
     for (let p = 1; p <= PAGES; p++) {
       const el = document.getElementById('p' + p);
@@ -234,6 +240,33 @@
       pageSpan.set(p, Math.max(1, (next ? posOf(next) : top + el.getBoundingClientRect().height) - top));
     }
     measureBand();
+    sizeTail();
+    buildTable();
+  }
+  function measureBand() {
+    const head = headHeight();
+    if (isFs()) { bandH = Math.max(120, scHeight() - head); return; }
+    const dock = $('#dock');
+    bandH = Math.max(120, scHeight() - head - (dock ? dock.offsetHeight : 0));
+  }
+  function readLineY() { return headHeight() + bandH * K_READ; }   // 연주하는 자리의 세로 위치
+  // 마지막 쪽 끝까지 연주 자리로 지나갈 수 있도록 악보 아래에 빈 자리를 둔다
+  function sizeTail() {
+    const tail = document.getElementById('tail');
+    if (!tail) return;
+    const h = Math.max(0, Math.round(scHeight() - readLineY()) + 24);
+    if (tail.style.height !== h + 'px') tail.style.height = h + 'px';
+  }
+  // 쪽마다 '시작 시각'과 '화면 좌표'를 1:1로 묶어 둔다 —
+  // 시간이 흐르는 만큼 그 쪽 위쪽에서 다음 쪽 위쪽까지 등속으로 지나간다
+  function buildTable() {
+    let t = 0;
+    for (let p = 1; p <= PAGES; p++) { pageStart[p] = t; t += pageTimeSec(sectionOfPage(p)); }
+    pageStart[PAGES + 1] = t;
+    totalTime = t;
+    const K = readLineY();
+    for (let p = 1; p <= PAGES; p++) anchor[p] = (pageTop.get(p) || 0) - K;
+    anchor[PAGES + 1] = anchor[PAGES] + (pageSpan.get(PAGES) || 0);
   }
   // 쪽 높이 ÷ 그 쪽의 연주 시간 = 기본 px/sec (화면 폭이 달라져도 시간은 같다)
   function pagePxPerSec(p) {
@@ -277,7 +310,7 @@
         ? sec.name + ' · 1장단 ' + meta.per.toFixed(2) + '초 · ' + meta.tempo
           + ' · 1쪽 ' + fmtClock(perPage) + ' · ' + fmtRate()
         : '1쪽 ' + fmtClock(perPage) + ' · ' + fmtRate() + ' · 1장단 ' + meta.per.toFixed(2) + '초';
-      out.title = basis + ' · 쪽 평균 ' + px.toFixed(1) + 'px/s · 이 쪽 ' + Math.round(holdOf(curPage) * 100) + '%까지는 위쪽 유지, 그 뒤부터 따라 내려감';
+      out.title = basis + ' · 쪽 평균 ' + px.toFixed(1) + 'px/s · 쪽 경계 없이 47% 자리로 쭉 흐름';
     }
     const f = $('#fsSpdOut');
     if (f) {
@@ -296,54 +329,56 @@
     }
   }
 
-  // ---------- 자동 스크롤 ----------
-  /* 쪽을 넘길 때마다 새 쪽 맨 위에서 시작하고, 그 쪽의 절반쯤(HOLD 47%) 불 때까지는
-     위쪽을 가만히 보여 준다. 그 뒤부터는 연주 위치가 화면에서 조금씩 올라가도록
-     다음 쪽 맨 위까지 같은 속도로 따라 내려간다(속도가 갑자기 바뀌지 않고,
-     쪽이 바뀌는 순간에는 연주 위치가 딱 화면 위쪽에 닿으므로 끊김이 없다).
-     화면이 짧아 47% 전에 연주 위치가 화면 밖으로 나가면 그 직전에서 시작한다. */
-  const HOLD = 0.47;                 // 이만큼 지나기 전까지는 스크롤하지 않는다(0.45~0.50 사이)
-  let bandH = 600;                   // 악보가 실제로 보이는 세로 길이(헤더·메트로놈 판 아래)
-
-  function measureBand() {
-    if (isFs()) { bandH = Math.max(120, scHeight()); return; }
-    const dock = $('#dock');
-    bandH = Math.max(120, scHeight() - headHeight() - (dock ? dock.offsetHeight : 0));
-  }
+  // ---------- 자동 스크롤 (쪽 경계 없이 세로로 쭉) ----------
+  /* 백대웅 채보처럼 쪽이 바뀌는 자리에서 끊기거나 튀지 않고 1쪽부터 35쪽까지 이어진다.
+     쪽 p 가 시작하는 시각(pageStart[p])에 그 쪽 위쪽이 연주 자리(가시 영역 47%)에 오도록
+     화면 좌표(anchor[p] = pageTop - 47% 지점)를 묶어 두고, 그 쪽의 연주 시간 동안
+     anchor[p] 에서 anchor[p+1] 까지 등속으로 지나간다. 쪽이 바뀌는 순간의 화면 좌표가
+     같으므로(앞 쪽의 끝 위치 = 다음 쪽의 시작 위치) 팍 튀지 않고, 속도는 쪽 길이 ÷ 쪽 시간이라
+     장단·배속에 맞춰 정확하다. 화면은 그 목표를 조금 늦게 따라가며 등속으로 흐른다. */
   function pageBase(p) {             // 그 쪽 맨 위를 화면 위쪽(헤더 아래)에 둔 스크롤 위치
     const t = pageTop.get(p);
     return Math.max(0, (t === undefined ? 0 : t) - headHeight());
   }
-  // 이 쪽에서 스크롤을 시작하는 진행률 — 기본 HOLD, 화면이 짧으면 연주 위치가 화면 밖으로
-  // 나가기 직전(보이는 영역의 88%)에서 시작한다
-  function holdOf(p) {
-    const span = pageSpan.get(p) || 1;
-    return clamp(0.88 * bandH / span, 0.2, HOLD);
+  // 시각 t(초)에 있어야 할 스크롤 좌표 — 쪽 안에서는 등속
+  function scrollAtTime(t) {
+    if (t >= totalTime) return clamp(anchor[PAGES + 1], 0, scMax());
+    if (t <= pageStart[1]) return clamp(anchor[1], 0, scMax());
+    let lo = 1, hi = PAGES;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (pageStart[mid + 1] <= t) lo = mid + 1; else hi = mid;
+    }
+    const t0 = pageStart[lo], t1 = pageStart[lo + 1];
+    const f = t1 > t0 ? (t - t0) / (t1 - t0) : 0;
+    return clamp(anchor[lo] + (anchor[lo + 1] - anchor[lo]) * f, 0, scMax());
   }
-  // 쪽 p 를 진행률 prog 만큼 불었을 때의 스크롤 위치
-  function scrollForProgress(p, prog) {
-    const base = pageBase(p);
-    const span = pageSpan.get(p) || 1;
-    const h = holdOf(p);
-    const f = prog <= h ? 0 : Math.min(1, (prog - h) / (1 - h));
-    return clamp(base + span * f, 0, scMax());
+  // 스크롤 좌표 → 시각 t(초) — 사용자가 민 자리나 쪽을 옮긴 뒤 그 자리에서 이어 갈 때
+  function timeAtScroll(y) {
+    if (y <= anchor[1]) {
+      const d = anchor[2] - anchor[1];
+      const f = d > 0 ? (y - anchor[1]) / d : 0;
+      return clamp(pageStart[1] + f * (pageStart[2] - pageStart[1]), 0, totalTime);
+    }
+    if (y >= anchor[PAGES + 1]) return totalTime;
+    let lo = 1, hi = PAGES;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (anchor[mid + 1] <= y) lo = mid + 1; else hi = mid;
+    }
+    const d = anchor[lo + 1] - anchor[lo];
+    const f = d > 0 ? (y - anchor[lo]) / d : 0;
+    return pageStart[lo] + f * (pageStart[lo + 1] - pageStart[lo]);
   }
-  // 스크롤 위치를 (쪽, 진행률)로 되돌린다 — 사용자가 민 자리나 전체화면 전환 뒤 다시 맞출 때
-  function progressAtScroll(y) {
-    const p = pageAtPos(y);
-    const base = pageBase(p);
-    const span = pageSpan.get(p) || 1;
-    const h = holdOf(p);
-    const f = clamp((y - base) / span, 0, 1);
-    return { page: p, prog: f <= 0 ? 0 : h + (1 - h) * f };
+  function pageAtTime(t) {
+    let p = 1;
+    for (let i = 1; i <= PAGES; i++) { if (pageStart[i] <= t + 1e-9) p = i; else break; }
+    return p;
   }
 
-  let autoOn = false, autoPage = 1, autoElapsed = 0, autoLast = 0, autoRaf = 0, autoSec = SECTIONS[0];
-  let autoHoldUntil = 0;             // 시작할 때 쪽 맨 위로 부드럽게 옮기는 동안은 손대지 않는다
+  let autoOn = false, autoT = 0, autoLast = 0, autoRaf = 0, autoSec = SECTIONS[0];
+  let smoothY = null;                // 따라가는 화면 좌표(목표로 부드럽게 접근)
   let expectedScroll = 0;            // 우리가 마지막으로 옮긴 자리(사용자가 민 것과 구별)
-
-  const pageTimeOf = (p) => pageTimeSec(sectionOfPage(p));
-  const pageProgress = () => clamp(autoElapsed / pageTimeOf(autoPage), 0, 1);
 
   function setScroll(y) {
     const s = scEl();
@@ -354,19 +389,11 @@
   function autoStart() {
     if (autoOn) return;
     measure();
-    const at = progressAtScroll(scTop());
-    autoPage = at.page;
-    autoElapsed = at.prog * pageTimeOf(at.page);
-    autoSec = sectionOfPage(autoPage);
+    autoT = timeAtScroll(scTop());
+    autoSec = sectionOfPage(pageAtTime(autoT));
     autoOn = true;
     autoLast = 0;
-    autoHoldUntil = 0;
-    // 쪽 맨 위보다 위(안내문 쪽)에 있을 때는 그 쪽 맨 위로 부드럽게 옮겨 놓고 시작한다
-    const base0 = pageBase(autoPage);
-    if (at.prog <= 0 && scTop() < base0 - 4) {
-      scrollToY(base0, true);
-      autoHoldUntil = performance.now() + 420;
-    }
+    smoothY = scTop();                    // 지금 보던 자리에서 부드럽게 연주 자리로
     expectedScroll = scTop();
     autoRaf = requestAnimationFrame(autoStep);
     paintAuto();
@@ -377,42 +404,37 @@
     if (!autoOn) return;
     autoOn = false;
     if (autoRaf) cancelAnimationFrame(autoRaf);
-    autoRaf = 0; autoLast = 0;
+    autoRaf = 0; autoLast = 0; smoothY = null;
     expectedScroll = scTop();
     paintAuto();
     if (ended) toast('마지막 쪽까지 내려왔습니다');
   }
-  function autoStep(t) {
+  function autoStep(now) {
     if (!autoOn) return;
-    if (!autoLast) autoLast = t;
-    // 시작할 때 쪽 맨 위로 부드럽게 옮기는 중이면 그 이동을 방해하지 않는다
-    if (t < autoHoldUntil) {
-      autoLast = t;
-      expectedScroll = scTop();
-      autoRaf = requestAnimationFrame(autoStep);
-      return;
-    }
-    let dt = (t - autoLast) / 1000;
-    autoLast = t;
+    if (!autoLast) autoLast = now;
+    let dt = (now - autoLast) / 1000;
+    autoLast = now;
     if (!(dt > 0)) dt = 0;
     if (dt > 0.3) dt = 0.3;               // 탭이 잠깐 멈췄다 돌아온 경우 튀지 않게
-    autoElapsed += dt * rate;
-    // 쪽 시간을 다 채우면 다음 쪽으로 — 새 쪽은 다시 맨 위에서 시작한다
-    let guard = 0;
-    while (guard++ < 80 && autoPage < PAGES && autoElapsed >= pageTimeOf(autoPage)) {
-      autoElapsed -= pageTimeOf(autoPage);
-      autoPage++;
-    }
-    const sec = sectionOfPage(autoPage);
+    autoT += dt * rate;
+    if (autoT > totalTime) autoT = totalTime;
+    const sec = sectionOfPage(pageAtTime(autoT));
     if (sec !== autoSec) {
       autoSec = sec;
       paintSpeed();
       const m = SEC_META[sec.name];
       toast(sec.name + ' · 1장단 ' + m.per.toFixed(2) + '초 (' + m.tempo + ')');
     }
-    const prog = pageProgress();
-    setScroll(scrollForProgress(autoPage, prog));
-    if (autoPage >= PAGES && prog >= 1) { autoStop(true); return; }
+    // 목표는 등속으로 움직이고, 화면은 그 목표를 약 0.26초 늦게 따라간다
+    // (쪽 경계에서도 목표가 이어지므로 화면이 끊기거나 튀지 않는다)
+    const target = scrollAtTime(autoT);
+    if (smoothY === null) smoothY = target;
+    const diff = target - smoothY;
+    if (Math.abs(diff) > scHeight() * 2.2) smoothY = target;
+    else if (Math.abs(diff) < 0.2) smoothY = target;
+    else smoothY += diff * (1 - Math.exp(-dt / 0.26));
+    setScroll(smoothY);
+    if (autoT >= totalTime && Math.abs(target - scTop()) < 1.2) { autoStop(true); return; }
     autoRaf = requestAnimationFrame(autoStep);
   }
   function paintAuto() {
@@ -448,13 +470,14 @@
     p = clamp(p, 1, PAGES);
     const el = document.getElementById('p' + p);
     if (!el) return;
-    const y = posOf(el) - headHeight();
+    if (!pageStart[PAGES]) measure();      // 시각 표가 없으면 먼저 잰다
+    // 자동 스크롤 중에는 그 쪽 위쪽을 연주 자리(47%)에 두고 그 쪽 시작 시각부터 이어 간다
+    const y = autoOn ? scrollAtTime(pageStart[p]) : posOf(el) - headHeight();
     const instant = !!(opts && opts.instant);
-    // 자동 스크롤 중에는 바로 그 쪽에 맞춘다(부드러운 이동은 스크롤과 싸운다)
+    // 자동 스크롤 중에는 바로 그 자리에 맞춘다(부드러운 이동은 스크롤과 싸운다)
     scrollToY(y, !instant && !autoOn);
     setCurPage(p, true);
-    // 쪽을 옮기면 그 쪽은 다시 맨 위에서, 진행률 0부터 시작한다
-    if (autoOn) { autoPage = p; autoElapsed = 0; autoSec = sectionOfPage(p); autoLast = 0; }
+    if (autoOn) { autoT = pageStart[p]; smoothY = y; autoLast = 0; autoSec = sectionOfPage(p); }
     expectedScroll = scTop();
   }
 
@@ -485,7 +508,7 @@
     requestAnimationFrame(() => {
       rafPending = false;
       const y = scTop();
-      const probe = scViewTop() + scHeight() * 0.42;
+      const probe = scViewTop() + readLineY();     // 연주 자리(47%)에 걸린 쪽을 지금 쪽으로
       let best = 1;
       const figs = $$('#score .page');
       for (const f of figs) {
@@ -493,12 +516,11 @@
         else break;
       }
       setCurPage(best, false);
-      if (autoOn && performance.now() >= autoHoldUntil && Math.abs(y - expectedScroll) > 24) {
-        // 자동 스크롤 중에 사용자가 직접 민 경우 — 그 자리에서 이어 간다
-        const at = progressAtScroll(y);
-        autoPage = at.page;
-        autoElapsed = at.prog * pageTimeOf(at.page);
-        autoSec = sectionOfPage(autoPage);
+      if (autoOn && Math.abs(y - expectedScroll) > 24) {
+        // 자동 스크롤 중에 사용자가 직접 민 경우 — 그 자리의 시각으로 다시 맞춰 이어 간다
+        autoT = timeAtScroll(y);
+        smoothY = y;
+        autoSec = sectionOfPage(pageAtTime(autoT));
         expectedScroll = y;
       } else if (!autoOn) {
         expectedScroll = y;
@@ -511,9 +533,6 @@
   function afterFsChange(on) {
     const target = fsReturnPage || curPage;
     fsReturnPage = 0;
-    // 자동 스크롤 중이면 쪽 안에서 보던 진행률을 그대로 이어 간다
-    const keepProg = autoOn ? pageProgress() : 0;
-    const keepPage = autoPage;
     $('#fsBar').hidden = !on;
     stage.classList.toggle('fs-on', on);
     if (scanScroll) scanScroll.scrollTop = 0;
@@ -524,13 +543,14 @@
     b.classList.toggle('on', on);
     const align = () => {
       measure();
-      scrollToPage(target, { instant: true });
       if (autoOn) {
-        autoPage = keepPage;
-        autoElapsed = keepProg * pageTimeOf(autoPage);
-        autoLast = 0;
-        autoSec = sectionOfPage(autoPage);
-        setScroll(scrollForProgress(autoPage, keepProg));
+        // 자동 스크롤 중이면 시각을 그대로 두고 새 화면 배치에 맞춰 그 자리로
+        autoSec = sectionOfPage(pageAtTime(autoT));
+        smoothY = null;
+        setScroll(scrollAtTime(autoT));
+        setCurPage(pageAtTime(autoT), true);
+      } else {
+        scrollToPage(target, { instant: true });
       }
       paintSpeed();
     };
@@ -738,7 +758,7 @@
     window.addEventListener('scroll', onScroll, { passive: true });
     stage.addEventListener('scroll', onScroll, { passive: true });
     if (scanScroll) scanScroll.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', () => { syncHeights(); measure(); if (autoOn) { autoLast = 0; setScroll(scrollForProgress(autoPage, pageProgress())); } paintSpeed(); });
+    window.addEventListener('resize', () => { syncHeights(); measure(); if (autoOn) { autoLast = 0; smoothY = null; setScroll(scrollAtTime(autoT)); } paintSpeed(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { syncHeights(); measure(); });
 
     // 키보드: ←/→ 쪽 넘김, Space 자동 스크롤
@@ -768,11 +788,23 @@
     get rate() { return rate; },
     get fsMode() { return fsMode; },
     pagePxPerSec, setRate, scrollToPage, autoStart, autoStop,
-    HOLD, scrollForProgress, progressAtScroll, holdOf,
+    K_READ, scrollAtTime, timeAtScroll, pageAtTime, pageStart, anchor,
+    get totalTime() { return totalTime; },
+    get time() { return autoT; },
     get bandH() { return bandH; },
+    get readLine() { return readLineY(); },
     pageBaseFor(p) { measure(); return pageBase(p); },
-    get progress() { return autoOn ? pageProgress() : 0; },
-    get autoPage() { return autoPage; },
+    seek(sec) {
+      measure();
+      autoT = clamp(Number(sec) || 0, 0, totalTime);
+      smoothY = null;
+      autoSec = sectionOfPage(pageAtTime(autoT));
+      if (autoOn) setScroll(scrollAtTime(autoT));
+      paintSpeed();
+      return autoT;
+    },
+    get progress() { return autoOn ? clamp(autoT / totalTime, 0, 1) : 0; },
+    get autoPage() { return autoOn ? pageAtTime(autoT) : curPage; },
     pxPerSec() { return pagePxPerSec(curPage) * rate; }
   };
 })();

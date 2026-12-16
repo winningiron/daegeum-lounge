@@ -209,6 +209,8 @@ main { padding: 0 8px; }
 }
 .page .badge.sec { background: rgba(125, 90, 46, 0.9); }
 .copyright { text-align: center; font-size: 11px; color: var(--ink-3); margin: 14px 0 8px; }
+/* 마지막 쪽 끝까지 연주 자리(47%)로 지나갈 수 있게 두는 빈 자리 — 높이는 app.js 가 화면에 맞춰 잡는다 */
+.tail { display: block; height: 0; margin: 0; padding: 0; border: 0; }
 
 /* ---------- 전체화면 ----------
    전체화면에서는 #viewScan 이 화면을 차지하는 틀이 되고(스크롤하지 않는다),
