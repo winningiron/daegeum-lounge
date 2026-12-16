@@ -12,6 +12,15 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => (window.performance && performance.now ? performance.now() : Date.now());
 
+  // 화면이 조용히 멈추는 일이 없게 — 스크립트 오류를 모아 둔다(진단용, 화면에는 안 보인다)
+  window.__sanjoErr = window.__sanjoErr || [];
+  window.addEventListener('error', (e) => {
+    try { window.__sanjoErr.push(String((e && (e.message || (e.error && e.error.message))) || 'error')); } catch (x) { /* 무시 */ }
+  });
+  window.addEventListener('unhandledrejection', (e) => {
+    try { window.__sanjoErr.push('promise: ' + String((e && e.reason && e.reason.message) || (e && e.reason) || 'reject')); } catch (x) { /* 무시 */ }
+  });
+
   const PAGES = 35;
   // 장단: 페이지 시작 · 박자 · 한 마디의 박 수 · 한 박의 쪼갬 · 기본 빠르기(점4분음표=♩.)
   const SECTIONS = [
@@ -722,6 +731,14 @@
     // 우리가 마지막으로 둔 자리에서 벗어나 있으면(사용자가 직접 민 경우) 미는 동안 화면을 놓아 준다
     if (!holdDrive && smoothY !== null && Math.abs(scTop() - expectedScroll) > 2) startManualHold();
 
+    /* 광고가 나오는 동안 유튜브는 상태를 -1(시작 전)로 주고 광고 시간만 흘려보낸다.
+       본 영상이 -1 을 주는 일은 없으므로, 이때는 악보를 붙잡아 두고 lastPt 도 건드리지 않는다. */
+    if (st === -1 && yt.wantPlay && !yt.seek) {
+      if (ts - clockAt > 250) { clockAt = ts; paintClock(); }
+      ytAgain();
+      return;
+    }
+
     /* 탐색(seek)·버퍼링 직후 getCurrentTime() 이 잠깐 0을 돌려주거나, 중간 광고가 0부터 시작한다.
        '0 근처로 되돌아간 경우'는 악보를 붙잡아 두고, 본 영상이 20초를 넘어가면 그때부터 따라간다.
        이때 lastPt(마지막으로 믿을 만한 재생 위치)는 절대 0으로 덮어쓰지 않는다 —
@@ -1087,6 +1104,17 @@
     const lab = $('#ytToggleLabel');
     if (lab) lab.textContent = yt.expanded ? '음원 영상 접기' : '음원 영상 크게 보기';
   }
+  // 악보를 보다가도 음원 화면으로 돌아가기(광고 건너뛰기·유튜브 조작). 전체화면이면 먼저 나온다.
+  function showPlayer() {
+    if (isFs()) { exitFs(); setTimeout(showPlayer, 320); return; }
+    setYtExpanded(true);
+    const p = $('#ytPanel');
+    if (!p) return;
+    ignoreManualUntil = now() + 900;
+    scrollToY(posOf(p) - headHeight() + 4, true);
+    setTimeout(() => { expectedScroll = scTop(); }, 700);
+    resetIdle();
+  }
 
   // ---------- 싱크 맞춤 ----------
   function saveSync() {
@@ -1212,6 +1240,7 @@
     $('#btnAuto').addEventListener('click', playToggle);
     $('#fsAuto').addEventListener('click', () => { playToggle(); resetIdle(); });
     $('#btnLink').addEventListener('click', () => { setLinked(!yt.linked); resetIdle(); });
+    $('#btnVideo').addEventListener('click', () => { showPlayer(); });
     const spd = $('#spd');
     spd.value = rate;
     spd.addEventListener('input', (e) => setRate(Number(e.target.value)));
@@ -1356,7 +1385,7 @@
     get linked() { return yt.linked; },
     get offset() { return syncStore.offset; },
     get syncStarts() { return syncStore.starts.slice(); },
-    playToggle, setLinked, seekScore, setYtExpanded, loadYT,
+    playToggle, setLinked, seekScore, setYtExpanded, loadYT, showPlayer,
     seekPlayer(t) { seekPlayer(t); },
     addOffset, setFirst, calibrateSection, nudgeSection, applySync,
     scrollToTime(t) { measure(); const y = scrollAtTime(clamp(t, 0, totalTime)); setScroll(y); return y; },
