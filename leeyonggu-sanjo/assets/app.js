@@ -614,6 +614,26 @@
     expectedScroll = scTop();
   }
 
+  /* 사용자가 직접 민 스크롤을 잡아 둔다 — 재생 중에는 우리가 매 프레임 화면을 다시 쓰기 때문에,
+     그냥 두면 손으로 민 자리가 즉시 되돌아간다. 손대는 순간 260ms 동안 화면 쓰기를 멈추고
+     손을 뗀 뒤 그 자리의 시각으로 음원을 옮긴다. */
+  function startManualHold() {
+    holdDrive = true;
+    if (ytActive() && !yt.raf) { yt.lastFrame = 0; ytAgain(); }
+    if (manualTimer) clearTimeout(manualTimer);
+    manualTimer = setTimeout(() => {
+      holdDrive = false;
+      const yy = scTop();
+      expectedScroll = yy;
+      seekScore(timeAtScroll(yy));
+    }, 260);
+  }
+  function bindManualScroll() {
+    const g = () => { if (ytActive()) startManualHold(); };
+    window.addEventListener('wheel', g, { passive: true, capture: true });
+    window.addEventListener('touchmove', g, { passive: true, capture: true });
+  }
+
   function autoStart() {
     if (autoOn) return;
     measure();
@@ -686,6 +706,9 @@
     const playing = ytPlayingNow();
     const dt = yt.lastFrame ? Math.min(0.35, (ts - yt.lastFrame) / 1000) : 0;
     yt.lastFrame = ts;
+
+    // 우리가 마지막으로 둔 자리에서 벗어나 있으면(사용자가 직접 민 경우) 미는 동안 화면을 놓아 준다
+    if (!holdDrive && smoothY !== null && Math.abs(scTop() - expectedScroll) > 2) startManualHold();
 
     // 광고·되감기: 중간에서 갑자기 앞으로 되돌아가면 광고로 보고 악보를 붙잡아 둔다
     if (raw < yt.lastPt - 4 && yt.lastPt > 20 && raw < 5) yt.adHold = ts + 120000;
@@ -899,17 +922,7 @@
       if (ytActive()) {
         if (y === expectedScroll) return;
         if (now() < ignoreManualUntil) return;
-        if (Math.abs(y - expectedScroll) > 8) {
-          // 손으로 민 경우 — 미는 동안은 화면을 붙잡고, 손을 떼면(240ms) 그 자리의 시각으로 음원을 옮긴다
-          holdDrive = true;
-          if (manualTimer) clearTimeout(manualTimer);
-          manualTimer = setTimeout(() => {
-            holdDrive = false;
-            const yy = scTop();
-            expectedScroll = yy;
-            seekScore(timeAtScroll(yy));
-          }, 240);
-        }
+        if (Math.abs(y - expectedScroll) > 8) startManualHold();
       } else if (autoOn && Math.abs(y - expectedScroll) > 8) {
         autoT = timeAtScroll(y);
         smoothY = y;
@@ -1267,6 +1280,7 @@
     $('#grip').addEventListener('click', () => { dock.classList.toggle('open'); syncHeights(); measure(); });
 
     bindTapTurn();
+    bindManualScroll();
     $('#btnFollow').classList.add('on');
     applySection(SECTIONS[0], false);
     window.addEventListener('scroll', onScroll, { passive: true });
