@@ -841,6 +841,11 @@
         yt.wantPlay = false;
         try { yt.player.pauseVideo(); } catch (e) { /* 무시 */ }
       } else {
+        // 틀기 전에 악보 자리와 실제 재생 위치가 다르면(멈춰 있을 때 쪽을 옮긴 경우 등) 먼저 맞춘다
+        let actual = yt.lastPt;
+        try { actual = yt.player.getCurrentTime() || 0; } catch (e) { /* 무시 */ }
+        const want = clamp(autoT - syncStore.offset, 0, Math.max(0, (yt.dur || SRC_DUR) - 0.2));
+        if (Math.abs(actual - want) > 1.5) seekPlayer(clamp(autoT, 0, totalTime));
         if (yt.lastPt >= (yt.dur || SRC_DUR) - 1.5) seekScore(0);
         const t0 = yt.lastPt;
         yt.wantPlay = true;
@@ -895,7 +900,11 @@
     t = clamp(Number(t) || 0, 0, totalTime);
     autoT = t;
     autoSec = sectionOfPage(pageAtTime(t));
-    if (yt.linked) seekPlayer(t);
+    if (yt.linked) {
+      seekPlayer(t);
+      // 멈춰 있을 때는 유튜브가 seek 을 늦게 받아들일 수 있다 — 표시는 목표 자리로 두고, ▶ 를 누를 때 다시 맞춘다
+      if (!ytPlayingNow()) yt.lastPt = clamp(t - syncStore.offset, 0, yt.dur || SRC_DUR);
+    }
     smoothY = scTop();
     setCurPage(pageAtTime(t), true);
     paintClock();
