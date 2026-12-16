@@ -775,9 +775,9 @@
       else { if (ts - clockAt > 250) { clockAt = ts; paintClock(); } ytAgain(); return; }
     }
     /* 우리가 옮긴 게 아닌데 재생 위치가 8초 넘게 뒤로 갔으면(탐색 중 일시적인 0, 플레이어 재시작),
-       2.5초 동안은 일시 현상으로 보고 악보를 붙잡아 둔다. 그 뒤에도 그대로면 사용자가 되감은 것으로 본다. */
+       2.5초 동안은 일시적 현상으로 보고 악보를 붙잡아 둔다. 그 뒤에도 뒤에 있으면 받아들인다. */
     if (!yt.seek && yt.lastPt - raw > 8) {
-      if (!yt.back || raw > yt.back.v + 2) yt.back = { at: ts, v: raw };
+      if (!yt.back) yt.back = { at: ts };
       if (ts - yt.back.at < 2500) {
         if (ts - clockAt > 250) { clockAt = ts; paintClock(); }
         ytAgain();
