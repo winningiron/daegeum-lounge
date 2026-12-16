@@ -37,10 +37,11 @@
     const next = SECTIONS[i + 1];
     return (next ? next.page : PAGES + 1) - sec.page;
   }
-  // 그 장단 한 쪽의 연주 시간 = (장단 수 ÷ 이 장단 쪽 수) × 1장단 소요 시간
+  // 그 장단 한 쪽의 연주 시간 = 그 장단 전체 시간 ÷ 이 장단 쪽 수
+  // (장단 전체 시간을 쪽 수로 나누므로 장단별 합이 정확히 SEC_META.total 이 된다)
   function pageTimeSec(sec) {
     const m = SEC_META[sec.name];
-    return (m.jangdan / pagesIn(sec)) * m.per;
+    return m.total / pagesIn(sec);
   }
 
   let curPage = 1;
@@ -471,13 +472,21 @@
     const el = document.getElementById('p' + p);
     if (!el) return;
     if (!pageStart[PAGES]) measure();      // 시각 표가 없으면 먼저 잰다
-    // 자동 스크롤 중에는 그 쪽 위쪽을 연주 자리(47%)에 두고 그 쪽 시작 시각부터 이어 간다
-    const y = autoOn ? scrollAtTime(pageStart[p]) : posOf(el) - headHeight();
     const instant = !!(opts && opts.instant);
-    // 자동 스크롤 중에는 바로 그 자리에 맞춘다(부드러운 이동은 스크롤과 싸운다)
-    scrollToY(y, !instant && !autoOn);
+    if (autoOn && !instant) {
+      // 자동 스크롤 중 — 그 쪽 위쪽을 연주 자리(47%)에 두고 그 쪽 시작 시각부터 이어 간다.
+      // 화면은 바로 튀지 않고 지금 자리에서 그 쪽으로 미끄러져 간다(팍 넘어가는 느낌 제거)
+      autoT = pageStart[p];
+      smoothY = scTop();
+      autoLast = 0;
+      autoSec = sectionOfPage(p);
+      setCurPage(p, true);
+      expectedScroll = scTop();
+      return;
+    }
+    // 그 쪽 맨 위를 화면 위쪽(헤더 아래)에 둔다 — 수동으로 볼 때
+    scrollToY(posOf(el) - headHeight(), !instant);
     setCurPage(p, true);
-    if (autoOn) { autoT = pageStart[p]; smoothY = y; autoLast = 0; autoSec = sectionOfPage(p); }
     expectedScroll = scTop();
   }
 
