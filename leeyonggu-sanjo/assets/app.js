@@ -722,23 +722,11 @@
     // 우리가 마지막으로 둔 자리에서 벗어나 있으면(사용자가 직접 민 경우) 미는 동안 화면을 놓아 준다
     if (!holdDrive && smoothY !== null && Math.abs(scTop() - expectedScroll) > 2) startManualHold();
 
-    /* 탐색(seek)·버퍼링 직후 getCurrentTime() 이 잠깐 0을 돌려주는 경우가 있다.
-       그것을 '되감기'로 읽으면 악보가 0초로 붙잡히므로, 연달아 3번 0일 때만 진짜 0으로 본다. */
-    if (raw === 0 && yt.lastPt > 5 && !yt.seek) {
-      yt.zeroN = (yt.zeroN || 0) + 1;
-      if (yt.zeroN < 3) raw = yt.lastPt;
-    } else yt.zeroN = 0;
-
-    /* 광고가 나오는 동안 유튜브는 상태를 -1(시작 전)로 주고 광고 시간만 흘려보낸다.
-       광고 시간은 악보와 상관없으니 악보를 붙잡아 두고, 본 영상이 시작되면 이어서 따라간다. */
-    if (st === -1 && yt.wantPlay) {
-      if (ts - clockAt > 250) { clockAt = ts; paintClock(); }
-      ytAgain();
-      return;
-    }
-
-    // 중간 광고·되감기: 재생 시각이 갑자기 앞으로 되돌아가면 광고로 보고 악보를 붙잡아 둔다
-    if (!yt.seek && raw < yt.lastPt - 4 && yt.lastPt > 20 && raw < 5) yt.adHold = ts + 120000;
+    /* 탐색(seek)·버퍼링 직후 getCurrentTime() 이 잠깐 0을 돌려주거나, 중간 광고가 0부터 시작한다.
+       '0 근처로 되돌아간 경우'는 악보를 붙잡아 두고, 본 영상이 20초를 넘어가면 그때부터 따라간다.
+       이때 lastPt(마지막으로 믿을 만한 재생 위치)는 절대 0으로 덮어쓰지 않는다 —
+       덮어쓰면 다음 탐색이 0초로 가 버린다. */
+    if (!yt.seek && raw < 5 && yt.lastPt > 20) yt.adHold = ts + 120000;
     if (yt.adHold) {
       if (raw > 20 || ts > yt.adHold) yt.adHold = 0;
       else { if (ts - clockAt > 250) { clockAt = ts; paintClock(); } ytAgain(); return; }
@@ -753,9 +741,14 @@
     let t;
     if (yt.seek) {
       const want = yt.seek.t - syncStore.offset;
-      if (!playing || Math.abs(raw - want) < 2.5 || ts > yt.seek.until) {
+      if (Math.abs(raw - want) < 2.5) {
         yt.seek = null;
         t = clamp(raw + syncStore.offset, 0, totalTime);
+      } else if (ts > yt.seek.until) {
+        // 탐색이 오래 걸린다 — 목표 자리를 지키고, 들어온 값이 엉뚱해도 0초로 튀지 않게 한다
+        t = clamp(yt.seek.t, 0, totalTime);
+        yt.lastPt = clamp(want, 0, yt.dur || SRC_DUR);
+        yt.seek = null;
       } else t = yt.seek.t;
     } else {
       t = clamp(raw + syncStore.offset, 0, totalTime);
