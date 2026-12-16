@@ -363,13 +363,16 @@
   const yt = {
     linked: true, loading: false, ready: false, player: null, state: -1,
     lastPt: 0, raf: 0, dur: SRC_DUR, errored: 0, adHold: 0, seek: null,
-    lastFrame: 0, expanded: false
+    lastFrame: 0, expanded: false, wantPlay: false
   };
   try { if (localStorage.getItem(LINK_KEY) === '0') yt.linked = false; } catch (e) { /* 무시 */ }
 
   function ytPlayingState(s) { return s === 1 || s === 3; }
   function ytActive() { return !!(yt.linked && yt.ready && !yt.errored); }
-  function drivePlaying() { return ytActive() ? ytPlayingState(yt.state) : autoOn; }
+  /* 재생 중인가 — 광고가 나오는 동안 유튜브는 상태를 -1(시작 전)로 돌려주고 시간만 흘러간다.
+     그래서 상태값만 보지 않고 '우리가 틀라고 한 상태(wantPlay)'를 함께 본다. */
+  function ytPlayingNow() { return ytPlayingState(yt.state) || yt.wantPlay; }
+  function drivePlaying() { return ytActive() ? ytPlayingNow() : autoOn; }
   function scoreTimeNow() {
     return ytActive() ? clamp(yt.lastPt + syncStore.offset, 0, totalTime) : clamp(autoT, 0, totalTime);
   }
@@ -428,6 +431,8 @@
 
   function onYtState(e) {
     yt.state = e.data;
+    if (e.data === 1) yt.wantPlay = true;
+    if (e.data === 2 || e.data === 0 || e.data === 5) yt.wantPlay = false;
     paintTransport();
     if (e.data === 1 || e.data === 3) {
       try { const d = yt.player.getDuration(); if (d > 60) setSourceDuration(d); } catch (err) { /* 무시 */ }
@@ -454,6 +459,7 @@
   }
   function ytFail(msg) {
     yt.errored = yt.errored || 1;
+    yt.wantPlay = false;
     if (yt.raf) { cancelAnimationFrame(yt.raf); yt.raf = 0; }
     const el = $('#ytMsg');
     if (el) {
@@ -479,7 +485,7 @@
   function seekPlayer(t) {                       // 악보 시각 t 로 음원을 옮긴다
     if (!ytActive() || !yt.player || !yt.player.seekTo) return;
     const target = clamp(t - syncStore.offset, 0, Math.max(0, (yt.dur || SRC_DUR) - 0.2));
-    if (ytPlayingState(yt.state)) yt.seek = { t: t, until: now() + 2500 };
+    if (ytPlayingNow()) yt.seek = { t: t, until: now() + 2500 };
     try { yt.player.seekTo(target, true); } catch (e) { /* 무시 */ }
   }
 
@@ -487,7 +493,7 @@
   let clockAt = 0;
   function paintTransport() {
     const active = ytActive();
-    const playing = active ? ytPlayingState(yt.state) : autoOn;
+    const playing = active ? ytPlayingNow() : autoOn;
     const b = $('#btnAuto');
     if (b) {
       b.textContent = active ? (playing ? '⏸ 정지' : '▶ 재생')
@@ -672,8 +678,12 @@
     const p = yt.player;
     let st = yt.state, raw = yt.lastPt;
     try { st = p.getPlayerState(); raw = p.getCurrentTime() || 0; } catch (e) { return; }
-    if (st !== yt.state) { yt.state = st; paintTransport(); }
-    const playing = ytPlayingState(st);
+    if (st !== yt.state) {
+      yt.state = st;
+      if (st === 2 || st === 0) yt.wantPlay = false;
+      paintTransport();
+    }
+    const playing = ytPlayingNow();
     const dt = yt.lastFrame ? Math.min(0.35, (ts - yt.lastFrame) / 1000) : 0;
     yt.lastFrame = ts;
 
@@ -684,6 +694,14 @@
       else { yt.lastPt = raw; if (ts - clockAt > 250) { clockAt = ts; paintClock(); } ytAgain(); return; }
     }
     yt.lastPt = raw;
+
+    /* 광고가 나오는 동안 유튜브는 상태를 -1(시작 전)로 주고 광고 시간만 흘려보낸다.
+       광고 시간은 악보와 상관없으니 악보를 붙잡아 두고, 본 영상이 시작되면 이어서 따라간다. */
+    if (st === -1 && yt.wantPlay) {
+      if (ts - clockAt > 250) { clockAt = ts; paintClock(); }
+      ytAgain();
+      return;
+    }
 
     if (!playing && !yt.seek) {                     // 멈춰 있으면 화면도 멈춘다
       yt.lastFrame = 0;
@@ -730,20 +748,25 @@
       return;
     }
     if (ytActive()) {
-      if (ytPlayingState(yt.state)) {
+      if (ytPlayingNow()) {
+        yt.wantPlay = false;
         try { yt.player.pauseVideo(); } catch (e) { /* 무시 */ }
       } else {
         if (yt.lastPt >= (yt.dur || SRC_DUR) - 1.5) seekScore(0);
+        const t0 = yt.lastPt;
+        yt.wantPlay = true;
         try { yt.player.playVideo(); } catch (e) { /* 무시 */ }
         yt.lastFrame = 0;
         ytAgain();
         setTimeout(() => {
-          if (!ytActive()) return;
-          if (!ytPlayingState(yt.state)) {
+          if (!ytActive() || !yt.wantPlay) return;
+          let pt = t0;
+          try { pt = yt.player.getCurrentTime() || t0; } catch (e) { /* 무시 */ }
+          if (Math.abs(pt - t0) < 0.4 && !ytPlayingState(yt.state)) {
             toast('유튜브 화면의 ▶를 한 번 눌러 주세요');
             setYtExpanded(true);
           }
-        }, 1600);
+        }, 1800);
       }
       paintTransport();
     } else {
@@ -759,7 +782,10 @@
       try { localStorage.setItem(LINK_KEY, on ? '1' : '0'); } catch (e) { /* 무시 */ }
     }
     if (!on) {
-      if (ytActive() && ytPlayingState(yt.state)) { try { yt.player.pauseVideo(); } catch (e) { /* 무시 */ } }
+      if (ytActive() && ytPlayingNow()) {
+        yt.wantPlay = false;
+        try { yt.player.pauseVideo(); } catch (e) { /* 무시 */ }
+      }
       autoOn = false;
       autoT = clamp(autoT, 0, totalTime);
       smoothY = null;
