@@ -363,7 +363,7 @@
   const yt = {
     linked: true, loading: false, ready: false, player: null, state: -1,
     lastPt: 0, raf: 0, dur: SRC_DUR, errored: 0, adHold: 0, seek: null,
-    lastFrame: 0, expanded: false, wantPlay: false
+    lastFrame: 0, expanded: false, wantPlay: false, zeroN: 0
   };
   try { if (localStorage.getItem(LINK_KEY) === '0') yt.linked = false; } catch (e) { /* 무시 */ }
 
@@ -396,7 +396,7 @@
       videoId: YT_ID,
       playerVars: {
         origin: location.origin, playsinline: 1, rel: 0, controls: 1,
-        enablejsapi: 1, modestbranding: 1, iv_load_policy: 3
+        enablejsapi: 1, modestbranding: 1, iv_load_policy: 3, autoplay: 0
       },
       events: { onReady: onYtReady, onStateChange: onYtState, onError: onYtError }
     });
@@ -480,6 +480,18 @@
     let best = list[0];
     for (const v of list) if (Math.abs(v - r) < Math.abs(best - r)) best = v;
     return best;
+  }
+  // 배속 − ＋ — 음원 연동 중에는 유튜브가 지원하는 배속 단계로 한 칸씩
+  function bumpRate(dir) {
+    if (yt.linked) {
+      const list = (ytRates && ytRates.length) ? ytRates : [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+      let i = 0;
+      for (let k = 1; k < list.length; k++) if (Math.abs(list[k] - rate) < Math.abs(list[i] - rate)) i = k;
+      const n = clamp(i + dir, 0, list.length - 1);
+      setRate(clamp(list[n], RATE_MIN, RATE_MAX), { announce: true });
+      return;
+    }
+    setRate(rate + dir * RATE_BTN, { announce: true });
   }
 
   function seekPlayer(t) {                       // 악보 시각 t 로 음원을 옮긴다
@@ -710,13 +722,12 @@
     // 우리가 마지막으로 둔 자리에서 벗어나 있으면(사용자가 직접 민 경우) 미는 동안 화면을 놓아 준다
     if (!holdDrive && smoothY !== null && Math.abs(scTop() - expectedScroll) > 2) startManualHold();
 
-    // 광고·되감기: 중간에서 갑자기 앞으로 되돌아가면 광고로 보고 악보를 붙잡아 둔다
-    if (raw < yt.lastPt - 4 && yt.lastPt > 20 && raw < 5) yt.adHold = ts + 120000;
-    if (yt.adHold) {
-      if (raw > 20 || ts > yt.adHold) yt.adHold = 0;
-      else { yt.lastPt = raw; if (ts - clockAt > 250) { clockAt = ts; paintClock(); } ytAgain(); return; }
-    }
-    yt.lastPt = raw;
+    /* 탐색(seek)·버퍼링 직후 getCurrentTime() 이 잠깐 0을 돌려주는 경우가 있다.
+       그것을 '되감기'로 읽으면 악보가 0초로 붙잡히므로, 연달아 3번 0일 때만 진짜 0으로 본다. */
+    if (raw === 0 && yt.lastPt > 5 && !yt.seek) {
+      yt.zeroN = (yt.zeroN || 0) + 1;
+      if (yt.zeroN < 3) raw = yt.lastPt;
+    } else yt.zeroN = 0;
 
     /* 광고가 나오는 동안 유튜브는 상태를 -1(시작 전)로 주고 광고 시간만 흘려보낸다.
        광고 시간은 악보와 상관없으니 악보를 붙잡아 두고, 본 영상이 시작되면 이어서 따라간다. */
@@ -725,6 +736,14 @@
       ytAgain();
       return;
     }
+
+    // 중간 광고·되감기: 재생 시각이 갑자기 앞으로 되돌아가면 광고로 보고 악보를 붙잡아 둔다
+    if (!yt.seek && raw < yt.lastPt - 4 && yt.lastPt > 20 && raw < 5) yt.adHold = ts + 120000;
+    if (yt.adHold) {
+      if (raw > 20 || ts > yt.adHold) yt.adHold = 0;
+      else { if (ts - clockAt > 250) { clockAt = ts; paintClock(); } ytAgain(); return; }
+    }
+    yt.lastPt = raw;
 
     if (!playing && !yt.seek) {                     // 멈춰 있으면 화면도 멈춘다
       yt.lastFrame = 0;
@@ -1204,10 +1223,10 @@
     spd.value = rate;
     spd.addEventListener('input', (e) => setRate(Number(e.target.value)));
     spd.addEventListener('change', () => setRate(rate, { announce: true }));
-    $('#spdDown').addEventListener('click', () => setRate(rate - RATE_BTN, { announce: true }));
-    $('#spdUp').addEventListener('click', () => setRate(rate + RATE_BTN, { announce: true }));
-    $('#fsSpdDown').addEventListener('click', () => { setRate(rate - RATE_BTN, { announce: true }); resetIdle(); });
-    $('#fsSpdUp').addEventListener('click', () => { setRate(rate + RATE_BTN, { announce: true }); resetIdle(); });
+    $('#spdDown').addEventListener('click', () => bumpRate(-1));
+    $('#spdUp').addEventListener('click', () => bumpRate(1));
+    $('#fsSpdDown').addEventListener('click', () => { bumpRate(-1); resetIdle(); });
+    $('#fsSpdUp').addEventListener('click', () => { bumpRate(1); resetIdle(); });
     $('#fsPrev').addEventListener('click', () => { scrollToPage(curPage - 1); resetIdle(); });
     $('#fsNext').addEventListener('click', () => { scrollToPage(curPage + 1); resetIdle(); });
     stage.addEventListener('pointerdown', resetIdle);
