@@ -1,12 +1,16 @@
 /* 이용구 채보 이생강류 대금산조 — 손사보 35쪽 화면
+   · 이용구 선생님 공식 유튜브 음원(D2utg_9MXPQ, 52:11) 연동 — 재생·탐색·배속 양방향 싱크
    · 전체화면(브라우저 Fullscreen + 모바일 폴백)
-   · 탭으로 쪽 넘김 (오른쪽 70% 다음 · 왼쪽 30% 이전)
-   · 장단별 기본 속도 자동 스크롤 (백대웅 채보 장단 템포 기준) + 0.50~2.00× 배속
+   · 탭으로 쪽 넘김
+   · 음원 없이 쓰는 타이머 스크롤(장단별 기본 속도) + 0.50~2.00× 배속
+   · 음원·악보 싱크 오프셋 / 장단 시작 시각 보정 (localStorage)
    · 장단별 메트로놈 */
 (function () {
+  'use strict';
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const now = () => (window.performance && performance.now ? performance.now() : Date.now());
 
   const PAGES = 35;
   // 장단: 페이지 시작 · 박자 · 한 마디의 박 수 · 한 박의 쪼갬 · 기본 빠르기(점4분음표=♩.)
@@ -16,16 +20,23 @@
     { name: '중중모리', page: 18, meter: '12/8', beats: 4, sub: 3, bpm: 80, unit: '♩.', quarter: 120 },
     { name: '자진모리', page: 27, meter: '12/8', beats: 4, sub: 3, bpm: 100, unit: '♩.', quarter: 150 }
   ];
-  /* 백대웅 채보(이생강 연주) 분석값 — 장단별 장단 수·1장단 평균 소요 시간·총 연주 시간
-     진양조 97장단 887.9초(1장단 9.15초 · ♩.≈40 · 이용구 악보는 6/8 두 마디가 1장단)
-     중모리 77장단 660.0초(1장단 8.57초 · ♩=84) · 중중모리 169장단 507.0초(1장단 3.00초 · ♩.=80)
-     자진모리 222장단 533.1초(1장단 2.40초 · ♩.=100) */
+  /* 백대웅 채보(이생강 연주) 분석값 — 장단별 장단 수·1장단 평균 소요 시간·총 연주 시간.
+     여기서는 '장단끼리의 시간 비율'만 가져와 이용구 선생님 음원 길이(52분 11초)에 맞춰 나눈다.
+     진양조 97장단 887.9초 · 중모리 77장단 660.0초 · 중중모리 169장단 507.0초 · 자진모리 222장단 533.1초 */
   const SEC_META = {
     '진양': { jangdan: 97, per: 9.15, total: 887.9, tempo: '♩.≈40', rule: '6/8 두 마디 = 1장단' },
     '중모리': { jangdan: 77, per: 8.57, total: 660.0, tempo: '♩=84', rule: '12/8 한 마디 = 1장단' },
     '중중모리': { jangdan: 169, per: 3.00, total: 507.0, tempo: '♩.=80', rule: '12/8 한 마디 = 1장단' },
     '자진모리': { jangdan: 222, per: 2.40, total: 533.1, tempo: '♩.=100', rule: '12/8 한 마디 = 1장단' }
   };
+  const BASE_SUM = 887.9 + 660.0 + 507.0 + 533.1;   // 2588.0초 — 백대웅 채보 전체
+
+  // ---------- 유튜브 음원 ----------
+  const YT_ID = 'D2utg_9MXPQ';
+  const YT_URL = 'https://youtu.be/' + YT_ID;
+  const YT_TITLE = '이생강류 대금산조 긴산조 · 이용구';
+  let SRC_DUR = 3131;              // 이용구 공식 음원 길이 52:11 — 플레이어가 알려 주는 값으로 다시 맞춘다
+  let ytRates = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
   function sectionOfPage(p) {
     let cur = SECTIONS[0];
@@ -37,11 +48,54 @@
     const next = SECTIONS[i + 1];
     return (next ? next.page : PAGES + 1) - sec.page;
   }
-  // 그 장단 한 쪽의 연주 시간 = 그 장단 전체 시간 ÷ 이 장단 쪽 수
-  // (장단 전체 시간을 쪽 수로 나누므로 장단별 합이 정확히 SEC_META.total 이 된다)
-  function pageTimeSec(sec) {
-    const m = SEC_META[sec.name];
-    return m.total / pagesIn(sec);
+
+  /* ---------- 장단 시작 시각 (음원 52:11 위에서) ----------
+     백대웅 비율로 나눈 기본값을 쓰고, 사용자가 들으면서 맞춘 값(syncStore.starts)이 있으면 그 값을 쓴다. */
+  const SYNC_KEY = 'sanjo.ytSync';
+  const LINK_KEY = 'sanjo.ytLinked';
+  const syncStore = { offset: 0, starts: [null, null, null, null] };
+  try {
+    const raw = localStorage.getItem(SYNC_KEY);
+    if (raw) {
+      const o = JSON.parse(raw) || {};
+      if (isFinite(o.offset)) syncStore.offset = clamp(Number(o.offset), -300, 300);
+      if (Array.isArray(o.starts)) {
+        for (let i = 0; i < 4; i++) {
+          const v = o.starts[i];
+          syncStore.starts[i] = (v == null || !isFinite(Number(v))) ? null : clamp(Number(v), 0, 36000);
+        }
+      }
+    }
+  } catch (e) { /* 저장소를 못 쓰면 기본값 */ }
+
+  let secStart = [0, 0, 0, 0];
+  let secEnd = [0, 0, 0, 0];
+
+  function baseStarts() {              // 백대웅 비율 → 장단이 끝나는 시각 (마지막 = SRC_DUR)
+    let acc = 0;
+    const out = [];
+    for (const s of SECTIONS) { acc += SEC_META[s.name].total; out.push(SRC_DUR * acc / BASE_SUM); }
+    return out;
+  }
+  function baseStartOf(i) {
+    const ends = baseStarts();
+    return i === 0 ? 0 : ends[i - 1];
+  }
+  function buildTimeline() {
+    const ends = baseStarts();
+    const starts = [0, ends[0], ends[1], ends[2]];
+    for (let i = 0; i < 4; i++) if (syncStore.starts[i] != null) starts[i] = syncStore.starts[i];
+    starts[0] = clamp(starts[0], 0, SRC_DUR - 240);
+    for (let i = 1; i < 4; i++) starts[i] = clamp(starts[i], starts[i - 1] + 40, SRC_DUR - 40 * (4 - i));
+    for (let i = 0; i < 4; i++) {
+      secStart[i] = starts[i];
+      secEnd[i] = (i < 3) ? starts[i + 1] : SRC_DUR;
+    }
+  }
+  // 그 쪽의 연주 시간 = 그 장단 전체 시간 ÷ 이 장단 쪽 수
+  function pageTimeSec(p) {
+    const i = SECTIONS.indexOf(sectionOfPage(p));
+    return Math.max(1, (secEnd[i] - secStart[i]) / pagesIn(SECTIONS[i]));
   }
 
   let curPage = 1;
@@ -81,9 +135,7 @@
     o.stop(when + len + 0.02);
   }
 
-  function beatLen() {
-    return 60 / Math.max(20, M.bpm);   // bpm 은 점4분음표(♩.) 기준
-  }
+  function beatLen() { return 60 / Math.max(20, M.bpm); }   // bpm 은 점4분음표(♩.) 기준
   function totalSteps() { return M.sec.beats * (M.sub ? M.sec.sub : 1); }
   function stepLen() { return beatLen() / (M.sub ? M.sec.sub : 1); }
 
@@ -228,7 +280,7 @@
   const K_READ = 0.47;           // 연주하는 자리를 가시 영역의 47%에 둔다(백대웅 채보와 같은 자리)
   const pageStart = [];          // 1..PAGES+1 — 그 쪽이 시작하는 시각(초, 누적)
   const anchor = [];             // 1..PAGES+1 — 그 쪽 위쪽이 놓이는 스크롤 좌표
-  let totalTime = 0;             // 35쪽 전체 연주 시간(1.00× 기준)
+  let totalTime = SRC_DUR;       // 전체 연주 시간(1.00× 기준) — 음원 길이와 같다
   let bandH = 600;               // 악보가 실제로 보이는 세로 길이(헤더·메트로놈 판 아래)
 
   function measure() {
@@ -261,17 +313,22 @@
   // 쪽마다 '시작 시각'과 '화면 좌표'를 1:1로 묶어 둔다 —
   // 시간이 흐르는 만큼 그 쪽 위쪽에서 다음 쪽 위쪽까지 등속으로 지나간다
   function buildTable() {
-    let t = 0;
-    for (let p = 1; p <= PAGES; p++) { pageStart[p] = t; t += pageTimeSec(sectionOfPage(p)); }
-    pageStart[PAGES + 1] = t;
-    totalTime = t;
+    buildTimeline();
+    for (let i = 0; i < SECTIONS.length; i++) {
+      const sec = SECTIONS[i];
+      const n = pagesIn(sec);
+      const span = (secEnd[i] - secStart[i]) / n;
+      for (let k = 0; k < n; k++) pageStart[sec.page + k] = secStart[i] + span * k;
+    }
+    pageStart[PAGES + 1] = SRC_DUR;
+    totalTime = SRC_DUR;
     const K = readLineY();
     for (let p = 1; p <= PAGES; p++) anchor[p] = (pageTop.get(p) || 0) - K;
     anchor[PAGES + 1] = anchor[PAGES] + (pageSpan.get(PAGES) || 0);
   }
   // 쪽 높이 ÷ 그 쪽의 연주 시간 = 기본 px/sec (화면 폭이 달라져도 시간은 같다)
   function pagePxPerSec(p) {
-    return (pageSpan.get(p) || 1) / pageTimeSec(sectionOfPage(p));
+    return (pageSpan.get(p) || 1) / pageTimeSec(p);
   }
   function pageAtPos(y) {
     let cur = 1;
@@ -283,7 +340,7 @@
     return cur;
   }
 
-  // 배속 (0.50 ~ 2.00×)
+  // 배속 (0.50 ~ 2.00×) — 음원 연동 중에는 유튜브가 지원하는 배속으로 맞춘다
   const RATE_KEY = 'sanjo.autoRate';
   const RATE_MIN = 0.5, RATE_MAX = 2, RATE_STEP = 0.05, RATE_BTN = 0.1;
   let rate = 1;
@@ -292,26 +349,189 @@
     if (isFinite(saved)) rate = clamp(saved, RATE_MIN, RATE_MAX);
   } catch (e) { /* 저장소를 못 쓰면 기본값 */ }
   function fmtRate() { return rate.toFixed(2) + '×'; }
-  function fmtClock(sec) {
+  function fmtClock(sec) {                    // '2분 14초'
     const s = Math.round(sec);
     if (s < 90) return s + '초';
     return Math.floor(s / 60) + '분 ' + (s % 60) + '초';
   }
+  function fmtClockLong(sec) {                // '12:34'
+    const s = Math.max(0, Math.round(sec));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
 
+  // ---------- 유튜브 플레이어 ----------
+  const yt = {
+    linked: true, loading: false, ready: false, player: null, state: -1,
+    lastPt: 0, raf: 0, dur: SRC_DUR, errored: 0, adHold: 0, seek: null,
+    lastFrame: 0, expanded: false
+  };
+  try { if (localStorage.getItem(LINK_KEY) === '0') yt.linked = false; } catch (e) { /* 무시 */ }
+
+  function ytPlayingState(s) { return s === 1 || s === 3; }
+  function ytActive() { return !!(yt.linked && yt.ready && !yt.errored); }
+  function drivePlaying() { return ytActive() ? ytPlayingState(yt.state) : autoOn; }
+  function scoreTimeNow() {
+    return ytActive() ? clamp(yt.lastPt + syncStore.offset, 0, totalTime) : clamp(autoT, 0, totalTime);
+  }
+
+  function loadYT() {
+    if (yt.loading) return;
+    if (window.YT && window.YT.Player) { createPlayer(); return; }
+    yt.loading = true;
+    const s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    s.async = true;
+    s.onerror = () => { yt.loading = false; ytFail('유튜브 플레이어를 불러오지 못했습니다'); };
+    document.head.appendChild(s);
+  }
+  window.onYouTubeIframeAPIReady = function () { createPlayer(); };
+
+  function createPlayer() {
+    if (yt.player || !window.YT || !window.YT.Player) return;
+    yt.player = new window.YT.Player('ytPlayer', {
+      width: 640, height: 360,
+      videoId: YT_ID,
+      playerVars: {
+        origin: location.origin, playsinline: 1, rel: 0, controls: 1,
+        enablejsapi: 1, modestbranding: 1, iv_load_policy: 3
+      },
+      events: { onReady: onYtReady, onStateChange: onYtState, onError: onYtError }
+    });
+  }
+
+  function onYtReady(e) {
+    yt.ready = true;
+    yt.loading = false;
+    try {
+      ytRates = e.target.getAvailablePlaybackRates() || ytRates;
+    } catch (err) { /* 기본 목록 */ }
+    const d = e.target.getDuration();
+    if (d > 60) setSourceDuration(d);
+    applyRate();
+    paintTransport();
+    if (yt.linked) seekPlayer(autoT);
+    setTimeout(() => {
+      if (!yt.ready) return;
+      try { const d2 = yt.player.getDuration(); if (d2 > 60) setSourceDuration(d2); } catch (err) { /* 무시 */ }
+      if (yt.linked) seekPlayer(autoT);
+    }, 2200);
+  }
+
+  function setSourceDuration(d) {
+    d = Math.round(d);
+    if (!(d > 60) || d === SRC_DUR) return;
+    SRC_DUR = d;
+    measure();
+    paintSpeed();
+    paintSync();
+  }
+
+  function onYtState(e) {
+    yt.state = e.data;
+    paintTransport();
+    if (e.data === 1 || e.data === 3) {
+      try { const d = yt.player.getDuration(); if (d > 60) setSourceDuration(d); } catch (err) { /* 무시 */ }
+      if (!yt.raf) { yt.lastFrame = 0; yt.raf = requestAnimationFrame(ytTick); }
+    }
+    if (e.data === 0) {            // 끝
+      autoT = totalTime;
+      paintSpeed();
+      toast('음원이 끝났습니다');
+    }
+  }
+
+  const YT_ERR = {
+    2: '영상 주소가 올바르지 않습니다',
+    5: '브라우저에서 이 영상을 재생할 수 없습니다',
+    100: '영상이 삭제되었거나 비공개입니다',
+    101: '영상 올린 쪽이 다른 사이트에서의 재생을 막아 두었습니다',
+    150: '영상 올린 쪽이 다른 사이트에서의 재생을 막아 두었습니다',
+    153: '브라우저가 유튜브에 이 페이지 주소를 알려 주지 못했습니다'
+  };
+  function onYtError(e) {
+    yt.errored = e.data || 1;
+    ytFail(YT_ERR[e.data] || ('유튜브 재생 오류(' + e.data + ')'));
+  }
+  function ytFail(msg) {
+    yt.errored = yt.errored || 1;
+    if (yt.raf) { cancelAnimationFrame(yt.raf); yt.raf = 0; }
+    const el = $('#ytMsg');
+    if (el) {
+      el.innerHTML = msg + '. <b>🔇 악보만</b> 모드로 바꾸면 음원 없이 악보가 흐릅니다. 음원은 <a href="' + YT_URL +
+        '" target="_blank" rel="noopener">유튜브에서</a> 들으세요.';
+    }
+    if (yt.linked) setLinked(false, { quiet: true, persist: false });
+    toast('유튜브 음원을 재생할 수 없어 악보만 스크롤로 바꿨습니다');
+  }
+
+  function applyRate() {
+    if (!ytActive() || !yt.player || !yt.player.setPlaybackRate) return;
+    try { yt.player.setPlaybackRate(rate); } catch (e) { /* 무시 */ }
+  }
+
+  function nearestYtRate(r) {
+    const list = (ytRates && ytRates.length) ? ytRates : [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+    let best = list[0];
+    for (const v of list) if (Math.abs(v - r) < Math.abs(best - r)) best = v;
+    return best;
+  }
+
+  function seekPlayer(t) {                       // 악보 시각 t 로 음원을 옮긴다
+    if (!ytActive() || !yt.player || !yt.player.seekTo) return;
+    const target = clamp(t - syncStore.offset, 0, Math.max(0, (yt.dur || SRC_DUR) - 0.2));
+    if (ytPlayingState(yt.state)) yt.seek = { t: t, until: now() + 2500 };
+    try { yt.player.seekTo(target, true); } catch (e) { /* 무시 */ }
+  }
+
+  // ---------- 상태 표시 ----------
+  let clockAt = 0;
+  function paintTransport() {
+    const active = ytActive();
+    const playing = active ? ytPlayingState(yt.state) : autoOn;
+    const b = $('#btnAuto');
+    if (b) {
+      b.textContent = active ? (playing ? '⏸ 정지' : '▶ 재생')
+        : (autoOn ? '⏸ 자동 스크롤 정지' : '▶ 자동 스크롤');
+      b.setAttribute('aria-pressed', playing ? 'true' : 'false');
+      b.classList.toggle('on', playing);
+    }
+    const f = $('#fsAuto');
+    if (f) {
+      f.textContent = active ? (playing ? '⏸ 정지' : '▶ 재생')
+        : (autoOn ? '⏸ 정지' : '▶ 스크롤 시작');
+      f.setAttribute('aria-pressed', playing ? 'true' : 'false');
+      f.classList.toggle('on', playing);
+    }
+    const l = $('#btnLink');
+    if (l) {
+      l.textContent = yt.linked ? '🔊 음원' : '🔇 악보만';
+      l.classList.toggle('on', !!yt.linked);
+      l.setAttribute('aria-pressed', yt.linked ? 'true' : 'false');
+    }
+  }
+  function paintClock() {
+    const t = ytActive() ? clamp(yt.lastPt, 0, SRC_DUR) : clamp(autoT, 0, totalTime);
+    const a = $('#ytTime');
+    if (a) a.innerHTML = fmtClockLong(t) + '<i>/ ' + fmtClockLong(SRC_DUR) + '</i>';
+    const b = $('#fsTime');
+    if (b) b.textContent = fmtClockLong(t);
+    paintSpeed();
+  }
   function paintSpeed() {
     const sec = curSec;
+    const i = SECTIONS.indexOf(sec);
     const meta = SEC_META[sec.name];
-    const perPage = pageTimeSec(sec) / rate;
+    const perPage = pageTimeSec(curPage) / Math.max(0.01, rate);
     const px = pagePxPerSec(curPage) * rate;
-    const basis = sec.name + ' 1장단 ' + meta.per.toFixed(2) + '초 (' + meta.tempo + ') · ' + meta.rule;
+    const t = ytActive() ? clamp(yt.lastPt, 0, SRC_DUR) : clamp(autoT, 0, totalTime);
+    const basis = sec.name + ' 1장단 ' + meta.per.toFixed(2) + '초(' + meta.tempo + ', 백대웅) · 음원 ' +
+      fmtClockLong(secStart[i]) + '~' + fmtClockLong(secEnd[i]) + (yt.linked ? ' · 유튜브 배속' : ' · 악보만');
     const out = $('#spdOut');
     if (out) {
-      const wide = window.innerWidth >= 520;
-      out.textContent = wide
-        ? sec.name + ' · 1장단 ' + meta.per.toFixed(2) + '초 · ' + meta.tempo
-          + ' · 1쪽 ' + fmtClock(perPage) + ' · ' + fmtRate()
-        : '1쪽 ' + fmtClock(perPage) + ' · ' + fmtRate() + ' · 1장단 ' + meta.per.toFixed(2) + '초';
-      out.title = basis + ' · 쪽 평균 ' + px.toFixed(1) + 'px/s · 쪽 경계 없이 47% 자리로 쭉 흐름';
+      const wide = window.innerWidth >= 560;
+      out.textContent = (wide ? sec.name + ' · ' : '') + '1쪽 ' + fmtClock(perPage) + ' · ' + fmtRate() +
+        ' · ' + fmtClockLong(t) + (wide ? ' / ' + fmtClockLong(SRC_DUR) : '');
+      out.title = basis + ' · 쪽 평균 ' + px.toFixed(1) + 'px/s · 47% 자리로 쭉 흐름';
     }
     const f = $('#fsSpdOut');
     if (f) {
@@ -322,21 +542,18 @@
     if (spd && Number(spd.value) !== rate) spd.value = rate;
   }
   function setRate(v, opts) {
-    rate = clamp(Math.round(v / RATE_STEP) * RATE_STEP, RATE_MIN, RATE_MAX);
+    let r = clamp(Math.round(v / RATE_STEP) * RATE_STEP, RATE_MIN, RATE_MAX);
+    if (yt.linked) r = clamp(nearestYtRate(r), RATE_MIN, RATE_MAX);
+    rate = Math.round(r * 100) / 100;
     try { localStorage.setItem(RATE_KEY, rate.toFixed(2)); } catch (e) { /* 무시 */ }
+    if (yt.linked) applyRate();
     paintSpeed();
     if (opts && opts.announce) {
-      toast('배속 ' + fmtRate() + ' · 1쪽 ' + fmtClock(pageTimeSec(curSec) / rate));
+      toast('배속 ' + fmtRate() + (yt.linked ? ' (유튜브 배속)' : '') + ' · 1쪽 ' + fmtClock(pageTimeSec(curPage) / rate));
     }
   }
 
-  // ---------- 자동 스크롤 (쪽 경계 없이 세로로 쭉) ----------
-  /* 백대웅 채보처럼 쪽이 바뀌는 자리에서 끊기거나 튀지 않고 1쪽부터 35쪽까지 이어진다.
-     쪽 p 가 시작하는 시각(pageStart[p])에 그 쪽 위쪽이 연주 자리(가시 영역 47%)에 오도록
-     화면 좌표(anchor[p] = pageTop - 47% 지점)를 묶어 두고, 그 쪽의 연주 시간 동안
-     anchor[p] 에서 anchor[p+1] 까지 등속으로 지나간다. 쪽이 바뀌는 순간의 화면 좌표가
-     같으므로(앞 쪽의 끝 위치 = 다음 쪽의 시작 위치) 팍 튀지 않고, 속도는 쪽 길이 ÷ 쪽 시간이라
-     장단·배속에 맞춰 정확하다. 화면은 그 목표를 조금 늦게 따라가며 등속으로 흐른다. */
+  // ---------- 스크롤 위치 ↔ 시각 ----------
   function pageBase(p) {             // 그 쪽 맨 위를 화면 위쪽(헤더 아래)에 둔 스크롤 위치
     const t = pageTop.get(p);
     return Math.max(0, (t === undefined ? 0 : t) - headHeight());
@@ -354,7 +571,7 @@
     const f = t1 > t0 ? (t - t0) / (t1 - t0) : 0;
     return clamp(anchor[lo] + (anchor[lo + 1] - anchor[lo]) * f, 0, scMax());
   }
-  // 스크롤 좌표 → 시각 t(초) — 사용자가 민 자리나 쪽을 옮긴 뒤 그 자리에서 이어 갈 때
+  // 스크롤 좌표 → 시각 t(초)
   function timeAtScroll(y) {
     if (y <= anchor[1]) {
       const d = anchor[2] - anchor[1];
@@ -377,9 +594,13 @@
     return p;
   }
 
+  // ---------- 자동 스크롤 (음원 없이 쓰는 타이머 모드) ----------
   let autoOn = false, autoT = 0, autoLast = 0, autoRaf = 0, autoSec = SECTIONS[0];
   let smoothY = null;                // 따라가는 화면 좌표(목표로 부드럽게 접근)
   let expectedScroll = 0;            // 우리가 마지막으로 옮긴 자리(사용자가 민 것과 구별)
+  let holdDrive = false;             // 사용자가 직접 미는 동안은 화면을 건드리지 않는다
+  let manualTimer = 0;
+  let ignoreManualUntil = 0;
 
   function setScroll(y) {
     const s = scEl();
@@ -394,10 +615,10 @@
     autoSec = sectionOfPage(pageAtTime(autoT));
     autoOn = true;
     autoLast = 0;
-    smoothY = scTop();                    // 지금 보던 자리에서 부드럽게 연주 자리로
+    smoothY = scTop();
     expectedScroll = scTop();
     autoRaf = requestAnimationFrame(autoStep);
-    paintAuto();
+    paintTransport();
     const m = SEC_META[autoSec.name];
     toast('자동 스크롤 · ' + autoSec.name + ' 1장단 ' + m.per.toFixed(2) + '초 (' + m.tempo + ') · ' + fmtRate());
   }
@@ -407,15 +628,14 @@
     if (autoRaf) cancelAnimationFrame(autoRaf);
     autoRaf = 0; autoLast = 0; smoothY = null;
     expectedScroll = scTop();
-    paintAuto();
+    paintTransport();
     if (ended) toast('마지막 쪽까지 내려왔습니다');
   }
-  function autoStep(now) {
+  function autoStep(ts) {
     if (!autoOn) return;
-    if (!autoLast) autoLast = now;
-    let dt = (now - autoLast) / 1000;
-    autoLast = now;
-    // 우리가 마지막으로 둔 자리에서 벗어나 있으면(사용자가 직접 민 경우) 그 자리의 시각으로 다시 맞춘다
+    if (!autoLast) autoLast = ts;
+    let dt = (ts - autoLast) / 1000;
+    autoLast = ts;
     const cur = scTop();
     if (smoothY !== null && Math.abs(cur - expectedScroll) > 8) {
       autoT = timeAtScroll(cur);
@@ -424,7 +644,7 @@
       expectedScroll = cur;
     }
     if (!(dt > 0)) dt = 0;
-    if (dt > 0.3) dt = 0.3;               // 탭이 잠깐 멈췄다 돌아온 경우 튀지 않게
+    if (dt > 0.3) dt = 0.3;
     autoT += dt * rate;
     if (autoT > totalTime) autoT = totalTime;
     const sec = sectionOfPage(pageAtTime(autoT));
@@ -434,8 +654,6 @@
       const m = SEC_META[sec.name];
       toast(sec.name + ' · 1장단 ' + m.per.toFixed(2) + '초 (' + m.tempo + ')');
     }
-    // 목표는 등속으로 움직이고, 화면은 그 목표를 약 0.26초 늦게 따라간다
-    // (쪽 경계에서도 목표가 이어지므로 화면이 끊기거나 튀지 않는다)
     const target = scrollAtTime(autoT);
     if (smoothY === null) smoothY = target;
     const diff = target - smoothY;
@@ -446,15 +664,127 @@
     if (autoT >= totalTime && Math.abs(target - scTop()) < 1.2) { autoStop(true); return; }
     autoRaf = requestAnimationFrame(autoStep);
   }
-  function paintAuto() {
-    [['#btnAuto', '▶ 자동 스크롤', '⏸ 자동 스크롤 정지'], ['#fsAuto', '▶ 스크롤 시작', '⏸ 정지']]
-      .forEach(([sel, off, on]) => {
-        const b = $(sel);
-        if (!b) return;
-        b.textContent = autoOn ? on : off;
-        b.setAttribute('aria-pressed', autoOn ? 'true' : 'false');
-        b.classList.toggle('on', autoOn);
-      });
+
+  // ---------- 유튜브 따라가기 (음원 시각 → 악보) ----------
+  function ytTick(ts) {
+    yt.raf = 0;
+    if (!ytActive()) return;
+    const p = yt.player;
+    let st = yt.state, raw = yt.lastPt;
+    try { st = p.getPlayerState(); raw = p.getCurrentTime() || 0; } catch (e) { return; }
+    if (st !== yt.state) { yt.state = st; paintTransport(); }
+    const playing = ytPlayingState(st);
+    const dt = yt.lastFrame ? Math.min(0.35, (ts - yt.lastFrame) / 1000) : 0;
+    yt.lastFrame = ts;
+
+    // 광고·되감기: 중간에서 갑자기 앞으로 되돌아가면 광고로 보고 악보를 붙잡아 둔다
+    if (raw < yt.lastPt - 4 && yt.lastPt > 20 && raw < 5) yt.adHold = ts + 120000;
+    if (yt.adHold) {
+      if (raw > 20 || ts > yt.adHold) yt.adHold = 0;
+      else { yt.lastPt = raw; if (ts - clockAt > 250) { clockAt = ts; paintClock(); } ytAgain(); return; }
+    }
+    yt.lastPt = raw;
+
+    if (!playing && !yt.seek) {                     // 멈춰 있으면 화면도 멈춘다
+      yt.lastFrame = 0;
+      if (ts - clockAt > 250) { clockAt = ts; paintClock(); }
+      return;
+    }
+    let t;
+    if (yt.seek) {
+      const want = yt.seek.t - syncStore.offset;
+      if (!playing || Math.abs(raw - want) < 2.5 || ts > yt.seek.until) {
+        yt.seek = null;
+        t = clamp(raw + syncStore.offset, 0, totalTime);
+      } else t = yt.seek.t;
+    } else {
+      t = clamp(raw + syncStore.offset, 0, totalTime);
+    }
+    if (!holdDrive) {
+      autoT = t;
+      const sec = sectionOfPage(pageAtTime(t));
+      if (sec !== autoSec) {
+        autoSec = sec;
+        paintSpeed();
+        toast(sec.name + ' · ' + fmtClockLong(secStart[SECTIONS.indexOf(sec)]) + '부터');
+      }
+      if (smoothY === null) smoothY = scTop();
+      const target = scrollAtTime(t);
+      const diff = target - smoothY;
+      if (Math.abs(diff) > scHeight() * 2.2) smoothY = target;
+      else if (Math.abs(diff) < 0.2) smoothY = target;
+      else smoothY += diff * (1 - Math.exp(-Math.max(dt, 0) / 0.28));
+      setScroll(smoothY);
+    }
+    if (ts - clockAt > 250) { clockAt = ts; paintClock(); }
+    ytAgain();
+  }
+  function ytAgain() { if (!yt.raf) yt.raf = requestAnimationFrame(ytTick); }
+
+  // ---------- 재생 / 정지 / 이동 ----------
+  function playToggle() {
+    if (yt.linked && !ytActive()) {
+      if (yt.errored) { autoStart(); return; }
+      loadYT();
+      toast('음원을 불러오는 중입니다 · 잠시 뒤 다시 눌러 주세요');
+      return;
+    }
+    if (ytActive()) {
+      if (ytPlayingState(yt.state)) {
+        try { yt.player.pauseVideo(); } catch (e) { /* 무시 */ }
+      } else {
+        if (yt.lastPt >= (yt.dur || SRC_DUR) - 1.5) seekScore(0);
+        try { yt.player.playVideo(); } catch (e) { /* 무시 */ }
+        yt.lastFrame = 0;
+        ytAgain();
+        setTimeout(() => {
+          if (!ytActive()) return;
+          if (!ytPlayingState(yt.state)) {
+            toast('유튜브 화면의 ▶를 한 번 눌러 주세요');
+            setYtExpanded(true);
+          }
+        }, 1600);
+      }
+      paintTransport();
+    } else {
+      if (autoOn) autoStop(false); else autoStart();
+    }
+  }
+
+  function setLinked(on, opts) {
+    on = !!on;
+    if (!(opts && opts.force) && yt.linked === on) { paintTransport(); return; }
+    yt.linked = on;
+    if (!(opts && opts.persist === false)) {
+      try { localStorage.setItem(LINK_KEY, on ? '1' : '0'); } catch (e) { /* 무시 */ }
+    }
+    if (!on) {
+      if (ytActive() && ytPlayingState(yt.state)) { try { yt.player.pauseVideo(); } catch (e) { /* 무시 */ } }
+      autoOn = false;
+      autoT = clamp(autoT, 0, totalTime);
+      smoothY = null;
+    } else {
+      if (!yt.ready) loadYT();
+      else seekPlayer(autoT);
+    }
+    paintTransport();
+    paintSpeed();
+    if (!(opts && opts.quiet)) {
+      toast(on ? '유튜브 음원에 맞춰 악보가 움직입니다' : '음원 없이 악보만 스크롤합니다 · ▶ 자동 스크롤');
+    }
+  }
+
+  // 악보 시각 t 로 이동 (음원이 있으면 음원도 함께)
+  function seekScore(t) {
+    measure();
+    t = clamp(Number(t) || 0, 0, totalTime);
+    autoT = t;
+    autoSec = sectionOfPage(pageAtTime(t));
+    if (yt.linked) seekPlayer(t);
+    smoothY = scTop();
+    setCurPage(pageAtTime(t), true);
+    paintClock();
+    return t;
   }
 
   // ---------- 페이지 ----------
@@ -477,25 +807,32 @@
 
   function scrollToPage(p, opts) {
     p = clamp(p, 1, PAGES);
-    const el = document.getElementById('p' + p);
-    if (!el) return;
-    if (!pageStart[PAGES]) measure();      // 시각 표가 없으면 먼저 잰다
+    if (!pageStart[PAGES]) measure();
+    const t = pageStart[p];
     const instant = !!(opts && opts.instant);
-    if (autoOn && !instant) {
-      // 자동 스크롤 중 — 그 쪽 위쪽을 연주 자리(47%)에 두고 그 쪽 시작 시각부터 이어 간다.
-      // 화면은 바로 튀지 않고 지금 자리에서 그 쪽으로 미끄러져 간다(팍 넘어가는 느낌 제거)
-      autoT = pageStart[p];
-      smoothY = scTop();
-      autoLast = 0;
+    const playing = drivePlaying();
+    if (playing && !instant) {
+      // 재생 중 — 그 쪽 시작 시각으로 음원을 옮기고 화면은 지금 자리에서 미끄러져 간다
+      autoT = t;
       autoSec = sectionOfPage(p);
+      if (yt.linked) seekPlayer(t);
+      else { autoLast = 0; smoothY = scTop(); }
       setCurPage(p, true);
       expectedScroll = scTop();
       return;
     }
-    // 그 쪽 맨 위를 화면 위쪽(헤더 아래)에 둔다 — 수동으로 볼 때
-    scrollToY(posOf(el) - headHeight(), !instant);
+    // 멈춰 있을 때 — 그 쪽 맨 위를 화면 위쪽(헤더 아래)에 둔다
+    autoT = t;
+    autoSec = sectionOfPage(p);
+    if (yt.linked) seekPlayer(t);
+    const el = document.getElementById('p' + p);
+    if (el) {
+      ignoreManualUntil = now() + 700;
+      scrollToY(posOf(el) - headHeight(), !instant);
+      if (!instant) setTimeout(() => { expectedScroll = scTop(); }, 620);
+    }
     setCurPage(p, true);
-    expectedScroll = scTop();
+    paintClock();
   }
 
   function setCurPage(p, fromJump) {
@@ -533,13 +870,26 @@
         else break;
       }
       setCurPage(best, false);
-      if (autoOn && Math.abs(y - expectedScroll) > 8) {
-        // 자동 스크롤 중에 사용자가 직접 민 경우 — 그 자리의 시각으로 다시 맞춰 이어 간다
+      if (ytActive()) {
+        if (y === expectedScroll) return;
+        if (now() < ignoreManualUntil) return;
+        if (Math.abs(y - expectedScroll) > 8) {
+          // 손으로 민 경우 — 미는 동안은 화면을 붙잡고, 손을 떼면(240ms) 그 자리의 시각으로 음원을 옮긴다
+          holdDrive = true;
+          if (manualTimer) clearTimeout(manualTimer);
+          manualTimer = setTimeout(() => {
+            holdDrive = false;
+            const yy = scTop();
+            expectedScroll = yy;
+            seekScore(timeAtScroll(yy));
+          }, 240);
+        }
+      } else if (autoOn && Math.abs(y - expectedScroll) > 8) {
         autoT = timeAtScroll(y);
         smoothY = y;
         autoSec = sectionOfPage(pageAtTime(autoT));
         expectedScroll = y;
-      } else if (!autoOn) {
+      } else {
         expectedScroll = y;
       }
     });
@@ -560,8 +910,7 @@
     b.classList.toggle('on', on);
     const align = () => {
       measure();
-      if (autoOn) {
-        // 자동 스크롤 중이면 시각을 그대로 두고 새 화면 배치에 맞춰 그 자리로
+      if (drivePlaying()) {
         autoSec = sectionOfPage(pageAtTime(autoT));
         smoothY = null;
         setScroll(scrollAtTime(autoT));
@@ -633,7 +982,7 @@
     el.textContent = msg;
     el.classList.add('on');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('on'), 1800);
+    toastTimer = setTimeout(() => el.classList.remove('on'), 1900);
   }
 
   // ---------- 탭으로 쪽 넘김 ----------
@@ -675,6 +1024,91 @@
     if (to === curPage) { toast(curPage === 1 ? '첫 쪽입니다' : '마지막 쪽입니다'); return; }
     scrollToPage(to);
     toast((dir > 0 ? '다음 쪽 · ' : '이전 쪽 · ') + to + '쪽');
+  }
+
+  // ---------- 유튜브 판 접기/펴기 ----------
+  function setYtExpanded(on) {
+    yt.expanded = !!on;
+    const panel = $('#ytPanel');
+    if (panel) panel.classList.toggle('open', yt.expanded);
+    const btn = $('#ytToggle');
+    if (btn) btn.setAttribute('aria-expanded', yt.expanded ? 'true' : 'false');
+    const lab = $('#ytToggleLabel');
+    if (lab) lab.textContent = yt.expanded ? '음원 영상 접기' : '음원 영상 크게 보기';
+  }
+
+  // ---------- 싱크 맞춤 ----------
+  function saveSync() {
+    try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncStore)); } catch (e) { /* 무시 */ }
+  }
+  function paintSync() {
+    const o = $('#offOut');
+    if (o) {
+      const v = Math.round(syncStore.offset * 10) / 10;
+      o.textContent = (v > 0 ? '+' : '') + v + '초';
+    }
+    $$('#offChips button').forEach((b) => b.classList.remove('on'));
+    const list = $('#syncList');
+    if (list) {
+      list.innerHTML = SECTIONS.map((sec, i) => {
+        const base = baseStartOf(i);
+        const diff = Math.abs(secStart[i] - base) >= 0.5;
+        return '<div class="sync-item">' +
+          '<b>' + sec.name + '</b>' +
+          '<span class="sync-t">' + fmtClockLong(secStart[i]) + '</span>' +
+          '<span class="sync-page">' + sec.page + '쪽' + (diff ? ' · 기본 ' + fmtClockLong(base) : '') + '</span>' +
+          '<button type="button" class="sync-s" data-sec="' + i + '" data-dd="-1" aria-label="' + sec.name + ' 시작 1초 앞으로">−1</button>' +
+          '<button type="button" class="sync-s" data-sec="' + i + '" data-dd="1" aria-label="' + sec.name + ' 시작 1초 뒤로">+1</button>' +
+          '<button type="button" class="sync-s go" data-sec="' + i + '" data-dd="0">지금＝시작</button>' +
+          '</div>';
+      }).join('');
+    }
+    const info = $('#syncInfo');
+    if (info) {
+      const any = syncStore.starts.some((v) => v != null);
+      info.textContent = '음원 ' + fmtClockLong(SRC_DUR) + ' · 백대웅 비율 887.9 : 660.0 : 507.0 : 533.1 로 나눈 값' +
+        (any ? ' · 손으로 맞춘 장단 있음' : '');
+    }
+  }
+  function applySync() {
+    saveSync();
+    measure();
+    paintSync();
+    const t = clamp(scoreTimeNow(), 0, totalTime);
+    autoT = t;
+    if (drivePlaying()) {
+      smoothY = null;
+      if (ytActive()) seekPlayer(t);
+    } else {
+      ignoreManualUntil = now() + 650;
+      scrollToY(scrollAtTime(t), true);
+      setCurPage(pageAtTime(t), true);
+    }
+    paintClock();
+  }
+  function calibrateSection(i) {
+    if (!ytActive()) { toast('음원을 먼저 틀어 주세요'); return; }
+    const t = clamp(yt.lastPt + syncStore.offset, 0, SRC_DUR);
+    syncStore.starts[i] = Math.round(t * 10) / 10;
+    applySync();
+    toast(SECTIONS[i].name + ' 시작을 ' + fmtClockLong(secStart[i]) + '로 맞췄습니다');
+  }
+  function nudgeSection(i, d) {
+    const cur = secStart[i] + d;
+    syncStore.starts[i] = Math.round(clamp(cur, 0, SRC_DUR) * 10) / 10;
+    applySync();
+    toast(SECTIONS[i].name + ' 시작 ' + fmtClockLong(secStart[i]));
+  }
+  function addOffset(d) {
+    syncStore.offset = Math.round(clamp(syncStore.offset + d, -300, 300) * 10) / 10;
+    applySync();
+    toast('싱크 오프셋 ' + (syncStore.offset > 0 ? '+' : '') + syncStore.offset + '초');
+  }
+  function setFirst() {
+    if (!ytActive()) { toast('음원을 먼저 틀어 주세요'); return; }
+    syncStore.offset = Math.round(clamp(-yt.lastPt, -300, 300) * 10) / 10;
+    applySync();
+    toast('지금 들리는 자리를 악보 1쪽 첫 음으로 맞췄습니다');
   }
 
   // ---------- 시작 ----------
@@ -723,9 +1157,10 @@
       }
     });
 
-    // 자동 스크롤 · 배속
-    $('#btnAuto').addEventListener('click', () => { autoOn ? autoStop(false) : autoStart(); });
-    $('#fsAuto').addEventListener('click', () => { autoOn ? autoStop(false) : autoStart(); resetIdle(); });
+    // 재생·배속·음원 연동
+    $('#btnAuto').addEventListener('click', playToggle);
+    $('#fsAuto').addEventListener('click', () => { playToggle(); resetIdle(); });
+    $('#btnLink').addEventListener('click', () => { setLinked(!yt.linked); resetIdle(); });
     const spd = $('#spd');
     spd.value = rate;
     spd.addEventListener('input', (e) => setRate(Number(e.target.value)));
@@ -737,6 +1172,42 @@
     $('#fsPrev').addEventListener('click', () => { scrollToPage(curPage - 1); resetIdle(); });
     $('#fsNext').addEventListener('click', () => { scrollToPage(curPage + 1); resetIdle(); });
     stage.addEventListener('pointerdown', resetIdle);
+
+    // 유튜브 판
+    $('#ytToggle').addEventListener('click', () => { setYtExpanded(!yt.expanded); measure(); });
+    const head = $('#ytPanel .yt-head');
+    if (head) head.addEventListener('dblclick', () => { setYtExpanded(!yt.expanded); });
+
+    // 싱크 맞춤
+    const panel = $('#syncPanel');
+    const syncBtn = $('#btnSync');
+    const toggleSync = (on) => {
+      panel.hidden = !on;
+      syncBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      syncBtn.classList.toggle('on', on);
+      syncHeights();
+      measure();
+    };
+    syncBtn.addEventListener('click', () => toggleSync(panel.hidden));
+    $('#syncClose').addEventListener('click', () => toggleSync(false));
+    $('#offChips').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (b) addOffset(Number(b.dataset.d) || 0);
+    });
+    $('#setFirst').addEventListener('click', setFirst);
+    $('#syncReset').addEventListener('click', () => {
+      syncStore.offset = 0;
+      syncStore.starts = [null, null, null, null];
+      applySync();
+      toast('싱크를 처음 배분으로 되돌렸습니다');
+    });
+    $('#syncList').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const i = Number(b.dataset.sec);
+      const d = Number(b.dataset.dd);
+      if (!d) calibrateSection(i); else nudgeSection(i, d);
+    });
 
     // 메트로놈
     $('#tempo').addEventListener('input', (e) => {
@@ -775,30 +1246,39 @@
     window.addEventListener('scroll', onScroll, { passive: true });
     stage.addEventListener('scroll', onScroll, { passive: true });
     if (scanScroll) scanScroll.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', () => { syncHeights(); measure(); if (autoOn) { autoLast = 0; smoothY = null; setScroll(scrollAtTime(autoT)); } paintSpeed(); });
+    window.addEventListener('resize', () => {
+      syncHeights();
+      measure();
+      if (drivePlaying()) { autoLast = 0; smoothY = null; setScroll(scrollAtTime(autoT)); }
+      paintSpeed();
+    });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { syncHeights(); measure(); });
 
-    // 키보드: ←/→ 쪽 넘김, Space 자동 스크롤
+    // 키보드: ←/→ 쪽 넘김, Space 재생/정지
     document.addEventListener('keydown', (e) => {
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       if (e.key === 'ArrowRight') { scrollToPage(curPage + 1); e.preventDefault(); }
       else if (e.key === 'ArrowLeft') { scrollToPage(curPage - 1); e.preventDefault(); }
-      else if (e.key === ' ' || e.key === 'Spacebar') { autoOn ? autoStop(false) : autoStart(); e.preventDefault(); }
+      else if (e.key === ' ' || e.key === 'Spacebar') { playToggle(); e.preventDefault(); }
       else if (e.key === 'Escape' && isFs()) { exitFs(); }
     });
 
+    setYtExpanded(window.innerWidth >= 700);
+    paintSync();
+    paintTransport();
     syncHeights();
-    requestAnimationFrame(() => { syncHeights(); measure(); paintSpeed(); });
+    requestAnimationFrame(() => { syncHeights(); measure(); paintSync(); paintSpeed(); });
     onScroll();
-    paintSpeed();
+    paintClock();
+    if (yt.linked) loadYT();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 
   window.SanjoApp = {
-    SECTIONS, SEC_META, sectionOfPage, pagesIn, pageTimeSec,
+    SECTIONS, SEC_META, sectionOfPage, pagesIn, pageTimeSec, baseStartOf,
     get page() { return curPage; },
     get section() { return curSec; },
     get autoOn() { return autoOn; },
@@ -807,21 +1287,30 @@
     pagePxPerSec, setRate, scrollToPage, autoStart, autoStop,
     K_READ, scrollAtTime, timeAtScroll, pageAtTime, pageStart, anchor,
     get totalTime() { return totalTime; },
-    get time() { return autoT; },
+    get secStart() { return secStart.slice(); },
+    get secEnd() { return secEnd.slice(); },
+    get srcDur() { return SRC_DUR; },
+    get time() { return scoreTimeNow(); },
     get bandH() { return bandH; },
     get readLine() { return readLineY(); },
     pageBaseFor(p) { measure(); return pageBase(p); },
-    seek(sec) {
-      measure();
-      autoT = clamp(Number(sec) || 0, 0, totalTime);
-      smoothY = null;
-      autoSec = sectionOfPage(pageAtTime(autoT));
-      if (autoOn) setScroll(scrollAtTime(autoT));
-      paintSpeed();
-      return autoT;
-    },
-    get progress() { return autoOn ? clamp(autoT / totalTime, 0, 1) : 0; },
-    get autoPage() { return autoOn ? pageAtTime(autoT) : curPage; },
+    // 유튜브
+    yt,
+    get ytReady() { return yt.ready; },
+    get ytActive() { return ytActive(); },
+    get ytState() { return yt.state; },
+    get ytTime() { return yt.lastPt; },
+    get ytError() { return yt.errored; },
+    get linked() { return yt.linked; },
+    get offset() { return syncStore.offset; },
+    get syncStarts() { return syncStore.starts.slice(); },
+    playToggle, setLinked, seekScore, setYtExpanded, loadYT,
+    seekPlayer(t) { seekPlayer(t); },
+    addOffset, setFirst, calibrateSection, nudgeSection, applySync,
+    scrollToTime(t) { measure(); const y = scrollAtTime(clamp(t, 0, totalTime)); setScroll(y); return y; },
+    seek(sec) { return seekScore(sec); },
+    get progress() { return clamp(scoreTimeNow() / totalTime, 0, 1); },
+    get autoPage() { return pageAtTime(scoreTimeNow()); },
     pxPerSec() { return pagePxPerSec(curPage) * rate; }
   };
 })();

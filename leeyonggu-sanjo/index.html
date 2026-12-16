@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>이생강류 대금산조 · 이용구 채보 손사보 35쪽 · 대금 연습</title>
-<meta name="description" content="이용구가 1989년 8월 손으로 채보한 《이생강류 대금산조》 35쪽. 종이 얼룩·그림자를 걷어낸 손사보를 전체화면으로 크게 보고, 화면을 탭해 쪽을 넘기고, 대금을 부는 동안 악보가 천천히 따라 내려가는 자동 스크롤로 연습합니다. 진양(p1)·중모리(p9)·중중모리(p18)·자진모리(p27) 장단 바로가기와 장단별 메트로놈.">
+<title>이생강류 대금산조 · 이용구 채보 손사보 35쪽 · 유튜브 음원 연동 · 대금 연습</title>
+<meta name="description" content="이용구가 1989년 8월 손으로 채보한 《이생강류 대금산조》 35쪽. 이용구 선생님 공식 음원(유튜브, 52분 11초)을 그대로 틀면 악보가 음원에 맞춰 따라 내려가고, 악보를 손으로 밀거나 쪽을 고르면 음원도 그 자리로 이동합니다. 전체화면·장단 바로가기·배속·싱크 맞춤과 장단별 메트로놈.">
 <meta name="theme-color" content="#fbfaf6">
-<link rel="stylesheet" href="assets/style.css?v=13">
+<link rel="stylesheet" href="assets/style.css?v=14">
 </head>
 <body>
 
@@ -33,18 +33,68 @@
 
 <div class="readbar" id="readbar">
   <button id="btnFs" class="rbtn" type="button" aria-pressed="false" title="악보를 화면 가득 크게 봅니다">⛶ 전체화면</button>
-  <button id="btnAuto" class="rbtn main" type="button" aria-pressed="false" title="쪽이 바뀌는 자리에서 끊기지 않고 1쪽부터 35쪽까지 장단 빠르기에 맞춰 세로로 쭉 흐릅니다">▶ 자동 스크롤</button>
-  <div class="spd" role="group" aria-label="자동 스크롤 배속">
+  <button id="btnLink" class="rbtn on" type="button" aria-pressed="true" title="이용구 선생님 공식 유튜브 음원(52분 11초)에 악보를 맞춰 움직입니다. 끄면 음원 없이 악보만 스크롤합니다.">🔊 음원 연동</button>
+  <button id="btnAuto" class="rbtn main" type="button" aria-pressed="false" title="음원을 틀면 악보가 그 시간에 맞춰 세로로 쭉 따라 내려갑니다">▶ 재생</button>
+  <div class="spd" role="group" aria-label="배속">
     <button id="spdDown" class="rstep" type="button" aria-label="느리게">−</button>
-    <input id="spd" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="자동 스크롤 배속(0.50배 ~ 2.00배)">
+    <input id="spd" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="배속(0.50배 ~ 2.00배)">
     <button id="spdUp" class="rstep" type="button" aria-label="빠르게">＋</button>
   </div>
-  <output id="spdOut" class="rval" for="spd">진양 · 1장단 9.15초 · ♩.≈40 · 1쪽 1분 51초 · 1.00×</output>
+  <button id="btnSync" class="rbtn tiny" type="button" aria-expanded="false" title="음원과 악보의 싱크를 들으면서 맞춥니다">⚙ 싱크</button>
+  <output id="spdOut" class="rval" for="spd">진양 · 1쪽 2분 14초 · 1.00× · 0:00 / 52:11</output>
 </div>
+
+<section class="ytpanel" id="ytPanel" aria-label="유튜브 음원">
+  <div class="yt-head">
+    <button id="ytToggle" class="yt-toggle" type="button" aria-expanded="false" aria-controls="ytBody">
+      <span class="ico" aria-hidden="true">🎬</span><span id="ytToggleLabel">음원 영상 크게 보기</span><span class="caret" aria-hidden="true">▾</span>
+    </button>
+    <span class="yt-title" id="ytTitle">이생강류 대금산조 긴산조 · 이용구</span>
+    <output class="yt-time" id="ytTime">0:00<i>/ 52:11</i></output>
+    <a class="yt-out" id="ytOut" href="https://youtu.be/D2utg_9MXPQ" target="_blank" rel="noopener" title="유튜브에서 직접 보기">유튜브 ↗</a>
+  </div>
+  <div class="yt-body" id="ytBody">
+    <div class="yt-frame" id="ytFrame"><div id="ytPlayer"></div></div>
+    <div class="yt-side">
+      <p class="yt-msg" id="ytMsg">이용구 선생님 공식 음원 <b>52분 11초</b>에 맞춰 악보가 움직입니다. 유튜브 정책상 재생 전에 광고가 나올 수 있고, 광고가 나오는 동안에는 악보가 멈춰 있습니다.</p>
+      <p class="yt-msg dim" id="ytMsg2">아이폰은 영상이 크게 보이는 상태에서 <b>유튜브 화면의 ▶</b>를 한 번 눌러 주세요.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sync" id="syncPanel" hidden aria-label="음원·악보 싱크 맞춤">
+  <div class="sync-h">
+    <b>싱크 맞춤</b>
+    <span>1989년 채보와 2024년 녹음 사이의 오차를 들으면서 맞춥니다 · 설정은 이 기기에 저장됩니다</span>
+    <button id="syncClose" class="sync-x" type="button" aria-label="싱크 맞춤 닫기">✕</button>
+  </div>
+  <div class="sync-row">
+    <span class="sync-lab">오프셋</span>
+    <div class="sync-chips" id="offChips" role="group" aria-label="싱크 오프셋">
+      <button type="button" data-d="-5">−5초</button>
+      <button type="button" data-d="-1">−1초</button>
+      <button type="button" data-d="0">0</button>
+      <button type="button" data-d="1">+1초</button>
+      <button type="button" data-d="5">+5초</button>
+    </div>
+    <output id="offOut">0초</output>
+  </div>
+  <div class="sync-row">
+    <button id="setFirst" class="sync-btn" type="button">지금 ＝ 악보 1쪽 첫 음</button>
+    <span class="sync-hint">음원 앞이 조용하면 첫 음이 들리는 순간 누르세요</span>
+  </div>
+  <div class="sync-list" id="syncList"></div>
+  <div class="sync-row tail-row">
+    <button id="syncReset" class="sync-btn" type="button">처음 배분으로</button>
+    <span class="sync-hint" id="syncInfo">음원 52:11 · 백대웅 비율 887.9 : 660.0 : 507.0 : 533.1 로 나눈 값</span>
+  </div>
+</section>
 
 <main id="viewScan" aria-label="손사보 악보">
   <div class="fsbar" id="fsBar" hidden aria-label="전체화면 조작">
-    <button class="fbtn wide main" id="fsAuto" type="button" aria-pressed="false">▶ 스크롤 시작</button>
+    <button class="fbtn wide main" id="fsAuto" type="button" aria-pressed="false">▶ 재생</button>
+    <output class="fval" id="fsTime">0:00</output>
+    <span class="fsep" aria-hidden="true"></span>
     <button class="fbtn" id="fsSpdDown" type="button" aria-label="느리게">−</button>
     <output class="fval" id="fsSpdOut">1.00×</output>
     <button class="fbtn" id="fsSpdUp" type="button" aria-label="빠르게">＋</button>
@@ -58,9 +108,10 @@
   <div class="scan-scroll" id="scanScroll">
   <p class="note">
     ※ <b>이용구 님이 1989년 8월 19일 손으로 채보한 《이생강류 대금산조》 35쪽</b>입니다. 스캔본의 종이 얼룩·가장자리 그림자만 걷어내고 잉크 획(오선·작은 음표·시김새 선)은 그대로 두었습니다.
-    <b>⛶ 전체화면</b>을 누르면 악보만 화면 가득 커지고, 전체화면 맨 위 바에서 <b>▶ 스크롤 시작 / ⏸ 정지</b>를 바로 누를 수 있습니다. <b>악보를 탭</b>하면 오른쪽은 다음 쪽·왼쪽은 이전 쪽으로 넘어갑니다.
-    <b>▶ 자동 스크롤</b>을 켜면 백대웅 채보처럼 <b>쪽이 바뀌는 자리에서 끊기지 않고</b> 1쪽부터 35쪽까지 세로로 쭉 흐릅니다. 연주하는 자리는 화면 세로 <b>47%</b>에 두고, 쪽마다 그 쪽 길이를 그 쪽의 연주 시간으로 나눈 <b>같은 속도</b>로 다음 쪽 위까지 이어서 지나갑니다(쪽 경계에서 화면 좌표와 속도가 그대로 이어져 팍 튀지 않습니다). 속도는 백대웅 채보에서 잰 장단별 실제 연주 시간(진양 1장단 9.15초 · 중모리 8.57초 · 중중모리 3.00초 · 자진모리 2.40초)으로 쪽마다 계산하고, <b>− ＋ · 슬라이더</b>로 <b>0.50×~2.00×</b> 배속을 바꿀 수 있습니다.
-    장단은 <b>진양 1쪽 · 중모리 9쪽 · 중중모리 18쪽 · 자진모리 27쪽</b>에서 시작하고, 위 <b>장단</b>을 누르면 그 장단 첫 쪽으로 가면서 메트로놈도 그 장단 빠르기로 맞춰집니다.
+    위 <b>🎬 음원 영상</b>에서 <b>이용구 선생님 공식 음원(52분 11초)</b>을 틀면, 음원이 흐르는 시간에 맞춰 악보가 세로로 따라 내려갑니다. <b>▶ 재생</b>으로도 틀 수 있습니다.
+    <b>악보를 손으로 밀거나</b> 위 <b>장단</b>·<b>◀ ▶</b>로 쪽을 고르면 <b>음원도 그 자리로 이동</b>합니다.
+    <b>⛶ 전체화면</b>을 누르면 악보만 화면 가득 커지고 음원은 그대로 이어서 들리며, 전체화면 맨 위 바에서 <b>▶/⏸ · 배속 · 쪽 넘김</b>을 바로 누를 수 있습니다. <b>악보를 탭</b>하면 오른쪽은 다음 쪽·왼쪽은 이전 쪽입니다.
+    음원과 악보가 조금 어긋나면 <b>⚙ 싱크</b>에서 <b>오프셋(±1·±5초)</b>이나 <b>장단 시작 시각</b>을 들으면서 맞출 수 있고, 음원 없이 악보만 천천히 훑고 싶으면 <b>🔇 악보만</b>으로 바꿉니다.
   </p>
 
   <section id="score" aria-label="손사보 악보"></section>
@@ -97,6 +148,6 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=19"></script>
+<script src="assets/app.js?v=20"></script>
 </body>
 </html>
