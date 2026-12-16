@@ -194,6 +194,9 @@ main.pieces{max-width:1180px;margin:0 auto;padding:22px 22px 40px}
 
 /* ---------- 정악 탭 (정악 24곡) ---------- */
 .jg-acts{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.jg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));gap:12px}
+.jeongak-card .sc-acts{gap:6px}
+.jeongak-card .sc-btn{padding:8px 10px;font-size:12px}
 .jeongak-card .pcard-play{font-variant-numeric:tabular-nums}
 .jeongak-card .jc-no{
   display:inline-block;min-width:19px;padding:0 5px;margin-right:2px;
@@ -204,6 +207,9 @@ main.pieces{max-width:1180px;margin:0 auto;padding:22px 22px 40px}
 .jeongak-card .jc-sub{margin-top:11px;padding-top:10px;border-top:1px dashed var(--line)}
 .jeongak-card .jc-sub-h{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .jeongak-card .jc-sub-h b{font-size:12.5px;color:var(--ink)}
+@media(max-width:560px){
+  .jg-grid{grid-template-columns:1fr;gap:10px}
+}
 @media(max-width:760px){
   .jg-acts{gap:6px;margin-bottom:12px}
   .jg-acts .sc-btn{flex:1 1 auto;padding:9px 10px;font-size:12px}
