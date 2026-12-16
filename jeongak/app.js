@@ -1,6 +1,7 @@
 /* 대금 정악보 — 오른쪽→왼쪽 읽기 뷰어
    · 터치식: 화면 왼쪽 탭 = 다음 쪽, 오른쪽 탭 = 이전 쪽 (스와이프·←/→ 키도)
-   · 자동 스크롤: 윗단을 부는 동안은 멈춰 대기 → 아랫단을 부를 때부터 왼쪽으로 스크롤 */
+   · 쪽 띠는 [다음 쪽][현재 쪽][이전 쪽] 순서 — 정간보를 읽는 방향과 같이 다음 쪽이 현재 쪽의 왼쪽에 선다
+   · 자동 스크롤: 윗단을 부는 동안은 멈춰 대기 → 아랫단을 부를 때부터 띠가 오른쪽으로 움직여 다음 쪽이 왼쪽에서 들어온다 */
 (function () {
   'use strict';
 
@@ -203,7 +204,8 @@
     Array.from(el.strip.children).forEach((d) => { d.style.width = pageW + 'px'; d.style.marginRight = GAP + 'px'; });
   }
 
-  /* 진행률(0~1) → 쪽 띠의 translateX(px). 진행률이 hold를 넘으면 한 쪽 너비만큼 왼쪽으로 넘긴다. */
+  /* 진행률(0~1) → 쪽 띠의 translateX(px). 진행률이 hold를 넘으면 띠가 한 쪽 너비만큼
+     오른쪽으로 밀려 현재 쪽이 오른쪽으로 나가고 다음 쪽이 왼쪽에서 들어온다. */
   function translateFor(prog, st, hold) {
     if (st === undefined) st = pageStep;
     if (hold === undefined) hold = holdOf(cur);
@@ -211,7 +213,7 @@
     if (hold < 1 && prog > hold) t = (prog - hold) / (1 - hold);
     t = Math.max(0, Math.min(1, t));
     const pad = centerPad();
-    return pad - (1 + t) * st;
+    return pad - st + t * st;
   }
 
   function centerPad() {
@@ -221,7 +223,8 @@
 
   function buildStrip() {
     const frag = document.createDocumentFragment();
-    [cur - 1, cur, cur + 1].forEach((n) => {
+    // 오른쪽→왼쪽 읽기: 왼쪽부터 [다음 쪽][현재 쪽][이전 쪽]으로 놓는다
+    [cur + 1, cur, cur - 1].forEach((n) => {
       const d = document.createElement('div');
       d.className = 'pg';
       d.dataset.page = String(n);
@@ -251,7 +254,7 @@
     const tPct = Math.round(Math.max(0, Math.min(1, (p - holdOf(cur)) / Math.max(0.001, 1 - holdOf(cur)))) * 100);
     el.phaseTag && el.phaseTag.classList.toggle('hidden', !running);
     if (el.phaseTag) {
-      el.phaseTag.textContent = ph === 'hold' ? '윗단 대기' : '아랫단 · 왼쪽으로 ' + tPct + '%';
+      el.phaseTag.textContent = ph === 'hold' ? '윗단 대기' : '아랫단 · 오른쪽으로 ' + tPct + '%';
       el.phaseTag.classList.toggle('scroll', ph === 'scroll');
     }
     if (el.autoPhase) {
@@ -260,7 +263,7 @@
       el.autoPhase.textContent = !running ? '멈춤'
         : (ph === 'hold'
           ? (holdOf(cur) > 0.001 ? '윗단 대기 중… (아랫단부터 넘어가요)' : '넘어가는 중…')
-          : '아랫단 · 왼쪽으로 넘어가는 중');
+          : '아랫단 · 오른쪽으로 넘어가는 중');
     }
   }
 

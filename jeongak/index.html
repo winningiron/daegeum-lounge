@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대금 정악보 · 대금 정악 연습 라운지</title>
-<meta name="description" content="대금 정악보 — 정간보를 오른쪽에서 왼쪽으로 읽는 흐름에 맞춰, 왼쪽 화면을 탭하면 다음 쪽·오른쪽 화면을 탭하면 이전 쪽으로 넘기고, 차례에서 곡을 골라 바로 그 쪽으로 갑니다. 윗단을 연주하는 동안은 멈춰 기다렸다가 아랫단을 부를 때부터 왼쪽으로 부드럽게 스크롤하는 자동 스크롤 모드와 곡별 경량 PDF 저장·링크 복사를 제공합니다.">
+<meta name="description" content="대금 정악보 — 정간보를 오른쪽에서 왼쪽으로 읽는 흐름에 맞춰, 왼쪽 화면을 탭하면 다음 쪽·오른쪽 화면을 탭하면 이전 쪽으로 넘기고, 차례에서 곡을 골라 바로 그 쪽으로 갑니다. 윗단을 연주하는 동안은 멈춰 기다렸다가 아랫단을 부를 때부터 띠가 오른쪽으로 움직여 다음 쪽이 왼쪽에서 들어오는 자동 스크롤 모드와 곡별 경량 PDF 저장·링크 복사를 제공합니다.">
 <meta name="theme-color" content="#f7f3ea">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎼</text></svg>">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
@@ -52,7 +52,7 @@
     <output id="spdOut" class="spd-out" for="spd">1.00×</output>
   </div>
   <span class="auto-phase" id="autoPhase">준비</span>
-  <span class="auto-hint">윗단을 부는 동안은 멈춰 대기 → 아랫단을 부를 때부터 왼쪽으로 넘어가며 다음 쪽</span>
+  <span class="auto-hint">윗단을 부는 동안은 멈춰 대기 → 아랫단을 부를 때부터 띠가 오른쪽으로 옮겨 가고 다음 쪽이 왼쪽에서 들어옵니다</span>
 </div>
 </div>
 
@@ -70,7 +70,7 @@
     정간보는 오른쪽에서 왼쪽으로 읽습니다.
   </p>
   <p class="hint auto-hint-p" id="autoHintP" hidden>
-    <b>자동 스크롤</b> — 한 쪽에서 <b>윗단을 연주하는 동안은 화면이 멈춰 기다리고</b>, <b>아랫단을 부를 즈음부터 왼쪽으로 부드럽게 넘어가</b> 다음 쪽으로 이어집니다. 위 <b>▶ 시작</b>을 누르면 시작하고, 속도는 <b>− ＋ · 슬라이더</b>로 <b>0.50×~2.00×</b> 바꿉니다.
+    <b>자동 스크롤</b> — 한 쪽에서 <b>윗단을 연주하는 동안은 화면이 멈춰 기다리고</b>, <b>아랫단을 부를 즈음부터 띠가 오른쪽으로 움직여</b> 다음 쪽이 <b>왼쪽에서 들어옵니다</b>(정간보를 읽는 방향과 같습니다). 위 <b>▶ 시작</b>을 누르면 시작하고, 속도는 <b>− ＋ · 슬라이더</b>로 <b>0.50×~2.00×</b> 바꿉니다.
   </p>
   <p class="hint err-hint" id="emptyHint" hidden>정악보 데이터가 아직 준비되지 않았습니다.</p>
   <p class="credit">출전 · 국립국악원 《대금 정악보》(Daegeum Manuscripts for Korean Classical Music), 2018. 12 · 전 355쪽</p>
@@ -122,6 +122,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="data/jeongak.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
