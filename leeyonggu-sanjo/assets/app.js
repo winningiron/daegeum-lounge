@@ -283,6 +283,19 @@
     return (top ? top.offsetHeight : 0) + (jump ? jump.offsetHeight : 0) + (read ? read.offsetHeight : 0);
   }
 
+  /* 판(싱크·음원·메트로놈)을 열고 닫아 악보가 위아래로 밀리면, 그 위치 변화를 '손으로 민 스크롤'로
+     오인해 음원을 엉뚱한 곳으로 옮기는 수가 있다. 레이아웃을 우리가 바꿨을 때는 그 사실을 알려
+     다시 기준을 잡고, 잠깐 수동 스크롤 감지를 쉰다. */
+  function reanchorLayout() {
+    syncHeights();
+    measure();
+    smoothY = null;
+    holdDrive = false;
+    ignoreManualUntil = now() + 900;
+    expectedScroll = scTop();
+    paintSpeed();
+  }
+
   // ---------- 쪽별 화면 높이 · 시각 표 ----------
   const pageTop = new Map();     // 쪽 → 문서 좌표
   const pageSpan = new Map();    // 쪽 → 다음 쪽까지의 화면 픽셀 길이
@@ -816,7 +829,7 @@
           try { pt = yt.player.getCurrentTime() || t0; } catch (e) { /* 무시 */ }
           if (Math.abs(pt - t0) < 0.4 && !ytPlayingState(yt.state)) {
             toast('유튜브 화면의 ▶를 한 번 눌러 주세요');
-            setYtExpanded(true);
+            if (!yt.expanded) { setYtExpanded(true); reanchorLayout(); }
           }
         }, 1800);
       }
@@ -1108,6 +1121,7 @@
   function showPlayer() {
     if (isFs()) { exitFs(); setTimeout(showPlayer, 320); return; }
     setYtExpanded(true);
+    reanchorLayout();
     const p = $('#ytPanel');
     if (!p) return;
     ignoreManualUntil = now() + 900;
@@ -1151,18 +1165,21 @@
   }
   function applySync() {
     saveSync();
+    syncHeights();
     measure();
     paintSync();
     const t = clamp(scoreTimeNow(), 0, totalTime);
     autoT = t;
     /* 싱크를 바꾸면 '악보 시각 ↔ 음원 시각' 대응만 달라진다. 음원은 그 자리에 그대로 두고 악보만 새 대응으로 옮긴다
        (음원을 다시 seek 하면 들리는 자리가 튀거나 처음으로 돌아가는 수가 있다). */
-    if (drivePlaying()) {
-      smoothY = null;
-    } else {
-      ignoreManualUntil = now() + 650;
+    smoothY = null;
+    holdDrive = false;
+    ignoreManualUntil = now() + 900;
+    expectedScroll = scTop();
+    if (!drivePlaying()) {
       scrollToY(scrollAtTime(t), true);
       setCurPage(pageAtTime(t), true);
+      setTimeout(() => { expectedScroll = scTop(); }, 620);
     }
     paintClock();
   }
@@ -1255,9 +1272,9 @@
     stage.addEventListener('pointerdown', resetIdle);
 
     // 유튜브 판
-    $('#ytToggle').addEventListener('click', () => { setYtExpanded(!yt.expanded); measure(); });
+    $('#ytToggle').addEventListener('click', () => { setYtExpanded(!yt.expanded); reanchorLayout(); });
     const head = $('#ytPanel .yt-head');
-    if (head) head.addEventListener('dblclick', () => { setYtExpanded(!yt.expanded); });
+    if (head) head.addEventListener('dblclick', () => { setYtExpanded(!yt.expanded); reanchorLayout(); });
 
     // 싱크 맞춤
     const panel = $('#syncPanel');
@@ -1266,8 +1283,7 @@
       panel.hidden = !on;
       syncBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
       syncBtn.classList.toggle('on', on);
-      syncHeights();
-      measure();
+      reanchorLayout();
     };
     syncBtn.addEventListener('click', () => toggleSync(panel.hidden));
     $('#syncClose').addEventListener('click', () => toggleSync(false));
@@ -1319,7 +1335,7 @@
 
     // dock 접기/펴기
     const dock = $('#dock');
-    $('#grip').addEventListener('click', () => { dock.classList.toggle('open'); syncHeights(); measure(); });
+    $('#grip').addEventListener('click', () => { dock.classList.toggle('open'); reanchorLayout(); });
 
     bindTapTurn();
     bindManualScroll();
