@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>대금 정악보 · 대금 정악 연습 라운지</title>
+<meta name="description" content="대금 정악보 — 정간보를 오른쪽에서 왼쪽으로 읽는 흐름에 맞춰, 왼쪽 화면을 탭하면 다음 쪽·오른쪽 화면을 탭하면 이전 쪽으로 넘기고, 차례에서 곡을 골라 바로 그 쪽으로 갑니다. 윗단을 연주하는 동안은 멈춰 기다렸다가 아랫단을 부를 때부터 왼쪽으로 부드럽게 스크롤하는 자동 스크롤 모드와 곡별 경량 PDF 저장·링크 복사를 제공합니다.">
+<meta name="theme-color" content="#f7f3ea">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎼</text></svg>">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <a class="back" href="../">← 대금 라운지</a>
+    <div class="tit">
+      <h1>대금 정악보</h1>
+      <p>정간보 · 오른쪽 → 왼쪽 읽기 · 터치식 넘김 · 자동 스크롤</p>
+    </div>
+    <div class="byline" aria-label="만든 사람 LEE SEUNG CHUL (with AI)">
+      <span class="byline-name">LEE SEUNG CHUL</span>
+      <span class="byline-ai">(with AI)</span>
+    </div>
+  </div>
+</header>
+
+<div class="controls" id="controls">
+<nav class="bar" id="bar" aria-label="정악보 조작">
+  <button class="b-btn toc-btn" id="btnToc" type="button" aria-expanded="false" aria-controls="tocPanel">
+    ☰ 차례 <span class="toc-cur" id="curSong">—</span>
+  </button>
+
+  <div class="pager" role="group" aria-label="쪽 넘기기">
+    <button class="b-btn nav next" id="btnNext" type="button" aria-label="다음 쪽(왼쪽 화면과 같음)">◀ 다음 쪽</button>
+    <label class="pos"><b id="curPage">1</b> <i>/ <span id="totalPages">0</span>쪽</i></label>
+    <button class="b-btn nav prev" id="btnPrev" type="button" aria-label="이전 쪽(오른쪽 화면과 같음)">이전 쪽 ▶</button>
+  </div>
+
+  <div class="modes" role="tablist" aria-label="보기 방식">
+    <button class="m-btn is-active" id="btnModeTap" type="button" role="tab" aria-selected="true">👆 터치식</button>
+    <button class="m-btn" id="btnModeAuto" type="button" role="tab" aria-selected="false">▶ 자동 스크롤</button>
+  </div>
+</nav>
+
+<div class="autobar" id="autoBar" hidden>
+  <button class="abtn main" id="btnAutoPlay" type="button" aria-pressed="false">▶ 자동 스크롤 시작</button>
+  <div class="spd" role="group" aria-label="자동 스크롤 속도">
+    <button class="abtn step" id="spdDown" type="button" aria-label="느리게">−</button>
+    <input id="spd" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="자동 스크롤 속도(0.50배~2.00배)">
+    <button class="abtn step" id="spdUp" type="button" aria-label="빠르게">＋</button>
+    <output id="spdOut" class="spd-out" for="spd">1.00×</output>
+  </div>
+  <span class="auto-phase" id="autoPhase">준비</span>
+  <span class="auto-hint">윗단을 부는 동안은 멈춰 대기 → 아랫단을 부를 때부터 왼쪽으로 넘어가며 다음 쪽</span>
+</div>
+</div>
+
+<main id="viewer" class="viewer mode-tap" aria-label="대금 정악보 악보">
+  <div class="stage" id="stage">
+    <div class="page-view" id="pageView">
+      <img id="pageImg" alt="대금 정악보 1쪽" draggable="false">
+    </div>
+    <div class="strip" id="strip" hidden aria-hidden="true"></div>
+    <div class="phase-tag" id="phaseTag" hidden>윗단 대기</div>
+    <div class="loading" id="loading">악보를 불러오는 중…</div>
+  </div>
+  <p class="hint" id="hint">
+    <b>터치식</b> — 화면 <b>왼쪽을 탭하면 다음 쪽</b>, <b>오른쪽을 탭하면 이전 쪽</b>입니다. 스와이프(왼쪽으로 밀면 다음 쪽)와 키보드 <b>← 다음 쪽 · → 이전 쪽</b>도 됩니다.
+    정간보는 오른쪽에서 왼쪽으로 읽습니다.
+  </p>
+  <p class="hint auto-hint-p" id="autoHintP" hidden>
+    <b>자동 스크롤</b> — 한 쪽에서 <b>윗단을 연주하는 동안은 화면이 멈춰 기다리고</b>, <b>아랫단을 부를 즈음부터 왼쪽으로 부드럽게 넘어가</b> 다음 쪽으로 이어집니다. 위 <b>▶ 시작</b>을 누르면 시작하고, 속도는 <b>− ＋ · 슬라이더</b>로 <b>0.50×~2.00×</b> 바꿉니다.
+  </p>
+  <p class="hint err-hint" id="emptyHint" hidden>정악보 데이터가 아직 준비되지 않았습니다.</p>
+  <p class="credit">출전 · 국립국악원 《대금 정악보》(Daegeum Manuscripts for Korean Classical Music), 2018. 12 · 전 355쪽</p>
+</main>
+
+<section class="pdf-sec" id="pdfSec" aria-label="정악보 PDF 저장과 공유">
+  <div class="pdf-head">
+    <h2>정악보 PDF 저장 · 공유</h2>
+    <p>전체 정악보는 <b>구글 드라이브 원본</b>으로 열고, <b>곡별 정악보</b>는 그 곡의 쪽만 묶은 가벼운 PDF로 바로 내려받습니다. 링크를 복사해 다른 사람에게 보낼 수도 있습니다.</p>
+  </div>
+
+  <div class="pdf-card whole">
+    <div class="pdf-info">
+      <span class="pdf-tag">전체</span>
+      <h3>대금 정악보 (전체)</h3>
+      <p class="pdf-meta" id="wholeMeta">구글 드라이브 원본 PDF · 약 266MB · 비공개(소유자만)</p>
+    </div>
+    <div class="pdf-acts">
+      <a class="p-btn main" id="wholeOpen" href="https://drive.google.com/file/d/1jm6GTbnewMsNPRw3MZAJrzzOpKDxTUdc/view" target="_blank" rel="noopener">📖 드라이브에서 열기</a>
+      <button class="p-btn" type="button" id="wholeCopy" data-copy="https://drive.google.com/file/d/1jm6GTbnewMsNPRw3MZAJrzzOpKDxTUdc/view">🔗 링크 복사</button>
+      <button class="p-btn" type="button" id="pageCopy">🔗 이 쪽 링크 복사</button>
+    </div>
+  </div>
+
+  <div class="pdf-list" id="pdfList" aria-live="polite"></div>
+  <p class="pdf-note" id="pdfNote">곡별 PDF는 각 곡의 악보 쪽만 모아 만든 가벼운 파일입니다. 원본 전체 책은 위 구글 드라이브 링크에서 내려받으세요.</p>
+</section>
+
+<footer class="site-foot">
+  <div>LEE SEUNG CHUL (with AI)</div>
+  <div class="foot-warn">무단 복제 및 배포를 절대 금합니다.</div>
+</footer>
+
+<!-- 차례(목차) 패널 -->
+<div class="backdrop" id="backdrop" hidden></div>
+<aside class="toc" id="tocPanel" hidden aria-label="차례">
+  <div class="toc-head">
+    <div>
+      <b>차례</b>
+      <small id="tocCount"></small>
+    </div>
+    <button class="toc-x" id="tocClose" type="button" aria-label="차례 닫기">✕</button>
+  </div>
+  <p class="toc-note">곡을 누르면 그 곡의 첫 쪽으로 바로 갑니다.</p>
+  <ol class="toc-list" id="tocList"></ol>
+  <div class="toc-pdfs" id="tocPdfs"></div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="data/jeongak.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

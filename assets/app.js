@@ -823,9 +823,9 @@
     if (modal.classList.contains('is-open')) applyZoom();
   });
 
-  /* ---------------- 보기 전환 (악보 / 실전 곡 / 자료) ---------------- */
+  /* ---------------- 보기 전환 (악보 / 창작음악 / 산조 / 자료) ---------------- */
   const views = { scores: $('#viewScores'), practice: $('#viewPractice'),
-                  pieces: $('#viewPieces'), docs: $('#viewDocs') };
+                  pieces: $('#viewPieces'), sanjo: $('#viewSanjo'), docs: $('#viewDocs') };
   const levelTabs = $('#tabs');
 
   function showView(name, opts) {
@@ -872,10 +872,55 @@
     }
   }
 
-  $$('.vtab').forEach(t => t.addEventListener('click', () => showView(t.dataset.view)));
+  $$('.vtab[data-view]').forEach(t => t.addEventListener('click', () => showView(t.dataset.view)));
+
+  /* ---------------- 산조 탭: PDF 저장 옆의 '링크 복사'와 안내 토스트 ---------------- */
+  let toastTimer = 0;
+  function showToast(msg) {
+    let el = $('#toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'toast';
+      el.className = 'toast';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('is-on'), 2200);
+  }
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy(text));
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+  function legacyCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.sc-btn[data-share]');
+    if (!btn) return;
+    const url = new URL(btn.dataset.share, location.href).href;
+    copyText(url).then((ok) => {
+      showToast(ok ? '링크를 복사했습니다 · ' + url : '링크를 복사하지 못했습니다. 주소창의 주소를 복사해 주세요.');
+    });
+  });
   // 예전에 나눈 링크(#mock·#real)는 통합한 실전·모의고사 화면으로 보낸다
   const LEGACY_HASH = { mock: 'practice', real: 'practice' };
-  const VIEWS = ['scores', 'practice', 'pieces', 'docs'];
+  const VIEWS = ['scores', 'practice', 'pieces', 'sanjo', 'docs'];
   function viewFromHash() {
     const h = location.hash.replace('#', '');
     return LEGACY_HASH[h] || (VIEWS.indexOf(h) >= 0 ? h : 'scores');
@@ -1452,7 +1497,7 @@
     }
     renderPractice();
   }
-  // 첫 화면이 #mock·#real·#pieces·#docs 로 열렸으면 초기화가 끝난 뒤 그 화면을 보여 준다
+  // 첫 화면이 #mock·#real·#pieces·#sanjo·#docs 로 열렸으면 초기화가 끝난 뒤 그 화면을 보여 준다
   const h0 = viewFromHash();
   const rawHash = location.hash.replace('#', '');
   if (h0 !== 'scores') showView(h0, { fromHistory: true });
