@@ -385,7 +385,7 @@
   const yt = {
     linked: true, loading: false, ready: false, player: null, state: -1,
     lastPt: 0, raf: 0, dur: SRC_DUR, errored: 0, adHold: 0, seek: null,
-    lastFrame: 0, expanded: false, wantPlay: false, zeroN: 0
+    lastFrame: 0, expanded: false, wantPlay: false, back: null
   };
   try { if (localStorage.getItem(LINK_KEY) === '0') yt.linked = false; } catch (e) { /* 무시 */ }
 
@@ -742,7 +742,7 @@
     yt.lastFrame = ts;
 
     // 우리가 마지막으로 둔 자리에서 벗어나 있으면(사용자가 직접 민 경우) 미는 동안 화면을 놓아 준다
-    if (!holdDrive && smoothY !== null && Math.abs(scTop() - expectedScroll) > 2) startManualHold();
+    if (!holdDrive && smoothY !== null && now() > ignoreManualUntil && Math.abs(scTop() - expectedScroll) > 2) startManualHold();
 
     /* 광고가 나오는 동안 유튜브는 상태를 -1(시작 전)로 주고 광고 시간만 흘려보낸다.
        본 영상이 -1 을 주는 일은 없으므로, 이때는 악보를 붙잡아 두고 lastPt 도 건드리지 않는다. */
@@ -761,6 +761,17 @@
       if (raw > 20 || ts > yt.adHold) yt.adHold = 0;
       else { if (ts - clockAt > 250) { clockAt = ts; paintClock(); } ytAgain(); return; }
     }
+    /* 우리가 옮긴 게 아닌데 재생 위치가 8초 넘게 뒤로 갔으면(탐색 중 일시적인 0, 플레이어 재시작),
+       2.5초 동안은 일시 현상으로 보고 악보를 붙잡아 둔다. 그 뒤에도 그대로면 사용자가 되감은 것으로 본다. */
+    if (!yt.seek && yt.lastPt - raw > 8) {
+      if (!yt.back || raw > yt.back.v + 2) yt.back = { at: ts, v: raw };
+      if (ts - yt.back.at < 2500) {
+        if (ts - clockAt > 250) { clockAt = ts; paintClock(); }
+        ytAgain();
+        return;
+      }
+      yt.back = null;
+    } else if (yt.back) yt.back = null;
     yt.lastPt = raw;
 
     if (!playing && !yt.seek) {                     // 멈춰 있으면 화면도 멈춘다
