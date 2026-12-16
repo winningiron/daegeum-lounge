@@ -22,6 +22,10 @@
     tocPanel: $('#tocPanel'), backdrop: $('#backdrop'), btnToc: $('#btnToc'),
     tocClose: $('#tocClose'), tocList: $('#tocList'), tocCount: $('#tocCount'),
     wholeOpen: $('#wholeOpen'), wholeCopy: $('#wholeCopy'),
+    btnFs: $('#btnFs'), fsBar: $('#fsBar'), fsCur: $('#fsCur'), fsTotal: $('#fsTotal'),
+    fsNext: $('#fsNext'), fsPrev: $('#fsPrev'), fsModeTap: $('#fsModeTap'), fsModeAuto: $('#fsModeAuto'),
+    fsAutoGrp: $('#fsAutoGrp'), fsPlay: $('#fsPlay'), fsSpdGrp: $('#fsSpdGrp'),
+    fsSpdDown: $('#fsSpdDown'), fsSpdOut: $('#fsSpdOut'), fsSpdUp: $('#fsSpdUp'), fsExit: $('#fsExit'),
     toast: $('#toast')
   };
 
@@ -80,6 +84,9 @@
   let raf = 0, lastT = 0;
   let pageW = 0, panMax = 0, x = 0;
   let toastTimer = 0, tocCloseTimer = 0;
+  let fsMode = null;            // null | 'native'(Fullscreen API) | 'fallback'(CSS 풀스크린)
+  let fsIdleTimer = 0;
+  const isFs = () => !!fsMode;
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const pageOf = (n) => PAGES[clamp(n, 1, N) - 1];
@@ -141,6 +148,10 @@
     const o = ownerOf(cur);
     el.curPage.textContent = cur;
     el.totalPages.textContent = N;
+    if (el.fsCur) el.fsCur.textContent = cur;
+    if (el.fsTotal) el.fsTotal.textContent = N;
+    if (el.fsPrev) el.fsPrev.disabled = cur <= 1;
+    if (el.fsNext) el.fsNext.disabled = cur >= N;
     el.curSong.textContent = o ? o.title : '—';
     el.btnPrev.disabled = cur <= 1;
     el.btnNext.disabled = cur >= N;
@@ -268,6 +279,13 @@
   }
 
   /* ---------------- 자동 스크롤 재생 ---------------- */
+  function syncPlayButtons() {
+    if (el.fsPlay) {
+      el.fsPlay.classList.toggle('on', running);
+      el.fsPlay.setAttribute('aria-pressed', running ? 'true' : 'false');
+      el.fsPlay.textContent = running ? '⏸ 멈춤' : '▶ 시작';
+    }
+  }
   function startAuto() {
     if (running) return;
     if (cur >= N && progress() >= 1) { setPage(1, { keepElapsed: true }); }
@@ -276,6 +294,7 @@
     el.btnAutoPlay.classList.add('is-on');
     el.btnAutoPlay.setAttribute('aria-pressed', 'true');
     el.btnAutoPlay.textContent = '⏸ 멈춤';
+    syncPlayButtons();
     applyAutoTransform();
     raf = requestAnimationFrame(step);
   }
@@ -286,6 +305,7 @@
     el.btnAutoPlay.classList.remove('is-on');
     el.btnAutoPlay.setAttribute('aria-pressed', 'false');
     el.btnAutoPlay.textContent = '▶ 자동 스크롤 시작';
+    syncPlayButtons();
     if (el.autoPhase) {
       el.autoPhase.classList.remove('hold');
       el.autoPhase.textContent = finished ? '마지막 쪽까지 끝' : '멈춤';
@@ -319,6 +339,74 @@
   }
   function toggleAuto() { if (running) stopAuto(false); else startAuto(); }
 
+  /* ---------------- 전체보기(전체화면) ---------------- */
+  function refitFs() {
+    if (mode === 'auto') { layoutAuto(); applyAutoTransform(); }
+  }
+  function resetFsIdle() {
+    if (!el.fsBar) return;
+    el.fsBar.classList.remove('dim');
+    clearTimeout(fsIdleTimer);
+    if (isFs()) {
+      fsIdleTimer = setTimeout(() => { if (isFs()) el.fsBar.classList.add('dim'); }, 7000);
+    }
+  }
+  function syncFsChrome() {
+    const on = isFs();
+    if (el.btnFs) {
+      el.btnFs.textContent = on ? '⤢ 전체보기 끄기' : '⛶ 전체보기';
+      el.btnFs.classList.toggle('is-on', on);
+      el.btnFs.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    if (el.fsBar) el.fsBar.hidden = !on;
+    el.viewer.classList.toggle('is-fs', on);
+    el.viewer.classList.remove('ui-off');
+    document.documentElement.classList.toggle('jk-fs', on);
+  }
+  async function enterFs() {
+    if (isFs()) return;
+    let native = false;
+    if (el.viewer.requestFullscreen) {
+      try {
+        await el.viewer.requestFullscreen({ navigationUI: 'hide' });
+        native = document.fullscreenElement === el.viewer;
+      } catch (e) { native = false; }
+    }
+    fsMode = native ? 'native' : 'fallback';
+    syncFsChrome();
+    syncPlayButtons();
+    requestAnimationFrame(refitFs);
+    setTimeout(() => { if (isFs()) refitFs(); }, 280);
+    resetFsIdle();
+  }
+  function finishExitFs() {
+    if (!isFs()) return;
+    fsMode = null;
+    clearTimeout(fsIdleTimer);
+    syncFsChrome();
+    requestAnimationFrame(refitFs);
+    setTimeout(() => { if (!isFs()) refitFs(); }, 280);
+  }
+  function exitFs() {
+    if (!isFs()) return;
+    if (fsMode === 'native' && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => finishExitFs());
+      // fullscreenchange가 오지 않는 환경(일부 웹뷰)을 위해 잠시 뒤 한 번 더 확인
+      setTimeout(() => { if (fsMode === 'native' && document.fullscreenElement !== el.viewer) finishExitFs(); }, 120);
+    } else {
+      finishExitFs();
+    }
+  }
+  function toggleFs() { if (isFs()) exitFs(); else enterFs(); }
+  function toggleFsUi() {
+    if (!isFs()) return;
+    el.viewer.classList.toggle('ui-off');
+    requestAnimationFrame(refitFs);
+    resetFsIdle();
+  }
+  function bumpFsRate(d) { setRate(rate + d); syncFsSpd(); resetFsIdle(); }
+  function syncFsSpd() { if (el.fsSpdOut) el.fsSpdOut.textContent = fmtRate(); }
+
   /* ---------------- 모드 전환 ---------------- */
   function setMode(m, opts) {
     opts = opts || {};
@@ -332,6 +420,14 @@
     el.btnModeAuto.classList.toggle('is-active', mode === 'auto');
     el.btnModeTap.setAttribute('aria-selected', mode === 'tap' ? 'true' : 'false');
     el.btnModeAuto.setAttribute('aria-selected', mode === 'auto' ? 'true' : 'false');
+    if (el.fsModeTap) {
+      el.fsModeTap.classList.toggle('is-active', mode === 'tap');
+      el.fsModeAuto.classList.toggle('is-active', mode === 'auto');
+      el.fsModeTap.setAttribute('aria-selected', mode === 'tap' ? 'true' : 'false');
+      el.fsModeAuto.setAttribute('aria-selected', mode === 'auto' ? 'true' : 'false');
+    }
+    if (el.fsAutoGrp) el.fsAutoGrp.classList.toggle('is-hidden', mode !== 'auto');
+    if (el.fsSpdGrp) el.fsSpdGrp.classList.toggle('is-hidden', mode !== 'auto');
     el.autoBar.hidden = mode !== 'auto';
     el.autoHintP.hidden = mode !== 'auto';
     el.hint.hidden = mode === 'auto';
@@ -357,6 +453,7 @@
     rate = clamp(Math.round(v * 100) / 100, 0.5, 2);
     el.spd.value = String(rate);
     el.spdOut.textContent = fmtRate();
+    if (el.fsSpdOut) el.fsSpdOut.textContent = fmtRate();
     try { localStorage.setItem('jeongak.rate', String(rate)); } catch (e) { /* ignore */ }
     if (mode === 'auto') applyAutoTransform();
   }
@@ -526,23 +623,55 @@
   el.tocClose.addEventListener('click', closeToc);
   el.backdrop.addEventListener('click', closeToc);
 
+  // 전체보기(전체화면) 조작
+  if (el.btnFs) el.btnFs.addEventListener('click', toggleFs);
+  if (el.fsExit) el.fsExit.addEventListener('click', exitFs);
+  if (el.fsNext) el.fsNext.addEventListener('click', () => { nextPage(); resetFsIdle(); });
+  if (el.fsPrev) el.fsPrev.addEventListener('click', () => { prevPage(); resetFsIdle(); });
+  if (el.fsModeTap) el.fsModeTap.addEventListener('click', () => { setMode('tap'); resetFsIdle(); });
+  if (el.fsModeAuto) el.fsModeAuto.addEventListener('click', () => { setMode('auto'); resetFsIdle(); });
+  if (el.fsPlay) el.fsPlay.addEventListener('click', () => { toggleAuto(); resetFsIdle(); });
+  if (el.fsSpdDown) el.fsSpdDown.addEventListener('click', () => bumpFsRate(-0.05));
+  if (el.fsSpdUp) el.fsSpdUp.addEventListener('click', () => bumpFsRate(0.05));
+  if (el.fsBar) el.fsBar.addEventListener('pointerdown', resetFsIdle);
+  document.addEventListener('fullscreenchange', () => {
+    if (fsMode === 'native' && document.fullscreenElement !== el.viewer) finishExitFs();
+  });
+
   let pd = null;
   el.stage.addEventListener('pointerdown', (e) => {
-    if (mode !== 'tap') return;
+    if (isFs()) resetFsIdle();
+    if (mode !== 'tap' && !isFs()) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     pd = { x: e.clientX, y: e.clientY, id: e.pointerId };
   });
   el.stage.addEventListener('pointerup', (e) => {
-    if (mode !== 'tap' || !pd || e.pointerId !== pd.id) return;
+    if (!pd || e.pointerId !== pd.id) return;
     const dx = e.clientX - pd.x, dy = e.clientY - pd.y;
     pd = null;
-    if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy)) {
-      if (dx < 0) nextPage(); else prevPage();
+    if (mode === 'tap') {
+      if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) nextPage(); else prevPage();
+        return;
+      }
+      if (Math.abs(dx) < 14 && Math.abs(dy) < 14) {
+        const r = el.stage.getBoundingClientRect();
+        const rx = (e.clientX - r.left) / Math.max(1, r.width);
+        if (isFs()) {
+          // 전체보기: 왼쪽 1/3 = 다음 쪽, 오른쪽 1/3 = 이전 쪽, 가운데 1/3 = 조작 바 토글
+          if (rx >= 0.34 && rx <= 0.66) { toggleFsUi(); return; }
+          if (rx < 0.34) nextPage(); else prevPage();
+          return;
+        }
+        if (e.clientX - r.left < r.width / 2) nextPage(); else prevPage();
+      }
       return;
     }
-    if (Math.abs(dx) < 14 && Math.abs(dy) < 14) {
+    // 자동 스크롤 + 전체보기: 가운데를 탭하면 조작 바를 숨기거나 다시 연다
+    if (isFs() && Math.abs(dx) < 14 && Math.abs(dy) < 14) {
       const r = el.stage.getBoundingClientRect();
-      if (e.clientX - r.left < r.width / 2) nextPage(); else prevPage();
+      const rx = (e.clientX - r.left) / Math.max(1, r.width);
+      if (rx >= 0.34 && rx <= 0.66) toggleFsUi();
     }
   });
   el.stage.addEventListener('pointercancel', () => { pd = null; });
@@ -554,7 +683,9 @@
     else if (e.key === 'ArrowRight') { e.preventDefault(); prevPage(); }
     else if (e.key === ' ' && mode === 'auto' && !(e.target.closest && e.target.closest('button,a'))) {
       e.preventDefault(); toggleAuto();
-    } else if (e.key === 'Escape') closeToc();
+    } else if (e.key === 'Escape') {
+      if (isFs()) exitFs(); else closeToc();
+    }
   });
 
   document.addEventListener('click', (e) => {
@@ -605,6 +736,7 @@
   el.totalPages.textContent = N;
   el.spd.value = String(rate);
   el.spdOut.textContent = fmtRate();
+  syncFsSpd();
   buildToc();
   buildPdfs();
   const startAt = pageFromHash() || 1;
@@ -616,10 +748,12 @@
       mode, cur, total: N, running, elapsed: Math.round(elapsed * 100) / 100, rate,
       pageW, pageStep, panMax, x: Math.round(x * 100) / 100, hold: holdOf(cur), seconds: secondsOf(cur),
       progress: Math.round(progress() * 1000) / 1000, phase: phaseNow(),
+      fs: isFs() ? fsMode : null, uiHidden: el.viewer.classList.contains('ui-off'),
       owner: (ownerOf(cur) || {}).title || null
     }),
     goToPage: (n) => setPage(n),
     nextPage, prevPage, setMode, startAuto, stopAuto, toggleAuto, setRate,
+    enterFs, exitFs, toggleFs, toggleFsUi, isFs: () => isFs(), fsMode: () => fsMode,
     translateFor, holdOf, secondsOf,
     strip: () => Array.from(el.strip.children).map((d) => ({ page: Number(d.dataset.page), x: d.getBoundingClientRect().x - el.stage.getBoundingClientRect().x, w: d.getBoundingClientRect().width })),
     songs: () => SONGS.map((s) => ({ no: s.no, title: s.title, start: s.start, end: s.end, musicStart: s.musicStart, pdf: s.pdf || null, sub: (s.sub || []).map((x) => ({ title: x.title, pdf: x.pdf || null })) })),
