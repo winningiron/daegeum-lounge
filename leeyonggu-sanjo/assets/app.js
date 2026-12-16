@@ -1155,9 +1155,10 @@
     paintSync();
     const t = clamp(scoreTimeNow(), 0, totalTime);
     autoT = t;
+    /* 싱크를 바꾸면 '악보 시각 ↔ 음원 시각' 대응만 달라진다. 음원은 그 자리에 그대로 두고 악보만 새 대응으로 옮긴다
+       (음원을 다시 seek 하면 들리는 자리가 튀거나 처음으로 돌아가는 수가 있다). */
     if (drivePlaying()) {
       smoothY = null;
-      if (ytActive()) seekPlayer(t);
     } else {
       ignoreManualUntil = now() + 650;
       scrollToY(scrollAtTime(t), true);
