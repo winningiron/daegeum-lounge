@@ -455,8 +455,9 @@ main { padding: 0 8px; }
   .rval { font-size: 12px; }
 }
 @media (max-width: 430px) {
-  .rbtn { padding: 7px 9px; font-size: 12px; }
-  .rval { flex: 1 1 100%; text-align: right; font-size: 10.5px; }
+  .rbtn { padding: 7px 8px; font-size: 12px; }
+  /* 배속 줄과 상태줄을 한 줄에 — 읽기 바가 세 줄로 두꺼워지지 않게 */
+  .rval { flex: 1 1 120px; text-align: right; font-size: 10.5px; }
   .fsbar { gap: 4px; padding: 5px 6px; left: 6px; right: 6px; }
   .fsbar .fpage b#fsSec { display: none; }
   .fsbar .fbtn { min-width: 30px; padding: 0 7px; }
