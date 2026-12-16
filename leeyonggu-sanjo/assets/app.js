@@ -415,6 +415,14 @@
     if (!autoLast) autoLast = now;
     let dt = (now - autoLast) / 1000;
     autoLast = now;
+    // 우리가 마지막으로 둔 자리에서 벗어나 있으면(사용자가 직접 민 경우) 그 자리의 시각으로 다시 맞춘다
+    const cur = scTop();
+    if (smoothY !== null && Math.abs(cur - expectedScroll) > 8) {
+      autoT = timeAtScroll(cur);
+      smoothY = cur;
+      autoSec = sectionOfPage(pageAtTime(autoT));
+      expectedScroll = cur;
+    }
     if (!(dt > 0)) dt = 0;
     if (dt > 0.3) dt = 0.3;               // 탭이 잠깐 멈췄다 돌아온 경우 튀지 않게
     autoT += dt * rate;
@@ -525,7 +533,7 @@
         else break;
       }
       setCurPage(best, false);
-      if (autoOn && Math.abs(y - expectedScroll) > 24) {
+      if (autoOn && Math.abs(y - expectedScroll) > 8) {
         // 자동 스크롤 중에 사용자가 직접 민 경우 — 그 자리의 시각으로 다시 맞춰 이어 간다
         autoT = timeAtScroll(y);
         smoothY = y;
