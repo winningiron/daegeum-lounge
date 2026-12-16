@@ -784,6 +784,14 @@
         return;
       }
       yt.back = null;
+      /* 2.5초 넘게 뒤에 있어도 그대로면 보통은 되감기다. 다만 악보 자리와 30초 넘게 벌어졌다면
+         광고 뒤 플레이어가 처음부터 다시 시작한 경우일 수 있으니, 20초에 한 번만 악보 자리로 다시 맞춰 본다. */
+      if (yt.lastPt - raw > 30 && !(yt.fixAt && ts - yt.fixAt < 20000)) {
+        yt.fixAt = ts;
+        seekPlayer(clamp(autoT, 0, totalTime));
+        ytAgain();
+        return;
+      }
     } else if (yt.back) yt.back = null;
     yt.lastPt = raw;
 
@@ -948,7 +956,11 @@
     // 멈춰 있을 때 — 그 쪽 맨 위를 화면 위쪽(헤더 아래)에 둔다
     autoT = t;
     autoSec = sectionOfPage(p);
-    if (yt.linked) seekPlayer(t);
+    if (yt.linked) {
+      seekPlayer(t);
+      // 멈춰 있을 때는 유튜브가 seek 을 늦게 받아들일 수 있다 — 표시는 목표 자리로 두고, ▶ 를 누를 때 다시 맞춘다
+      if (!ytPlayingNow()) yt.lastPt = clamp(t - syncStore.offset, 0, yt.dur || SRC_DUR);
+    }
     const el = document.getElementById('p' + p);
     if (el) {
       ignoreManualUntil = now() + 700;
