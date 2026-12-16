@@ -650,8 +650,12 @@
 
   /* 사용자가 직접 민 스크롤을 잡아 둔다 — 재생 중에는 우리가 매 프레임 화면을 다시 쓰기 때문에,
      그냥 두면 손으로 민 자리가 즉시 되돌아간다. 손대는 순간 260ms 동안 화면 쓰기를 멈추고
-     손을 뗀 뒤 그 자리의 시각으로 음원을 옮긴다. */
-  function startManualHold() {
+     손을 뗀 뒤 그 자리의 시각으로 음원을 옮긴다.
+     판을 열고 닫을 때 생기는 몇~수십 px 의 밀림을 '손으로 민 것'으로 오인하지 않도록,
+     실제 입력(휠·터치)이거나 60px 넘게 움직였을 때만 반응하고, 시각 차이가 1.5초를 넘을 때만 음원을 옮긴다. */
+  function startManualHold(fromGesture) {
+    const moved = Math.abs(scTop() - expectedScroll);
+    if (!fromGesture && moved < 60) { expectedScroll = scTop(); return; }
     holdDrive = true;
     if (ytActive() && !yt.raf) { yt.lastFrame = 0; ytAgain(); }
     if (manualTimer) clearTimeout(manualTimer);
@@ -659,11 +663,12 @@
       holdDrive = false;
       const yy = scTop();
       expectedScroll = yy;
-      seekScore(timeAtScroll(yy));
+      const t = timeAtScroll(yy);
+      if (Math.abs(t - scoreTimeNow()) > 1.5) seekScore(t);
     }, 260);
   }
   function bindManualScroll() {
-    const g = () => { if (ytActive()) startManualHold(); };
+    const g = () => { if (ytActive()) startManualHold(true); };
     window.addEventListener('wheel', g, { passive: true, capture: true });
     window.addEventListener('touchmove', g, { passive: true, capture: true });
   }
