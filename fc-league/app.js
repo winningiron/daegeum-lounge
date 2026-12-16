@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.7.5'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.7.6'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -227,45 +227,41 @@
     if (!ms) return '';
     return new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(ms));
   }
+  // 2026-12-16 — 차수는 '월 단위'다. 이름은 `2026년 12월 1차 리그`처럼 연·월 + N차로 짓고,
+  //  같은 달이면 날짜가 바뀌어도 차수가 이어지며(12/13 2차 → 12/16 3차), 달이 바뀌면 1차부터 다시 센다.
   function autoName(dateStr, round) {
-    var p = dateStr.split('-');
-    return p[0] + '년 ' + Number(p[1]) + '월 ' + Number(p[2]) + '일 ' + round + '차 리그';
+    var p = String(dateStr || '').split('-');
+    return Number(p[0]) + '년 ' + Number(p[1]) + '월 ' + round + '차 리그';
   }
-  // ── 차수(1차·2차 리그) 겹침 방지 ─────────────────────────────
-  // 같은 날짜에 이미 있는 리그(기록 + 현재 리그)의 차수를 모아, 새 리그는 그다음 번호를 쓴다.
-  // 예전에는 경로마다 계산이 달라 같은 날 '2차 리그'가 두 개 생길 수 있었다.
+  function monthKeyOf(date) { return String(date || '').slice(0, 7); }
+  // ── 차수(1차·2차 리그) 겹침 방지 — 같은 달(YYYY-MM) 기준 ─────────────
+  // 같은 달에 이미 있는 리그(기록 + 현재 리그)를 오래된 순으로 세어, 새 리그는 그다음 번호를 쓴다.
+  // 번호를 '센 개수 + 1'로 두면, 예전에 날짜별로 매겨진 기록이 섞여 있어도 화면의 1·2·3차 표시와 어긋나지 않는다.
   function roundOfName(name) {
     var m = String(name || '').match(/(\d+)\s*차/);
     return m ? (parseInt(m[1], 10) || 0) : 0;
   }
-  function usedRoundsOn(date, excludeId) {
-    var used = {};
-    if (!state) return used;
+  function monthLeaguesOn(date, excludeId) {
+    var mk = monthKeyOf(date), list = [], seen = {};
+    if (!state) return list;
     (state.history || []).forEach(function (h) {
-      if (h && h.date === date && h.id !== excludeId) {
-        var r = Number(h.round) || roundOfName(h.name);
-        if (r > 0) used[r] = true;
-      }
+      if (!h || (h.id && h.id === excludeId)) return;
+      if (monthKeyOf(h.date) !== mk) return;
+      if (h.id && seen[h.id]) return;
+      if (h.id) seen[h.id] = true;
+      list.push(h);
     });
     var L = state.league;
-    if (L && !L.placeholder && L.date === date && L.id !== excludeId) {
-      var r2 = Number(L.round) || roundOfName(L.name);
-      if (r2 > 0) used[r2] = true;
-    }
-    return used;
+    if (L && !L.placeholder && monthKeyOf(L.date) === mk && L.id !== excludeId && !(L.id && seen[L.id])) list.push(L);
+    return list;
   }
-  function nextRoundFor(date) {
-    var used = usedRoundsOn(date, null), max = 0;
-    Object.keys(used).forEach(function (k) { max = Math.max(max, Number(k) || 0); });
-    return max + 1;
-  }
+  function nextRoundFor(date) { return monthLeaguesOn(date, null).length + 1; }
+  // 넘겨받은 차수가 이미 쓰였거나(그 달의 리그 수보다 작거나 같거나) 비어 있으면 그 달의 다음 번호로 맞춘다.
   function fixRoundCollision(date, round, name, excludeId) {
     round = Number(round) || 0;
-    var used = usedRoundsOn(date, excludeId);
-    if (!round || used[round]) {
-      var max = 0;
-      Object.keys(used).forEach(function (k) { max = Math.max(max, Number(k) || 0); });
-      round = max + 1;
+    var used = monthLeaguesOn(date, excludeId).length;
+    if (!round || round <= used) {
+      round = used + 1;
       if (/(\d+)\s*차/.test(String(name || ''))) name = String(name).replace(/(\d+)\s*차/, round + '차');
       else if (!String(name || '').trim()) name = autoName(date, round);
     }
@@ -394,7 +390,7 @@
   }
   function freshState() {
     // placeholder: 실제로 시작한 리그가 아니라, 첫 방문에서 참가자를 고르기 전의 임시 판
-    return { league: emptyBoard(), drawing: null, actionAnim: null, history: [], log: [], event: null, event22: null, party: null, profiles: {}, suggests: [], trash: null, updatedAt: Date.now(), rev: 0 };
+    return { league: emptyBoard(), drawing: null, actionAnim: null, history: [], log: [], event: null, event22: null, eventHistory: [], party: null, profiles: {}, suggests: [], trash: null, updatedAt: Date.now(), rev: 0 };
   }
   // 아직 시작한 리그가 없는 빈 판(첫 방문·현재 리그 지운 뒤). 대진·참가자는 비워 두고 안내만 띄운다.
   function emptyBoard() {
@@ -473,6 +469,67 @@
       a: a, b: b
     };
   }
+  // 🎲 친선경기 기록(state.eventHistory) — '친선 종료 (기록으로 보내기)'로 보관한 결과. 기존 저장값에는 없다.
+  function sanitizeEvSide(o) {
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+    var names = Array.isArray(o.names) ? o.names.map(function (n) { return String(n == null ? '' : n).trim(); }).filter(Boolean) : [];
+    if (!names.length) return null;
+    return { names: names.slice(0, 2), team: String(o.team || ''), owner: String(o.owner || '') };
+  }
+  function sanitizeEventHistory(list) {
+    if (!Array.isArray(list)) return [];
+    return list.filter(function (r) { return r && typeof r === 'object' && !Array.isArray(r); }).map(function (r) {
+      var at = Number(r.at) || 0;
+      var out = {
+        id: String(r.id || uid()),
+        at: at,
+        date: String(r.date || (at ? kstDate(new Date(at)) : kstDate())).slice(0, 10),
+        mode: r.mode === '2v2' ? '2v2' : '1v1',
+        by: String(r.by || ''),
+        bet: String(r.bet || ''),
+        total: Math.max(0, Number(r.total) || 0),
+        done: Math.max(0, Number(r.done) || 0),
+        players: Array.isArray(r.players) ? r.players.map(function (n) { return String(n == null ? '' : n).trim(); }).filter(Boolean).slice(0, 24) : [],
+        entries: [],
+        rank: [],
+        winners: Array.isArray(r.winners) ? r.winners.map(function (n) { return String(n == null ? '' : n).trim(); }).filter(Boolean).slice(0, 8) : [],
+        teamA: sanitizeEvSide(r.teamA),
+        teamB: sanitizeEvSide(r.teamB)
+      };
+      if (Array.isArray(r.entries)) {
+        out.entries = r.entries.slice(0, 24).map(function (e, i) {
+          if (!e || typeof e !== 'object' || Array.isArray(e)) return null;
+          return {
+            no: Number(e.no) || (i + 1),
+            a: String(e.a == null ? '' : e.a),
+            b: String(e.b == null ? '' : e.b),
+            status: e.status === 'done' ? 'done' : 'pending',
+            scoreA: Number(e.scoreA) || 0,
+            scoreB: Number(e.scoreB) || 0
+          };
+        }).filter(Boolean);
+      }
+      if (Array.isArray(r.rank)) {
+        out.rank = r.rank.slice(0, 24).map(function (x) {
+          if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+          return {
+            rank: Number(x.rank) || 0,
+            name: String(x.name == null ? '' : x.name),
+            played: Number(x.played) || 0,
+            pts: Number(x.pts) || 0,
+            w: Number(x.w) || 0,
+            d: Number(x.d) || 0,
+            l: Number(x.l) || 0,
+            gf: Number(x.gf) || 0,
+            ga: Number(x.ga) || 0,
+            gd: Number(x.gd) || 0,
+            ppg: Number(x.ppg) || 0
+          };
+        }).filter(Boolean);
+      }
+      return out;
+    }).slice(0, 40);
+  }
   // 실시간 골(live)·골 번호(goal) 값 정리 — 끝나지 않은 경기/판에만 남긴다.
   function sanitizeLive(item) {
     if (item.status === 'done') { delete item.live; delete item.goal; return; }
@@ -541,6 +598,7 @@
       }).sort(function (a, b) { return b.at - a.at; }).slice(0, 200) : [];
     s.trash = sanitizeTrash(s.trash);
     s.event = migrateEvent(s.event);
+    s.eventHistory = sanitizeEventHistory(s.eventHistory);
     s.drawing = sanitizeDrawing(s.drawing);
     s.actionAnim = sanitizeActionAnim(s.actionAnim);
     s.party = sanitizeParty(s.party);
@@ -796,6 +854,8 @@
         }
       }
     }
+    // v1.7.6 — 구버전 앱을 열어 둔 기기가 eventHistory 없이 저장해도 보관해 둔 친선경기 기록을 잃지 않는다.
+    if (next && !Array.isArray(next.eventHistory) && (state.eventHistory || []).length) next.eventHistory = state.eventHistory;
     state = migrate(next);
     cache = { key: '', rows: null };
     saveLocal();
@@ -1753,10 +1813,18 @@
   // ─────────────────────────── 렌더: 헤더
   function renderHeader() {
     var L = state.league;
-    document.title = awaitingSync ? '⚽ FC 미니리그 라운지' : ('⚽ ' + L.name + ' · FC 미니리그 라운드');
-    $('#leagueTitle').textContent = L.name;
-    $('#roundChip').textContent = L.round + '차 리그' + (L.rounds === 2 ? ' · 2라운드' : '');
+    // 헤더도 기록 탭과 같은 월 단위 차수를 보여 준다(저장된 round 값은 그대로).
+    var cur = currentDisplay();
+    document.title = awaitingSync ? '⚽ FC 미니리그 라운지' : ('⚽ ' + cur.name + ' · FC 미니리그 라운드');
+    $('#leagueTitle').textContent = cur.name;
+    $('#roundChip').textContent = cur.round + '차 리그' + (L.rounds === 2 ? ' · 2라운드' : '');
     var done = L.matches.filter(function (m) { return m.status === 'done'; }).length;
+    // ✅ 리그 종료 — 한 경기라도 치렀으면 보인다(모든 경기를 마쳤으면 종료 배너에도 같이 뜼다).
+    var btnFinish = $('#btnFinishLeague');
+    if (btnFinish) {
+      btnFinish.hidden = !(L.matches.length && !L.placeholder && done > 0);
+      btnFinish.classList.toggle('is-complete', !!(L.matches.length && !L.placeholder && done === L.matches.length));
+    }
     $('#progressText').textContent = done + ' / ' + L.matches.length + '경기 완료';
     $('#progressBar').style.width = (L.matches.length ? (done / L.matches.length) * 100 : 0) + '%';
     $('#defendingChip').textContent = L.defendingChampion ? '디펜딩 챔피언 ' + L.defendingChampion : '디펜딩 챔피언 —';
@@ -2039,10 +2107,11 @@
       '<div class="tf-name">🏆 ' + esc(name) + '</div>' +
       '<div class="tf-sub">' + (champs.length > 1 ? '공동 우승' : '우승') + ' · 승점 ' + pts + ' · 득실 ' + signed(gd) + '</div>' +
       '<div class="tf-acts">' +
-        '<button class="btn sm primary" data-act="awards" type="button">🏆 시상식</button>' +
+        '<button class="btn sm primary" data-act="finishLeague" type="button">✅ 리그 종료 (기록으로 보내기)</button>' +
+        '<button class="btn sm" data-act="awards" type="button">🏆 시상식</button>' +
         '<button class="btn sm ghost" data-act="ceremony" type="button">🎉 세레머니</button>' +
         '<button class="btn sm ghost" data-act="copy" type="button">📋 결과 복사</button>' +
-        '<button class="btn sm" data-act="openEvent" type="button">🎲 친선경기</button>' +
+        '<button class="btn sm ghost" data-act="openEvent" type="button">🎲 친선경기</button>' +
       '</div></div>';
   }
 
@@ -2246,8 +2315,9 @@
       '<div class="tf-sub">' + (leads.length > 1 ? '공동 우승' : '우승') + ' · ' +
         lead.w + '승 ' + lead.d + '무 ' + lead.l + '패 (' + lead.played + '판) · 경기당 승점 ' + lead.ppg.toFixed(2) + '</div>' +
       '<div class="tf-acts">' +
+        '<button class="btn sm primary" data-act="finishEvent" type="button">✅ 친선 종료 (기록으로 보내기)</button>' +
         '<button class="btn sm ghost" data-act="copy" type="button">📋 결과 복사</button>' +
-        '<button class="btn sm" data-act="eventReroll" type="button">🔄 다시 뽑기</button>' +
+        '<button class="btn sm ghost" data-act="eventReroll" type="button">🔄 다시 뽑기</button>' +
       '</div></div>';
   }
 
@@ -2266,6 +2336,8 @@
     renderEvent22(); // 1:1 친선경기가 없어도 2:2 보드는 항상 최신 상태로
     renderEventRank(ev);
     renderEvAdd();
+    var finBtn = $('#btnFinishEvent');
+    if (finBtn) finBtn.hidden = !(has && (ev.entries || []).some(function (e) { return e.status === 'done'; }));
     if (!has) {
       var list0 = $('#eventList');
       if (list0) list0.innerHTML = '';
@@ -2676,37 +2748,53 @@
       '</div></details></div>';
   }
 
-  // 같은 날 차수가 겹친 옛 기록은 표시할 때만 순서대로 다시 번호를 매긴다(저장값은 그대로).
+  // 같은 달 차수를 오래된 순서로 1·2·3차…로 다시 매져 보여 준다(저장값은 그대로).
+  // 2026-12-16 — 월 단위로 바뀌면서, 예전 하루 단위 이름(‘2026년 12월 13일 2차 리그’)도
+  //  이번 달 안에서 이어지는 ‘2026년 12월 N차 리그’로 표시만 바꿔 준다.
+  var AUTO_LEAGUE_RE = /^\s*\d{4}\s*년\s*\d{1,2}\s*월\s*\d{1,2}\s*일\s*\d+\s*차\s*리그\s*$/;
+  var MONTH_LEAGUE_RE = /^\s*\d{4}\s*년\s*\d{1,2}\s*월\s*\d+\s*차\s*리그\s*$/;
+  function displayLeagueName(name, date, round) {
+    var nm = String(name || '').trim();
+    if (!nm || AUTO_LEAGUE_RE.test(nm) || MONTH_LEAGUE_RE.test(nm)) return autoName(date, round);
+    if (/(\d+)\s*차/.test(nm)) return nm.replace(/(\d+)\s*차/, round + '차');
+    return nm; // 직접 지은 이름은 그대로 둔다
+  }
   function displayNamesFor(items, current) {
     var all = (items || []).slice();
     if (current) all.push(current);
-    var byDate = {};
+    var byMonth = {}, seen = {};
     all.forEach(function (L) {
-      if (!L || !L.date) return;
-      (byDate[L.date] = byDate[L.date] || []).push(L);
+      if (!L || !monthKeyOf(L.date)) return;
+      if (L.id && seen[L.id]) return;
+      if (L.id) seen[L.id] = true;
+      var k = monthKeyOf(L.date);
+      (byMonth[k] = byMonth[k] || []).push(L);
     });
     var out = {};
-    Object.keys(byDate).forEach(function (date) {
-      var list = byDate[date].slice().sort(function (a, b) {
-        return ((a.closedAt || a.createdAt || 0) - (b.closedAt || b.createdAt || 0));
+    Object.keys(byMonth).forEach(function (k) {
+      var list = byMonth[k].slice().sort(function (a, b) {
+        var d = String(a.date || '').localeCompare(String(b.date || ''));
+        if (d) return d;
+        var at = (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0);
+        if (at) return at;
+        return (Number(a.closedAt) || Number(a.createdAt) || 0) - (Number(b.closedAt) || Number(b.createdAt) || 0);
       });
-      var seen = {}, dup = false;
-      list.forEach(function (L) {
-        var r = Number(L.round) || roundOfName(L.name);
-        if (r && seen[r]) dup = true;
-        if (r) seen[r] = true;
-      });
-      if (!dup) return;
       list.forEach(function (L, i) {
-        if (/(\d+)\s*차/.test(String(L.name || ''))) {
-          out[L.id] = String(L.name).replace(/(\d+)\s*차/, (i + 1) + '차');
-        }
+        if (L.id) out[L.id] = displayLeagueName(L.name, L.date, i + 1);
       });
     });
     return out;
   }
+  // 지금 리그를 화면에 보일 이름·차수로 바꿔 준다(헤더·기록이 같은 번호를 쓰게).
+  function currentDisplay() {
+    var L = state.league;
+    var disp = displayNamesFor(state.history || [], L);
+    var name = (L && disp[L.id]) || (L && L.name) || '';
+    var round = roundOfName(name) || (L && L.round) || 1;
+    return { name: name, round: round };
+  }
 
-  function renderHistory() {
+  function renderLeagueHistory() {
     var el = $('#historyList');
     if (!el) return;
     var items = state.history.slice().sort(function (a, b) {
@@ -2731,7 +2819,104 @@
     }).join('');
   }
 
-  // 기록 카드 ⋯ → 삭제는 두 단계(메뉴 열기 → 확인 창)를 거친다.
+  // 기록 탭 — 리그 기록과 친선경기 기록을 위의 전환 버튼으로 나눠 본다(v1.7.6).
+  var histMode = 'league'; // 'league' | 'event'
+  function renderHistory() {
+    renderLeagueHistory();
+    renderEventHistory();
+    renderHistoryPane();
+  }
+  function renderHistoryPane() {
+    var league = histMode !== 'event';
+    var listL = $('#historyList'), listE = $('#eventHistoryList');
+    if (listL) listL.hidden = !league;
+    if (listE) listE.hidden = league;
+    var seg = $('#histMode');
+    if (seg) {
+      seg.querySelectorAll('[data-histmode]').forEach(function (b) {
+        var on = (b.getAttribute('data-histmode') === 'event') === !league;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    var title = $('#histTitle');
+    if (title) title.textContent = league ? '과거 리그 기록' : '친선경기 기록';
+    var cntL = $('#histLeagueCount');
+    if (cntL) {
+      // 리그 기록 목록과 같은 수를 보여 준다 — 방금 끝난 현재 리그도 기록 탭 맨 위에 함께 보이므로 더한다.
+      var L = state.league;
+      var extra = (L && !L.placeholder && allDone(L) && !(state.history || []).some(function (h) { return h && h.id === L.id; })) ? 1 : 0;
+      cntL.textContent = ((state.history || []).length + extra) + '개';
+    }
+    var cntE = $('#histEventCount');
+    if (cntE) cntE.textContent = ((state.eventHistory || []).length) + '건';
+  }
+  function evSideLine(side) {
+    if (!side || !(side.names || []).length) return '—';
+    var t = TEAM_BY_ID[side.team] || null;
+    var own = side.owner ? ' · ' + esc(side.owner) + ' 팀' : '';
+    return side.names.map(function (n) { return esc(n); }).join(' · ') +
+      '<span class="muted small">' + (t ? ' (' + esc(t.name) + ')' : '') + own + '</span>';
+  }
+  function eventHistoryCardHTML(rec) {
+    var hid = esc(rec.id || '');
+    var is22 = rec.mode === '2v2';
+    var doneN = Number(rec.done) || 0, totalN = Number(rec.total) || (rec.entries || []).length;
+    var complete = is22 ? true : (totalN > 0 && doneN >= totalN);
+    var modeTag = is22 ? '2 : 2 팀전' : '1 : 1 친선 · ' + doneN + '/' + totalN + '판';
+    var winners = rec.winners || [];
+    var top = (rec.rank || []).filter(function (r) { return r.rank === 1 && r.played > 0; })[0] || null;
+    var champ = is22
+      ? '<div class="champ-line">⚔️ ' + evSideLine(rec.teamA) + ' <b>vs</b> ' + evSideLine(rec.teamB) + '</div>'
+      : (winners.length
+        ? '<div class="champ-line">🏆 ' + esc(winners.join(' · ')) + (winners.length > 1 ? ' 공동 우승' : ' 우승') +
+          (top ? ' · ' + top.w + '승 ' + top.d + '무 ' + top.l + '패 (' + top.played + '판) · 경기당 승점 ' + (Number(top.ppg) || 0).toFixed(2) : '') + '</div>'
+        : '<div class="champ-line">' + (complete ? '— 기록 없음' : '⚠️ 중단된 친선경기') + '</div>');
+    var table = (!is22 && (rec.rank || []).length)
+      ? '<table><thead><tr><th>#</th><th>참가자</th><th>판</th><th>승점</th><th>승</th><th>무</th><th>패</th><th>득실</th></tr></thead><tbody>' +
+        rec.rank.map(function (r) {
+          return '<tr><td>' + r.rank + '</td><td>' + esc(r.name) + '</td><td>' + r.played + '</td><td><b>' + r.pts + '</b></td><td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l + '</td><td>' + (r.gd > 0 ? '+' + r.gd : r.gd) + '</td></tr>';
+        }).join('') + '</tbody></table>'
+      : '';
+    var scores = (rec.entries || []).length
+      ? '<details class="hc-det"><summary>판별 스코어 보기</summary><div class="score-list">' +
+        rec.entries.map(function (e) {
+          return '<div>' + (e.no || '') + '. ' + esc(e.a) + ' ' + (e.status === 'done' ? (e.scoreA + ' : ' + e.scoreB) : 'vs') + ' ' + esc(e.b) + '</div>';
+        }).join('') + '</div></details>'
+      : '';
+    return '<div class="hcard evh" data-ehid="' + hid + '">' +
+      '<div class="hc-top"><h3>🎲 친선경기 <span class="evh-mode">' + esc(modeTag) + '</span></h3>' +
+        '<span class="hc-date">' + esc(rec.date || '') + (complete ? '' : ' · 중단') + '</span>' +
+        '<button class="hc-dots" data-act="evhmenu" data-id="' + hid + '" type="button" aria-label="기록 메뉴" aria-expanded="false">⋯</button>' +
+      '</div>' +
+      '<div class="hc-menu" hidden><button class="hc-del" data-act="evhdel" data-id="' + hid + '" type="button">🗑️ 이 기록 삭제</button></div>' +
+      champ + table + scores + '</div>';
+  }
+  function renderEventHistory() {
+    var el = $('#eventHistoryList');
+    if (!el) return;
+    var items = (state.eventHistory || []).slice().sort(function (a, b) {
+      return String(b.date || '').localeCompare(String(a.date || '')) || ((b.at || 0) - (a.at || 0));
+    });
+    if (!items.length) {
+      el.innerHTML = '<div class="empty">아직 친선경기 기록이 없습니다.<br>친선경기를 마친 뒤 <b>✅ 친선 종료 (기록으로 보내기)</b>를 누르면 이곳에 보관됩니다.</div>';
+      return;
+    }
+    el.innerHTML = items.map(eventHistoryCardHTML).join('');
+  }
+  function deleteEventHistory(id) {
+    var rec = null;
+    (state.eventHistory || []).forEach(function (r) { if (r && r.id === id) rec = r; });
+    if (!rec) return;
+    var nm = rec.mode === '2v2' ? '2:2 팀전' : ('친선경기 ' + (rec.done || 0) + '/' + (rec.total || 0) + '판');
+    confirmDialog('기록 삭제', '“' + (rec.date || '') + ' ' + nm + '” 기록을 지울까요?\n이 브라우저와 Firebase에서 바로 사라집니다.', '삭제').then(function (ok) {
+      if (!ok) return;
+      state.eventHistory = (state.eventHistory || []).filter(function (r) { return !r || r.id !== id; });
+      addLog('친선경기 기록 삭제 — ' + nm);
+      persist(); invalidate(); renderAll();
+      toast('기록을 삭제했습니다');
+    });
+  }
   function deleteHistory(id) {
     var lg = null;
     (state.history || []).forEach(function (h) { if (h.id === id) lg = h; });
@@ -3452,13 +3637,13 @@
 
   // ─────────────────────────── 업데이트 안내
   var UPDATE_NOTES = {
-    version: '1.7.5',
+    version: '1.7.6',
     date: '2026-12-16',
     items: [
-      { icon: '🎲', title: '다음 리그도 추첨 연출과 함께', text: '리그를 마감하고 [🔄 현재 멤버로 다음 리그]로 새 리그를 시작할 때도, [➕ 새 리그 만들기]와 똑같이 3.8초 랜덤 대진 추첨 애니메이션이 뜨고 접속한 모든 기기에 동시에 보입니다. (지금까지는 이 경로에만 연출이 없었습니다.)' },
-      { icon: '🥇', title: '연출에서 본 대진 그대로', text: '추첨 연출이 마지막에 멈춘 그 대진으로 새 리그가 시작됩니다. 연출과 실제 대진이 달라지는 일은 없습니다.' },
-      { icon: '🪟', title: '팝업에 가려지지 않게', text: '방금 경기 결과 팝업이나 시상식 창이 떠 있어도 추첨 연출이 맨 앞에 뜨도록 했습니다. 인원 추가·제외·라운드 조정 애니메이션 팝업도 다른 팝업에 가려지지 않습니다.' },
-      { icon: '🖼️', title: '이전 버전 기능도 그대로', text: '경기 목록 아래 시상식(1.7.4), 다음 경기를 팝업의 주인공으로(1.7.3), 삭제 분리·되돌리기(1.7.2), 실시간 골·액션 애니메이션(1.7.1), 인원 추가·제외·라운드 조정(1.7.0)은 그대로 있습니다.' }
+      { icon: '✅', title: '리그 종료 → 기록으로 보내기', text: '리그를 마치면 경기 목록 아래 배너와 하단 버튼에 [✅ 리그 종료 (기록으로 보내기)]가 뜼니다. 누르면 확인 창을 거쳐 기록 탭에 보관되고, 리그 탭은 새 리그를 기다리는 빈 화면이 됩니다. 끝난 리그를 그냥 지워 버릴 일이 없어졌습니다.' },
+      { icon: '🎲', title: '친선경기도 종료하고 보관', text: '친선경기·2:2 팀전도 끝나면 [✅ 친선 종료 (기록으로 보내기)]로 결과(방식·참가자·판별 스코어·우승/순위)를 기록에 넣습니다. 친선 탭은 다음 뽑기를 기다리는 빈 화면이 됩니다.' },
+      { icon: '📁', title: '기록 탭에 친선경기 기록', text: '기록 탭 위의 [📁 리그 기록] · [🎲 친선경기 기록] 버튼으로 나눠 봅니다. 넘긴 친선경기의 판별 스코어와 순위표를 언제든 다시 보고, 기록을 지울 수도 있습니다.' },
+      { icon: '🗓️', title: '차수는 이제 월 단위', text: '차수를 하루가 아니라 달(2026-12)로 셀니다. 리그 이름도 [2026년 12월 1차 리그]처럼 연·월로 짓고, 12월에 1·2·3차가 있으면 같은 달 새 리그는 4차, 다음 달이 되면 1차부터 시작합니다. 예전 기록도 표시상 이번 달 순서대로 1·2·3차로 이어져 보입니다(저장값은 그대로).' }
     ]
   };
 
@@ -4207,7 +4392,10 @@
     var champs = table.filter(function (r) { return r.rank === 1; }).map(function (r) { return r.name; });
     var rounds = L.rounds === 2 ? 2 : 1;
     var today = kstDate();
-    var nextInfo = fixRoundCollision(today, (Number(L.round) || 0) + 1, autoName(today, (Number(L.round) || 0) + 1), null);
+    // 2026-12-16 — 차수는 월 단위. 같은 달이면 이어서 다음 차수, 달이 바뀌면 그달 1차부터 시작한다.
+    var sameMonth = monthKeyOf(L.date) === monthKeyOf(today);
+    var wantRound = sameMonth ? nextRoundFor(today) : 1;
+    var nextInfo = fixRoundCollision(today, wantRound, autoName(today, wantRound), null);
     var msg = done
       ? '리그를 마감하고 ' + (champs.join(' · ') || '우승자') + '을(를) 디펜딩 챔피언으로 ' + nextInfo.round + '차 리그를 시작할까요?\n같은 멤버 · ' + (rounds === 2 ? '2라운드' : '1라운드') + '로 새 대진이 짜입니다.'
       : '아직 경기가 남아 있습니다. 지금 리그를 중단하고 ' + nextInfo.round + '차 리그를 시작할까요?\n현재 리그는 기록에 "중단"으로 보관됩니다.';
@@ -4237,6 +4425,7 @@
   // 마감한 리그를 기록에 보관하고, 연출에서 보여 준 대진 그대로 다음 리그를 확정한다.
   function finalizeNextLeague(prev, plan) {
     var built = plan.built;
+    var prevName = (prev && state.league && prev.id === state.league.id) ? (currentDisplay().name || prev.name) : (prev.name);
     archiveCurrent();
     var next = freshLeague(built, {
       round: plan.round,
@@ -4248,7 +4437,7 @@
     });
     state.league = next;
     // 친선경기는 리그와 따로 진행될 수 있어 새 리그를 시작해도 그대로 둔다.
-    addLog(prev.name + ' 마감 → ' + next.name + ' 시작 (' + built.length + '명 · ' + (plan.rounds === 2 ? '2라운드' : '1라운드') + ')');
+    addLog(prevName + ' 마감 → ' + next.name + ' 시작 (' + built.length + '명 · ' + (plan.rounds === 2 ? '2라운드' : '1라운드') + ')');
     persist(); invalidate(); renderAll();
     closeModal('modalCeremony');
     toast(next.name + ' 시작! ' + built.length + '명 · ' + next.matches.length + '경기');
@@ -4319,6 +4508,34 @@
       addLog((nm || '리그') + ' 지우기 (친선경기는 유지)');
       persist(); invalidate(); renderAll();
       toast('현재 리그를 지웠습니다 · 되돌리기 가능');
+    });
+  }
+
+  // ─────────────────────────── ✅ 리그 종료 → 기록으로 보내기 (v1.7.6)
+  // 리그를 마쳤을 때 ‘지우기’ 대신 누르는 버튼. 기록(state.history)에 보관하고 리그 탭을 새 리그 대기 상태로 비운다.
+  function finishLeague() {
+    var L = state.league;
+    if (!L || L.placeholder) { toast('종료할 리그가 없습니다'); return; }
+    var matches = L.matches || [];
+    var doneN = matches.filter(function (m) { return m.status === 'done'; }).length;
+    if (!doneN) { toast('아직 치른 경기가 없습니다 · 빈 리그는 🗑️ 현재 리그 지우기로 정리하세요'); return; }
+    var complete = allDone(L);
+    var champs = rankedRows().filter(function (r) { return r.rank === 1; }).map(function (r) { return r.name; }).join(' · ');
+    var msg = (complete
+      ? '이 리그는 ' + matches.length + '경기를 모두 마쳤습니다.\n'
+      : '아직 ' + (matches.length - doneN) + '경기가 남아 있습니다. 지금 리그는 기록에 "중단"으로 보관됩니다.\n') +
+      '기록 보관: ' + (champs || '우승자 없음') + ' · ' + doneN + '/' + matches.length + '경기\n' +
+      '넘긴 뒤 리그 탭은 새 리그를 기다리는 빈 화면이 됩니다(기록 탭에서 언제든 다시 볼 수 있습니다).';
+    confirmDialog('리그 종료 — 기록으로 보내기', msg, '종료').then(function (ok) {
+      if (!ok) return;
+      var nm = currentDisplay().name || L.name;
+      archiveCurrent();
+      state.league = emptyBoard();
+      state.drawing = null;
+      // 친선경기(state.event/event22)는 리그와 따로 진행될 수 있어 건드리지 않는다.
+      addLog('✅ ' + nm + ' 종료 → 기록 보관 (' + (champs || '우승자 없음') + ' · ' + doneN + '/' + matches.length + '경기)');
+      persist(); invalidate(); renderAll();
+      toast('리그를 기록으로 보냈습니다 · 기록 탭에서 확인하세요');
     });
   }
 
@@ -4911,7 +5128,7 @@
     var built = plan.built;
     var prevDone = allDone(state.league);
     var prevChamps = prevDone ? rankedRows().filter(function (r) { return r.rank === 1; }).map(function (r) { return r.name; }) : [];
-    var prevName = state.league.name;
+    var prevName = currentDisplay().name || state.league.name;
     archiveCurrent();
     var next = freshLeague(built, {
       round: plan.round,
@@ -5341,6 +5558,84 @@
       addLog('친선경기 지우기 (리그는 유지)');
       persist(); invalidate(); renderAll();
       toast('친선경기를 지웠습니다 · 되돌리기 가능');
+    });
+  }
+
+  // ─────────────────────────── ✅ 친선 종료 → 기록으로 보내기 (v1.7.6)
+  // 친선경기도 리그처럼 ‘끝났다’를 남긴다 — 결과를 기록(state.eventHistory)에 보관하고 친선 탭을 비운다.
+  function eventSnapshot1v1(ev) {
+    var rows = eventTable(ev);
+    var entries = (ev.entries || []).map(function (e) {
+      return {
+        no: Number(e.no) || 0,
+        a: evName(e.a), b: evName(e.b),
+        status: e.status === 'done' ? 'done' : 'pending',
+        scoreA: Number(e.scoreA) || 0, scoreB: Number(e.scoreB) || 0
+      };
+    });
+    return {
+      id: uid(), at: Date.now(), date: kstDate(), mode: '1v1',
+      by: editorName(), bet: String(ev.bet || ''),
+      players: (ev.players || []).slice(),
+      total: entries.length,
+      done: entries.filter(function (e) { return e.status === 'done'; }).length,
+      entries: entries,
+      rank: rows.map(function (r) {
+        return { rank: r.rank, name: r.name, played: r.played, pts: r.pts, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, gd: r.gd, ppg: r.ppg };
+      }),
+      winners: rows.filter(function (r) { return r.rank === 1 && r.played > 0; }).map(function (r) { return r.name; })
+    };
+  }
+  function eventSnapshot22(ev) {
+    return {
+      id: uid(), at: Date.now(), date: kstDate(), mode: '2v2',
+      by: editorName(), bet: '',
+      players: (ev.pool || []).slice(),
+      total: 1, done: 0, entries: [], rank: [], winners: [],
+      teamA: { names: (ev.a && ev.a.names || []).slice(), team: (ev.a && ev.a.team) || '', owner: (ev.a && ev.a.owner) || '' },
+      teamB: { names: (ev.b && ev.b.names || []).slice(), team: (ev.b && ev.b.team) || '', owner: (ev.b && ev.b.owner) || '' }
+    };
+  }
+  function pushEventHistory(rec) {
+    state.eventHistory = sanitizeEventHistory([rec].concat(state.eventHistory || [])).slice(0, 40);
+  }
+  function finishEvent() {
+    var ev = state.event;
+    var entries = (ev && ev.entries) || [];
+    if (!entries.length) { toast('기록으로 보낼 친선경기가 없습니다'); return; }
+    var doneN = entries.filter(function (e) { return e.status === 'done'; }).length;
+    if (!doneN) { toast('아직 결과가 없습니다 · 결과를 입력한 뒤 종료해 주세요'); return; }
+    var rows = eventTable(ev);
+    var leaders = rows.filter(function (r) { return r.rank === 1 && r.played > 0; }).map(function (r) { return r.name; });
+    var leaderTxt = leaders.length ? (leaders.join(' · ') + (leaders.length > 1 ? ' 공동 우승' : ' 우승')) : '우승자 없음';
+    var msg = (eventAllDone(ev)
+      ? '친선경기 ' + doneN + '판을 모두 마쳤습니다.\n'
+      : '아직 ' + (entries.length - doneN) + '판이 남아 있습니다. 지금 친선경기는 기록에 "중단"으로 보관됩니다.\n') +
+      '기록 보관: ' + leaderTxt + ' · ' + doneN + '/' + entries.length + '판\n' +
+      '넘긴 뒤 친선경기 탭은 새로 뽑을 수 있는 빈 화면이 됩니다(기록 탭에서 언제든 다시 볼 수 있습니다).';
+    confirmDialog('친선 종료 — 기록으로 보내기', msg, '종료').then(function (ok) {
+      if (!ok) return;
+      pushEventHistory(eventSnapshot1v1(ev));
+      state.event = null;
+      eventSelSyncedId = null;
+      addLog('✅ 친선경기 종료 → 기록 보관 (' + doneN + '/' + entries.length + '판 · ' + leaderTxt + ')');
+      persist(); invalidate(); renderAll();
+      toast('친선경기를 기록으로 보냈습니다 · 기록 탭에서 확인하세요');
+    });
+  }
+  function finishEvent22() {
+    var ev = state.event22;
+    if (!ev) { toast('기록으로 보낼 2:2 팀전이 없습니다'); return; }
+    var a = (ev.a && ev.a.names || []).join('·');
+    var b = (ev.b && ev.b.names || []).join('·');
+    confirmDialog('2:2 팀전 종료 — 기록으로 보내기',
+      a + ' vs ' + b + '\n이 팀 편성을 친선경기 기록에 보관하고 2:2 보드를 비울까요?\n기록 탭의 친선경기 기록에서 언제든 다시 볼 수 있습니다.', '종료').then(function (ok) {
+      if (!ok) return;
+      pushEventHistory(eventSnapshot22(ev));
+      state.event22 = null;
+      addLog('✅ 2:2 팀전 종료 → 기록 보관 (' + a + ' vs ' + b + ')');
+      persist(); renderAll();
+      toast('2:2 팀전을 기록으로 보냈습니다 · 기록 탭에서 확인하세요');
     });
   }
 
@@ -6051,9 +6346,10 @@
         !$('#actVeil') || !$('#actRows') || !$('#actChips') || !$('#actBar') ||
         !$('#awShout') || !$('#awIntro') ||
         !$('#evMode') || !$('#ev22Chips') || !$('#btnStart22') || !$('#ev22Board') || !$('#evFinish') ||
+        !$('#btnFinishLeague') || !$('#btnFinishEvent') || !$('#histMode') || !$('#eventHistoryList') ||
         !verMeta || verMeta.getAttribute('content') !== APP_VERSION ||
         !gmSel || !gmSel.querySelector('option[value="gemini-3.5-flash-lite"]')) {
-      var RK = 'fcleague.reload.v175';
+      var RK = 'fcleague.reload.v176';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
@@ -6167,7 +6463,7 @@
       }
       else if (act === 'suggdel') { deleteSuggest(el.getAttribute('data-id')); }
       else if (act === 'openEventScore') { openScore(el.getAttribute('data-e'), 'event'); }
-      else if (act === 'hmenu') {
+      else if (act === 'hmenu' || act === 'evhmenu') {
         var card = el.closest('.hcard');
         var menu = card ? card.querySelector('.hc-menu') : null;
         if (menu) {
@@ -6179,6 +6475,10 @@
         }
       }
       else if (act === 'hdel') { deleteHistory(el.getAttribute('data-id')); }
+      else if (act === 'evhdel') { deleteEventHistory(el.getAttribute('data-id')); }
+      else if (act === 'finishLeague') finishLeague();
+      else if (act === 'finishEvent') finishEvent();
+      else if (act === 'finish22') finishEvent22();
       else if (act === 'evup') moveEvent(el.getAttribute('data-e'), -1);
       else if (act === 'evdown') moveEvent(el.getAttribute('data-e'), 1);
       else if (act === 'trashRestore') restoreTrash();
@@ -6252,6 +6552,15 @@
     $('#btnEventMatch').addEventListener('click', openEventTab);
     $('#btnCreateLeague').addEventListener('click', createLeagueFromDraft);
     if ($('#btnClearLeague')) $('#btnClearLeague').addEventListener('click', clearCurrentLeague);
+    if ($('#btnFinishLeague')) $('#btnFinishLeague').addEventListener('click', finishLeague);
+    // 기록 탭 — 리그 기록 / 친선경기 기록 전환
+    var histSegEl = $('#histMode');
+    if (histSegEl) histSegEl.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-histmode]');
+      if (!b) return;
+      histMode = b.getAttribute('data-histmode') === 'event' ? 'event' : 'league';
+      renderHistoryPane();
+    });
 
     // 진행 중 인원 추가 창 — 이름·늦게 합류·지금 경기 유지 여부
     var btnAddPlayerEl = $('#btnAddPlayer');

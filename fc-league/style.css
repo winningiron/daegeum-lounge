@@ -508,6 +508,10 @@ html[data-theme="dark"] .tl-card.next{border-color:rgba(73,184,255,.32)}
 .live-actions #btnUndoScore{grid-column:1 / -1;color:var(--accent-d);background:var(--accent-soft);border-color:rgba(var(--acc-rgb),.40);font-weight:900}
 html[data-theme="dark"] .live-actions #btnUndoScore{color:var(--accent)}
 .live-actions #btnClearLeague{grid-column:1 / -1;font-size:12.5px;min-height:38px;padding:9px 8px}
+/* v1.7.6 — ✅ 리그 종료는 하단에서 한 줄을 다 쓰는 주 버튼(모든 경기를 마쳤으면 더 눈에 띄게) */
+.live-actions #btnFinishLeague{grid-column:1 / -1;font-weight:900;letter-spacing:-.01em}
+.live-actions #btnFinishLeague.is-complete{box-shadow:0 0 0 2px rgba(var(--acc-rgb),.20), 0 10px 22px -14px rgba(var(--acc-rgb),.75)}
+.live-actions #btnFinishLeague[hidden]{display:none}
 .tl-hint-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
 .tl-hint-acts .btn{min-height:40px}
 
@@ -789,6 +793,16 @@ html[data-theme="dark"] .h2h-rec em.l{color:#f87171}
 .hcard details{margin-top:8px}
 .hcard summary{font-size:12px;color:var(--muted);cursor:pointer}
 .hcard .score-list{font-size:12px;color:var(--muted);margin-top:6px;display:grid;gap:2px}
+/* v1.7.6 — 리그/친선경기 기록 전환과 친선경기 기록 카드 */
+.hist-mode{margin:2px 0 10px}
+.hcard .hc-top h3 .evh-mode{
+  display:inline-block;margin-left:5px;padding:1px 6px;border-radius:7px;
+  background:var(--card2);color:var(--muted);font-size:10.5px;font-weight:800;letter-spacing:0;
+  vertical-align:middle;
+}
+.hcard.evh .champ-line{color:var(--txt);font-weight:800;line-height:1.5}
+.hcard.evh .champ-line b{color:var(--accent-d)}
+html[data-theme="dark"] .hcard.evh .champ-line b{color:var(--accent)}
 
 /* ── tabbar ── */
 .tabbar{
