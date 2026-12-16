@@ -70,6 +70,7 @@
   const elScore = $("#score");
   const btnFs = $("#btnFs");
   const btnFsExit = $("#fsExit");
+  const btnFsPlay = $("#fsPlay");
   const bodyEl = document.body;
 
   function isFullscreen() { return bodyEl.classList.contains("fs-score"); }
@@ -111,6 +112,19 @@
   function fmtRate(v) { return (v / 100).toFixed(2) + "×"; }
   function mOf(n) { return MEAS.get(n) || null; }
   function isPlaying() { return mode === "real" ? realPlaying : Player.playing; }
+
+  // 전체화면 플로팅 버튼을 일반 화면의 재생 상태와 맞춘다
+  function syncFsPlay() {
+    if (!btnFsPlay) return;
+    const on = isPlaying();
+    btnFsPlay.textContent = on ? "⏸ 정지" : "▶ 스크롤 시작";
+    btnFsPlay.setAttribute("aria-pressed", on ? "true" : "false");
+    btnFsPlay.setAttribute("aria-label", on ? "재생·스크롤 정지" : "재생·스크롤 시작");
+    btnFsPlay.classList.toggle("on", on);
+  }
+  if (btnFsPlay) btnFsPlay.addEventListener("click", function () {
+    if (isPlaying()) pause(); else play();
+  });
 
   // ----- 음높이(피치) -----
   function pitchRatio() { return Math.round(Math.pow(2, pitchSemis / 12) * 1e5) / 1e5; }
@@ -357,6 +371,7 @@
     btnPause.disabled = false;
     startFollow();
     requestAnimationFrame(realTick);
+    syncFsPlay();
   }
   function realPause() {
     if (!realAudio) return;
@@ -366,6 +381,7 @@
     btnPlay.disabled = false;
     btnPause.disabled = true;
     stopFollow();
+    syncFsPlay();
   }
 
   if (realAudio) {
@@ -404,6 +420,7 @@
     // 바꾸기 전에 맞춰 둔 속도를 새 소리에도 그대로 적용한다
     if (mode === "synth") Player.setRate(rate);
     else if (realAudio) realAudio.playbackRate = rate;
+    syncFsPlay();
     if (realAudio && realAudio.readyState >= 1) realReady = true;
     if (srcHint) srcHint.textContent = mode === "real" ? (realReady ? "" : "음원 불러오는 중…") : "";
     refreshTempoLabel(curBar);
@@ -422,6 +439,7 @@
     btnPause.disabled = false;
     startFollow();
     loopWatch();
+    syncFsPlay();
   }
 
   function pause() {
@@ -432,6 +450,7 @@
     btnPause.disabled = true;
     stopFollow();
     if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
+    syncFsPlay();
   }
 
   function stop() {

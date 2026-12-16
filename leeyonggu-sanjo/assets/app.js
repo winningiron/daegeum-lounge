@@ -408,7 +408,7 @@
     autoRaf = requestAnimationFrame(autoStep);
   }
   function paintAuto() {
-    [['#btnAuto', '▶ 자동 스크롤', '⏸ 자동 스크롤 정지'], ['#fsAuto', '▶ 자동', '⏸ 자동']]
+    [['#btnAuto', '▶ 자동 스크롤', '⏸ 자동 스크롤 정지'], ['#fsAuto', '▶ 스크롤 시작', '⏸ 정지']]
       .forEach(([sel, off, on]) => {
         const b = $(sel);
         if (!b) return;

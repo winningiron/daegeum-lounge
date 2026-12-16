@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>이생강류 대금산조 (竹香) · 대금 연습</title>
 <meta name="description" content="이생강류 대금산조 (竹香) 대금 연습 페이지 — 마디 클릭 이동, 구간 반복, 속도 조절, 메트로놈.">
-<link rel="stylesheet" href="assets/style.css?v=2">
+<link rel="stylesheet" href="assets/style.css?v=3">
 </head>
 <body>
 
@@ -21,7 +21,7 @@
   <button class="fs-btn" id="btnFs" type="button" aria-label="악보 전체화면으로 보기" aria-expanded="false">⛶ 전체화면</button>
 </header>
 
-<p class="copyright" style="margin-bottom:6px">※ 스캔 악보라 음 재생은 지원하지 않습니다. 마디 이동·구간 반복·메트로놈은 그대로 쓸 수 있어요.</p>
+<p class="copyright" style="margin-bottom:6px">※ 스캔 악보라 음 재생은 지원하지 않습니다. 마디 이동·구간 반복·메트로놈은 그대로 쓸 수 있고, <b>전체화면</b>에서도 <b>▶ 스크롤 시작 / ⏸ 정지</b>로 악보를 천천히 내려가며 연습할 수 있습니다.</p>
 <main id="score" aria-label="악보">
   <figure class="page" data-page="1">
     <img src="scores/p1.png" alt="이생강류 대금산조 (竹香) 1페이지" draggable="false">
@@ -89,6 +89,7 @@
     <button id="btnPlay" class="main" aria-label="재생">재생</button>
     <button id="btnPause" aria-label="일시정지" disabled>일시정지</button>
     <button id="btnStop" aria-label="처음부터">처음부터</button>
+    <button id="btnAuto" class="main" type="button" aria-pressed="false" aria-label="스크롤 시작">▶ 스크롤 시작</button>
     <div class="hint" id="hint">마디를 누르면 그 마디부터 재생</div>
   </div>
 
@@ -120,9 +121,10 @@
 </div>
 
 <script>window.__BPM__=60;</script>
+<button class="fs-play" id="fsAuto" type="button" aria-pressed="false" aria-label="스크롤 시작">▶ 스크롤 시작</button>
 <button class="fs-exit" id="fsExit" type="button" aria-label="전체화면 나가기">✕ 전체화면 나가기</button>
 
 <script src="assets/player.js?v=4"></script>
-<script src="assets/app.js?v=4"></script>
+<script src="assets/app.js?v=5"></script>
 </body>
 </html>

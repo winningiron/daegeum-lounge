@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대금 정악보 · 대금 정악 연습 라운지</title>
-<meta name="description" content="대금 정악보 — 정간보를 오른쪽에서 왼쪽으로 읽는 흐름에 맞춰, 왼쪽 화면을 탭하면 다음 쪽·오른쪽 화면을 탭하면 이전 쪽으로 넘기고, 차례에서 곡을 골라 바로 그 쪽으로 갑니다. 윗단을 연주하는 동안은 멈춰 기다렸다가 아랫단을 부를 때부터 띠가 오른쪽으로 움직여 다음 쪽이 왼쪽에서 들어오는 자동 스크롤 모드와 곡별 경량 PDF 저장·링크 복사를 제공합니다.">
+<meta name="description" content="대금 정악보 — 정간보를 오른쪽에서 왼쪽으로 읽는 흐름에 맞춰, 왼쪽 화면을 탭하면 다음 쪽·오른쪽 화면을 탭하면 이전 쪽으로 넘기고, 차례에서 곡을 골라 바로 그 쪽으로 갑니다. 전체보기로 악보만 화면 가득 크게 보고, 곡별 경량 PDF 저장·링크 복사도 제공합니다.">
 <meta name="theme-color" content="#f7f3ea">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎼</text></svg>">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -16,7 +16,7 @@
     <a class="back" href="../">← 대금 라운지</a>
     <div class="tit">
       <h1>대금 정악보</h1>
-      <p>정간보 · 오른쪽 → 왼쪽 읽기 · 터치식 넘김 · 자동 스크롤</p>
+      <p>정간보 · 오른쪽 → 왼쪽 읽기 · 터치식 넘김</p>
     </div>
     <div class="byline" aria-label="만든 사람 LEE SEUNG CHUL (with AI)">
       <span class="byline-name">LEE SEUNG CHUL</span>
@@ -37,43 +37,21 @@
     <button class="b-btn nav prev" id="btnPrev" type="button" aria-label="이전 쪽(오른쪽 화면과 같음)">이전 쪽 ▶</button>
   </div>
 
-  <div class="modes" role="tablist" aria-label="보기 방식">
-    <button class="m-btn is-active" id="btnModeTap" type="button" role="tab" aria-selected="true">👆 터치식</button>
-    <button class="m-btn" id="btnModeAuto" type="button" role="tab" aria-selected="false">▶ 자동 스크롤</button>
-  </div>
-
   <button class="b-btn fs-btn" id="btnFs" type="button" aria-pressed="false" title="악보만 화면 가득 크게 봅니다">⛶ 전체보기</button>
 </nav>
-
-<div class="autobar" id="autoBar" hidden>
-  <button class="abtn main" id="btnAutoPlay" type="button" aria-pressed="false">▶ 자동 스크롤 시작</button>
-  <div class="spd" role="group" aria-label="자동 스크롤 속도">
-    <button class="abtn step" id="spdDown" type="button" aria-label="느리게">−</button>
-    <input id="spd" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="자동 스크롤 속도(0.50배~2.00배)">
-    <button class="abtn step" id="spdUp" type="button" aria-label="빠르게">＋</button>
-    <output id="spdOut" class="spd-out" for="spd">1.00×</output>
-  </div>
-  <span class="auto-phase" id="autoPhase">준비</span>
-  <span class="auto-hint">윗단을 부는 동안은 멈춰 대기 → 아랫단을 부를 때부터 띠가 오른쪽으로 옮겨 가고 다음 쪽이 왼쪽에서 들어옵니다</span>
-</div>
 </div>
 
-<main id="viewer" class="viewer mode-tap" aria-label="대금 정악보 악보">
+<main id="viewer" class="viewer" aria-label="대금 정악보 악보">
   <div class="stage" id="stage">
     <div class="page-view" id="pageView">
       <img id="pageImg" alt="대금 정악보 1쪽" draggable="false">
     </div>
-    <div class="strip" id="strip" hidden aria-hidden="true"></div>
-    <div class="phase-tag" id="phaseTag" hidden>윗단 대기</div>
     <div class="loading" id="loading">악보를 불러오는 중…</div>
   </div>
   <p class="hint" id="hint">
     <b>터치식</b> — 화면 <b>왼쪽을 탭하면 다음 쪽</b>, <b>오른쪽을 탭하면 이전 쪽</b>입니다. 스와이프(왼쪽으로 밀면 다음 쪽)와 키보드 <b>← 다음 쪽 · → 이전 쪽</b>도 됩니다.
     위 <b>⛶ 전체보기</b>를 누르면 악보만 화면 가득 커지고(전체보기에서는 가운데를 탭하면 조작 바를 숨기거나 다시 엽니다), <b>✕</b> 또는 <b>Esc</b>로 돌아옵니다.
     정간보는 오른쪽에서 왼쪽으로 읽습니다.
-  </p>
-  <p class="hint auto-hint-p" id="autoHintP" hidden>
-    <b>자동 스크롤</b> — 한 쪽에서 <b>윗단을 연주하는 동안은 화면이 멈춰 기다리고</b>, <b>아랫단을 부를 즈음부터 띠가 오른쪽으로 움직여</b> 다음 쪽이 <b>왼쪽에서 들어옵니다</b>(정간보를 읽는 방향과 같습니다). 위 <b>▶ 시작</b>을 누르면 시작하고, 속도는 <b>− ＋ · 슬라이더</b>로 <b>0.50×~2.00×</b> 바꿉니다.
   </p>
   <p class="hint err-hint" id="emptyHint" hidden>정악보 데이터가 아직 준비되지 않았습니다.</p>
   <p class="credit">출전 · 국립국악원 《대금 정악보》(Daegeum Manuscripts for Korean Classical Music), 2018. 12 · 전 355쪽</p>
@@ -85,21 +63,7 @@
       <span class="fpage"><b id="fsCur">1</b><i>/ <span id="fsTotal">0</span></i></span>
       <button class="fbtn" id="fsPrev" type="button" aria-label="이전 쪽(오른쪽 화면과 같음)">▶</button>
     </div>
-    <span class="fsep one" aria-hidden="true"></span>
-    <div class="fsg fsg-mode" role="tablist" aria-label="보기 방식">
-      <button class="fbtn wide is-active" id="fsModeTap" type="button" role="tab" aria-selected="true">터치식</button>
-      <button class="fbtn wide" id="fsModeAuto" type="button" role="tab" aria-selected="false">자동 스크롤</button>
-    </div>
-    <span class="fsbreak" aria-hidden="true"></span>
-    <div class="fsg fsg-auto is-hidden" id="fsAutoGrp">
-      <button class="fbtn wide" id="fsPlay" type="button" aria-pressed="false">▶ 시작</button>
-    </div>
-    <div class="fsg fsg-spd is-hidden" id="fsSpdGrp" role="group" aria-label="자동 스크롤 속도">
-      <button class="fbtn" id="fsSpdDown" type="button" aria-label="느리게">−</button>
-      <output class="fval" id="fsSpdOut" for="spd">1.00×</output>
-      <button class="fbtn" id="fsSpdUp" type="button" aria-label="빠르게">＋</button>
-    </div>
-    <span class="fsep two" aria-hidden="true"></span>
+    <span class="fsep" aria-hidden="true"></span>
     <button class="fbtn close" id="fsExit" type="button" aria-label="전체보기 나가기">✕</button>
   </div>
 
@@ -150,6 +114,6 @@
 </aside>
 
 <script src="data/jeongak.js?v=1"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

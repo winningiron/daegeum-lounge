@@ -6,7 +6,7 @@
 <title>이생강류 대금산조 · 이용구 채보 손사보 35쪽 · 대금 연습</title>
 <meta name="description" content="이용구가 1989년 8월 손으로 채보한 《이생강류 대금산조》 35쪽. 종이 얼룩·그림자를 걷어낸 손사보를 전체화면으로 크게 보고, 화면을 탭해 쪽을 넘기고, 대금을 부는 동안 악보가 천천히 따라 내려가는 자동 스크롤로 연습합니다. 진양(p1)·중모리(p9)·중중모리(p18)·자진모리(p27) 장단 바로가기와 장단별 메트로놈.">
 <meta name="theme-color" content="#fbfaf6">
-<link rel="stylesheet" href="assets/style.css?v=10">
+<link rel="stylesheet" href="assets/style.css?v=11">
 </head>
 <body>
 
@@ -45,7 +45,7 @@
 <main id="viewScan" aria-label="손사보 악보">
   <p class="note">
     ※ <b>이용구 님이 1989년 8월 19일 손으로 채보한 《이생강류 대금산조》 35쪽</b>입니다. 스캔본의 종이 얼룩·가장자리 그림자만 걷어내고 잉크 획(오선·작은 음표·시김새 선)은 그대로 두었습니다.
-    <b>⛶ 전체화면</b>을 누르면 악보만 화면 가득 커지고, <b>악보를 탭</b>하면 오른쪽은 다음 쪽·왼쪽은 이전 쪽으로 넘어갑니다.
+    <b>⛶ 전체화면</b>을 누르면 악보만 화면 가득 커지고, 전체화면 아래쪽 바에서 <b>▶ 스크롤 시작 / ⏸ 정지</b>를 바로 누를 수 있습니다. <b>악보를 탭</b>하면 오른쪽은 다음 쪽·왼쪽은 이전 쪽으로 넘어갑니다.
     <b>▶ 자동 스크롤</b>을 켜면 쪽 맨 위에서 <b>그 쪽의 절반쯤(47%) 불 때까지는 화면이 가만히</b> 있고, 그때부터 다음 쪽까지 그 장단 빠르기에 맞춰 부드럽게 따라 내려갑니다(새 쪽으로 넘어가면 다시 그 쪽 위쪽에서 시작. 화면이 짧아 그 전에 연주하는 자리가 화면 밖으로 나가면 그 직전부터). 속도는 백대웅 채보에서 잰 장단별 실제 연주 시간(진양 1장단 9.15초 · 중모리 8.57초 · 중중모리 3.00초 · 자진모리 2.40초)으로 쪽마다 계산하고, <b>− ＋ · 슬라이더</b>로 <b>0.50×~2.00×</b> 배속을 바꿀 수 있습니다.
     장단은 <b>진양 1쪽 · 중모리 9쪽 · 중중모리 18쪽 · 자진모리 27쪽</b>에서 시작하고, 위 <b>장단</b>을 누르면 그 장단 첫 쪽으로 가면서 메트로놈도 그 장단 빠르기로 맞춰집니다.
   </p>
@@ -58,7 +58,7 @@
     <span class="fpage"><b id="fsSec">진양</b><b id="fsPage">1</b><i>/ 35</i></span>
     <button class="fbtn" id="fsNext" type="button" aria-label="다음 쪽">▶</button>
     <span class="fsep" aria-hidden="true"></span>
-    <button class="fbtn wide" id="fsAuto" type="button" aria-pressed="false">▶ 자동</button>
+    <button class="fbtn wide" id="fsAuto" type="button" aria-pressed="false">▶ 스크롤 시작</button>
     <button class="fbtn" id="fsSpdDown" type="button" aria-label="느리게">−</button>
     <output class="fval" id="fsSpdOut">1.00×</output>
     <button class="fbtn" id="fsSpdUp" type="button" aria-label="빠르게">＋</button>
@@ -95,6 +95,6 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=14"></script>
+<script src="assets/app.js?v=15"></script>
 </body>
 </html>
