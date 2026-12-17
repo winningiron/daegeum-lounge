@@ -367,6 +367,7 @@
     M.nextTime = M.ctx.currentTime + 0.12;
     M.timer = setInterval(schedule, 25);
     schedule();
+    if (window.ScreenWake) window.ScreenWake.hold('metro', true);   // 메트로놈에 맞춰 연주하는 동안 화면 유지
     const btn = $('#btnMetro');
     btn.textContent = '메트로놈 정지';
     btn.setAttribute('aria-pressed', 'true');
@@ -375,6 +376,7 @@
   function metroStop() {
     M.on = false;
     if (M.timer) { clearInterval(M.timer); M.timer = null; }
+    if (window.ScreenWake) window.ScreenWake.hold('metro', false);
     M.dots.forEach((d) => d.classList.remove('on', 'strong'));
     const btn = $('#btnMetro');
     btn.textContent = '메트로놈 시작';
