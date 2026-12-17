@@ -621,6 +621,8 @@
     state.fs = true;
     modal.classList.add('is-fs');
     setFsUI(true);
+    // 전체 화면으로 악보를 읽는 동안에는 화면이 꺼지지 않게
+    if (window.ScreenWake) window.ScreenWake.hold('fs', true);
     const req = modal.requestFullscreen || modal.webkitRequestFullscreen;
     if (req) {
       state.fsNative = true;
@@ -637,6 +639,7 @@
     state.fs = false;
     modal.classList.remove('is-fs');
     setFsUI(false);
+    if (window.ScreenWake) window.ScreenWake.hold('fs', false);
     state.fsExitAt = Date.now();
     if (document.fullscreenElement && document.exitFullscreen) {
       try { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {}

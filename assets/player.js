@@ -580,6 +580,8 @@ window.LoungePlayer = (function () {
     D.play.querySelector('#pPlayIcon').textContent = '■';
     if (!S.timerId) S.timerId = setInterval(pump, 40);
     pump();
+    // 연주 중에는 화면이 꺼지지 않게 (Screen Wake Lock)
+    if (window.ScreenWake) window.ScreenWake.hold('play', true);
   }
 
   // 재생 중 배속 변경: 울리던 소리는 그대로 두고, 아직 울리지 않은 예약만 취소해
@@ -611,6 +613,7 @@ window.LoungePlayer = (function () {
     if (!S.playing) return;
     const p = currentPos();
     S.playing = false;
+    if (window.ScreenWake) window.ScreenWake.hold('play', false);
     S.pos = atEnd ? S.tl.dur : p;
     clearInterval(S.timerId);
     S.timerId = 0;
@@ -973,6 +976,7 @@ window.LoungePlayer = (function () {
     clearInterval(Ex.readId); Ex.readId = 0;
     clearInterval(Ex.tickId); Ex.tickId = 0;
     clearTimeout(Ex.goId); Ex.goId = 0;
+    if (window.ScreenWake) window.ScreenWake.hold('exam', false);
     Ex.on = false; Ex.phase = 'idle'; Ex.waitCount = 0; Ex.readEnd = 0;
     S.noteIdx = 0;
     if (D.exPanel) D.exPanel.hidden = true;
@@ -1116,6 +1120,8 @@ window.LoungePlayer = (function () {
     Ex.t0 = performance.now();
     D.exSub.textContent = '남은 시간 · 피아노·메트로놈·마디 표시 없이';
     if (S.mic.on) newSession();
+    // 소리 없이 연주하는 실전 테스트 중에도 화면이 꺼지지 않게
+    if (window.ScreenWake) window.ScreenWake.hold('exam', true);
     clearInterval(Ex.tickId);
     Ex.tickId = setInterval(exTick, 100);
     exTick();
@@ -1131,6 +1137,7 @@ window.LoungePlayer = (function () {
 
   function exEnd(reason) {
     // reason: 'timeout'(제한 시간 만료) · 'finish'(다 쳤어요) · 'abort'(중단)
+    if (window.ScreenWake) window.ScreenWake.hold('exam', false);
     if (reason === false) reason = 'timeout';
     if (reason === true) reason = 'abort';
     const wasPlay = Ex.phase === 'play';

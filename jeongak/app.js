@@ -169,6 +169,7 @@
   }
   async function enterFs() {
     if (isFs()) return;
+    if (window.ScreenWake) window.ScreenWake.hold('fs', true);   // 전체보기로 악보를 읽는 동안 화면 유지
     let native = false;
     if (el.viewer.requestFullscreen) {
       try {
@@ -184,6 +185,7 @@
     if (!isFs()) return;
     fsMode = null;
     clearTimeout(fsIdleTimer);
+    if (window.ScreenWake) window.ScreenWake.hold('fs', false);
     syncFsChrome();
   }
   function exitFs() {

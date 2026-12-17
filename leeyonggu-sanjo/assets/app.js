@@ -609,17 +609,20 @@
     au.el.addEventListener('durationchange', onAudioMeta);
     au.el.addEventListener('play', () => {
       au.wantPlay = true; au.lastFrame = 0; paintTransport(); audioAgain();
+      if (window.ScreenWake) window.ScreenWake.hold('audio', true);   // 들으며 연주하는 동안 화면 유지
     });
     au.el.addEventListener('playing', () => { au.wantPlay = true; paintTransport(); });
     au.el.addEventListener('pause', () => {
       au.wantPlay = false;
       if (au.raf) { cancelAnimationFrame(au.raf); au.raf = 0; }
       paintTransport(); paintClock();
+      if (window.ScreenWake) window.ScreenWake.hold('audio', false);
     });
     au.el.addEventListener('ended', () => {
       au.wantPlay = false; autoT = totalTime;
       if (au.raf) { cancelAnimationFrame(au.raf); au.raf = 0; }
       paintTransport(); paintClock();
+      if (window.ScreenWake) window.ScreenWake.hold('audio', false);
       toast('음원이 끝났습니다');
     });
     au.el.addEventListener('seeked', () => {
@@ -831,6 +834,7 @@
     expectedScroll = scTop();
     autoRaf = requestAnimationFrame(autoStep);
     paintTransport();
+    if (window.ScreenWake) window.ScreenWake.hold('auto', true);   // 악보를 따라 내려가는 동안 화면 유지
     const m = SEC_META[autoSec.name];
     toast('자동 스크롤 · ' + autoSec.name + ' 1장단 ' + m.per.toFixed(2) + '초 (' + m.tempo + ') · ' + fmtRate());
   }
@@ -841,6 +845,7 @@
     autoRaf = 0; autoLast = 0; smoothY = null;
     expectedScroll = scTop();
     paintTransport();
+    if (window.ScreenWake) window.ScreenWake.hold('auto', false);
     if (ended) toast('마지막 쪽까지 내려왔습니다');
   }
   function autoStep(ts) {

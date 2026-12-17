@@ -154,6 +154,7 @@
   function isFs() { return document.body.classList.contains("is-fs"); }
   function enterFs() {
     if (isFs()) return;
+    if (window.ScreenWake) window.ScreenWake.hold("fs", true);   // 전체화면으로 악보를 보는 동안 화면 유지
     document.body.classList.add("is-fs");
     if (fsbar) fsbar.hidden = false;
     if (btnFs) btnFs.setAttribute("aria-expanded", "true");
@@ -166,6 +167,7 @@
   }
   function exitFs() {
     if (!isFs()) return;
+    if (window.ScreenWake) window.ScreenWake.hold("fs", false);
     document.body.classList.remove("is-fs");
     if (fsbar) fsbar.hidden = true;
     if (btnFs) btnFs.setAttribute("aria-expanded", "false");

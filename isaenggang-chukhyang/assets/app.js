@@ -233,6 +233,7 @@
     expectedScroll = scTop();
     autoRaf = requestAnimationFrame(autoStep);
     paintAuto();
+    if (window.ScreenWake) window.ScreenWake.hold("auto", true);   // 악보를 따라 내려가는 동안 화면 유지
   }
 
   function autoStop(ended) {
@@ -242,6 +243,7 @@
     autoRaf = 0; autoLast = 0;
     expectedScroll = scTop();
     paintAuto();
+    if (window.ScreenWake) window.ScreenWake.hold("auto", false);
   }
 
   function autoStep(t) {

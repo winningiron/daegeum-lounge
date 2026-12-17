@@ -211,6 +211,8 @@ window.Player = (function () {
     if (S.timer) clearInterval(S.timer);
     S.timer = setInterval(tick, 25);
     tick();
+    // 연주 중에는 화면이 꺼지지 않게 (Screen Wake Lock)
+    if (window.ScreenWake) window.ScreenWake.hold("play", true);
   }
 
   function pause() {
@@ -218,6 +220,7 @@ window.Player = (function () {
     S.playing = false;
     if (S.timer) { clearInterval(S.timer); S.timer = null; }
     stopActive();
+    if (window.ScreenWake) window.ScreenWake.hold("play", false);
   }
 
   function seek(scoreMs) {

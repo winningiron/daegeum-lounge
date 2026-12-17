@@ -36,6 +36,7 @@
 
   function enterFullscreen() {
     if (isFullscreen()) return;
+    if (window.ScreenWake) window.ScreenWake.hold("fs", true);   // 전체화면으로 악보를 보는 동안 화면 유지
     bodyEl.classList.add("fs-score");
     if (btnFs) btnFs.setAttribute("aria-expanded", "true");
     const de = document.documentElement;
@@ -52,6 +53,7 @@
 
   function exitFullscreen() {
     if (!isFullscreen()) return;
+    if (window.ScreenWake) window.ScreenWake.hold("fs", false);
     bodyEl.classList.remove("fs-score");
     if (btnFs) btnFs.setAttribute("aria-expanded", "false");
     try {
