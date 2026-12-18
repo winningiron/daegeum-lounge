@@ -1105,3 +1105,21 @@ details.mock-legend summary{
   .ml-list b{display:block;min-width:0;margin-bottom:1px}
   .ml-list li{margin-bottom:2px}
 }
+
+/* ---------- 악보함 탭 (원본 악보 26종) ---------- */
+.sheet-sec{margin:22px 0 9px;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:7px}
+.sheet-sec:first-of-type{margin-top:4px}
+.sheet-n{display:inline-block;min-width:18px;padding:0 7px;font-size:11px;font-weight:800;line-height:18px;text-align:center;color:var(--accent);background:rgba(156,61,46,.08);border-radius:999px}
+.sheet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));gap:12px}
+.sheet-card .pcard-play{color:var(--ink-3)}
+.sheet-card .sc-acts{gap:6px}
+.sheet-card .sc-btn{padding:8px 10px;font-size:12px}
+.sheet-cross,.doc-cross{margin:0 0 14px}
+.sheet-cross a,.doc-cross a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--accent);font-weight:700;font-size:13px;line-height:1.45;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 13px}
+.sheet-cross a:hover,.doc-cross a:hover{border-color:var(--ink-3)}
+@media(max-width:560px){
+  .sheet-grid{grid-template-columns:1fr;gap:10px}
+  .sheet-card .sc-acts{gap:6px}
+  .sheet-card .sc-btn{flex:1 1 auto;padding:9px 10px}
+  .sheet-cross a,.doc-cross a{font-size:12.5px;padding:9px 11px}
+}

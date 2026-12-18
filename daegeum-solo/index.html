@@ -3,78 +3,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>대금 · 대금 연습</title>
-<meta name="description" content="대금 대금 연습 페이지 — 마디 클릭 이동, 구간 반복, 속도 조절, 메트로놈.">
-<link rel="stylesheet" href="assets/style.css?v=2">
+<title>대금 독주 · 대금 악보</title>
+<meta name="description" content="대금 독주(2쪽 스캔) — 원본 스캔 페이지 이미지 뷰어.">
+<meta name="theme-color" content="#f7f3ea">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎼</text></svg>">
+<link rel="stylesheet" href="../sheet/assets/viewer.css?v=1">
 </head>
 <body>
 
 <header class="top">
-  <div class="tit">
-    <h1>대금</h1>
-    <p>대금 독주 · 약 2분 50초 · ♩=52</p>
+  <div class="top-in">
+    <a class="back" href="../#sheet">← 악보함</a>
+    <div class="tit">
+      <h1>대금 독주</h1>
+      <p>대금 독주 · 6/8~9/8</p>
+    </div>
+    <div class="byline" aria-label="만든 사람 LEE SEUNG CHUL (with AI)"><b>LEE SEUNG CHUL</b>(with AI)</div>
   </div>
-  <div class="now">
-    <span class="bar-n"><b id="curBar">1</b><i>/ 73</i></span>
-    <span class="meter" id="curMeter">4/4</span>
-  </div>
-  <button class="fs-btn" id="btnFs" type="button" aria-label="악보 전체화면으로 보기" aria-expanded="false">⛶ 전체화면</button>
 </header>
 
-<main id="score" aria-label="악보">
-  <figure class="page" data-page="1">
-    <img src="scores/p1.png" alt="대금 1페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <figure class="page" data-page="2">
-    <img src="scores/p2.png" alt="대금 2페이지" draggable="false">
-    <div class="bars"></div>
-  </figure>
-  <p class="copyright"></p>
+<nav class="toolbar" id="toolbar" aria-label="악보 조작">
+  <div class="grp pager" role="group" aria-label="쪽 이동">
+    <button class="tbtn" type="button" id="btnPrev" aria-label="이전 쪽">◀ 이전</button>
+    <span class="pos"><b id="curPage">1</b><i>/ <span id="totalPages">2</span></i></span>
+    <button class="tbtn primary" type="button" id="btnNext" aria-label="다음 쪽">다음 ▶</button>
+  </div>
+  <div class="grp zoom" role="group" aria-label="확대·축소">
+    <button class="tbtn" type="button" id="btnZoomOut" aria-label="축소">−</button>
+    <span class="zlabel" id="zlabel">화면 폭</span>
+    <button class="tbtn" type="button" id="btnZoomIn" aria-label="확대">＋</button>
+  </div>
+  <div class="grp acts">
+    <button class="tbtn share" type="button" id="btnShare" aria-label="공유 또는 보내기">📤 공유 / 보내기</button>
+    <a class="tbtn" id="pdfOpen" href="pdf/daegeum-solo.pdf" target="_blank" rel="noopener">📖 PDF 열기</a>
+    <a class="tbtn" id="pdfSave" href="pdf/daegeum-solo.pdf" download="대금 독주.pdf">⬇ PDF 저장</a>
+    <button class="tbtn" type="button" id="btnFs" aria-expanded="false">⛶ 전체화면</button>
+  </div>
+</nav>
+
+<main class="wrap">
+  <section class="viewer" aria-label="대금 독주 악보">
+    <div class="stage" id="stage">
+      <div class="pages" id="pages">
+        <figure class="page" data-page="1"><img src="pages/p1.webp" width="1240" height="1754" alt="대금 독주 1쪽" loading="eager" decoding="async" draggable="false"></figure>
+        <figure class="page" data-page="2"><img src="pages/p2.webp" width="1240" height="1754" alt="대금 독주 2쪽" loading="lazy" decoding="async" draggable="false"></figure>
+      </div>
+    </div>
+    <div class="dots" id="dots" role="group" aria-label="쪽 바로 가기"></div>
+    <p class="hint">쪽 이미지 <b>2장</b>을 이어서 내려 봅니다. <b>◀ 이전 · 다음 ▶</b>·아래 번호·키보드 <b>← →</b>로 쪽을 옮기고, <b>＋ −</b>로 확대합니다.<br>아래 <b>▶ 스크롤 시작</b>으로 악보가 천천히 내려가고, <b>메트로놈</b>으로 박자(BPM)를 맞춥니다. <b>⛶ 전체화면</b>에도 같은 도구가 그대로 있습니다.</p>
+  </section>
+
+  <section class="about" aria-label="악보 정보">
+    <div class="about-card">
+      <h2>악보 정보</h2>
+      <dl class="facts">
+        <dt>분류</dt><dd>창작 · 대금 독주</dd>
+        <dt>작곡·채보</dt><dd>대금 독주</dd>
+        <dt>수록</dt><dd>기존 원본 스캔 페이지 2장 (1240×1754)</dd>
+        <dt>쪽수</dt><dd><b>2쪽</b> · WebP 쪽 이미지 · 원본 PDF 517KB</dd>
+        <dt>빠르기·박자</dt><dd>♩=52</dd>
+        <dt>원본 PDF</dt><dd><a href="pdf/daegeum-solo.pdf" target="_blank" rel="noopener">📖 PDF 열기</a> · <a href="pdf/daegeum-solo.pdf" download="대금 독주.pdf">⬇ PDF 저장</a></dd>
+      </dl>
+      <p class="note"><b>원본 악보로 전환</b> — 예전의 AI 채보·MusicXML·재생 음원을 빼고, 원본 악보(PDF→쪽 이미지)만 올렸습니다. 보기·전체화면·메트로놈·자동 스크롤·공유(PDF 저장)를 씁니다.</p>
+      <div class="about-acts">
+        <button class="tbtn share" type="button" id="btnShare2">📤 공유 / 보내기</button>
+        <button class="tbtn" type="button" id="btnCopy">🔗 링크 복사</button>
+        <a class="tbtn" href="pdf/daegeum-solo.pdf" target="_blank" rel="noopener">📖 PDF 열기</a>
+        <a class="tbtn" href="pdf/daegeum-solo.pdf" download="대금 독주.pdf">⬇ PDF 저장</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-foot">
+    <div>LEE SEUNG CHUL (with AI)</div>
+    <div>무단 복제 및 배포를 절대 금합니다. · 대금 독주</div>
+  </footer>
 </main>
 
-<div class="dock" id="dock">
-  <div class="grip" id="grip" aria-hidden="true"></div>
-
-  <div class="row transport">
-    <button id="btnPlay" class="main" aria-label="재생">재생</button>
-    <button id="btnPause" aria-label="일시정지" disabled>일시정지</button>
-    <button id="btnStop" aria-label="처음부터">처음부터</button>
-    <div class="hint" id="hint">마디를 누르면 그 마디부터 재생</div>
-  </div>
-
-  <div class="row speed">
-    <label class="lab">속도</label>
-    <input type="range" id="tempo" min="50" max="150" step="5" value="100" aria-label="속도">
-    <output id="tempoOut" class="val">1.00× · ♩=52</output>
-  </div>
-
-  <div class="row metro">
-    <button id="btnMetro" class="chip on" aria-pressed="true">메트로놈</button>
-    <input type="range" id="metroVol" min="0" max="100" value="55" aria-label="메트로놈 볼륨">
-    <output id="metroOut" class="val sm">55</output>
-  </div>
-
-  <div class="row loop">
-    <button id="btnLoop" class="chip" aria-pressed="false">구간 반복</button>
-    <label class="loopf">시작 <input type="number" id="loopA" min="1" max="73" value="1" inputmode="numeric"></label>
-    <label class="loopf">끝 <input type="number" id="loopB" min="1" max="73" value="73" inputmode="numeric"></label>
-    <button id="btnLoopHere" class="chip ghost" title="지금 마디를 시작으로">A←현재</button>
-  </div>
-
-  <div class="row refs">
-    <span class="lab">기준음</span>
-    <button class="chip ghost" data-midi="58">B♭3 저취</button>
-    <button class="chip ghost" data-midi="70">B♭4 평취</button>
-    <button class="chip ghost" data-midi="82">B♭5 역취</button>
+<div class="dock" id="dock" role="region" aria-label="연습 도구">
+  <div class="dock-in">
+    <div class="dk-row dk-scroll">
+      <button class="dk-btn primary" id="btnAuto" type="button" aria-pressed="false" aria-label="스크롤 시작">▶ 스크롤 시작</button>
+      <label class="dk-lab" for="scrollSpeed">스크롤 속도</label>
+      <input type="range" id="scrollSpeed" min="0.25" max="4" step="0.25" value="1" aria-label="스크롤 속도">
+      <output class="dk-val" id="speedOut" for="scrollSpeed">1×</output>
+    </div>
+    <div class="dk-row dk-metro">
+      <button class="dk-btn" id="btnMetro" type="button" aria-pressed="false">🥁 메트로놈</button>
+      <div class="bpm" role="group" aria-label="BPM 조절">
+        <button class="dk-btn sq" id="bpmDown" type="button" aria-label="BPM 줄이기">−</button>
+        <span class="bpm-val"><b id="bpmVal">52</b><i id="bpmUnit">♩</i></span>
+        <button class="dk-btn sq" id="bpmUp" type="button" aria-label="BPM 늘리기">＋</button>
+      </div>
+      <label class="dk-lab" for="meterSel">박자</label>
+      <select id="meterSel" aria-label="박자">
+        <option value="4/4">4/4</option>
+        <option value="3/4">3/4</option>
+        <option value="2/4">2/4</option>
+        <option value="6/8">6/8 · 2박</option>
+        <option value="9/8">9/8 · 3박</option>
+        <option value="12/8">12/8 · 4박</option>
+      </select>
+    </div>
   </div>
 </div>
+<button class="fs-exit" id="fsExit" type="button">✕ 전체화면 나가기</button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script>window.__BPM__=52;</script>
-<button class="fs-exit" id="fsExit" type="button" aria-label="전체화면 나가기">✕ 전체화면 나가기</button>
-
+<script>window.__SHEET__ = {"title": "대금 독주", "pages": 2, "bpm": 52, "meter": "6/8"};</script>
 <script src="../assets/wakelock.js?v=1"></script>
-<script src="assets/player.js?v=5"></script>
-<script src="assets/app.js?v=5"></script>
+<script src="../sheet/assets/viewer.js?v=1"></script>
 </body>
 </html>
