@@ -1138,3 +1138,17 @@ details.mock-legend summary{
 @media(max-width:560px){
   .sheet-cross a,.doc-cross a{font-size:12.5px;padding:9px 11px}
 }
+
+/* ---------- 창작음악 29곡 카드 썸네일 ---------- */
+.pcard.has-thumb{padding:0 0 13px;overflow:hidden;gap:0}
+.pcard-thumb{display:block;width:100%;aspect-ratio:16/10;height:auto;object-fit:cover;background:var(--paper);border-bottom:1px solid var(--line)}
+.pcard-body{display:flex;flex-direction:column;gap:4px;min-width:0;padding:11px 16px 0;overflow-wrap:anywhere}
+.has-thumb .sc-acts{margin-top:8px}
+@media(max-width:760px){
+  .pcard-body{padding:10px 12px 0}
+}
+@media(max-width:560px){
+  .pcard.has-thumb{padding:0 0 9px;border-radius:12px}
+  .pcard-body{padding:8px 10px 0;gap:3px}
+  .has-thumb .sc-acts{margin-top:6px}
+}
