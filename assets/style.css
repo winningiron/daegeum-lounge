@@ -137,12 +137,10 @@ a{color:inherit}
 
 /* ---------- view tabs (악보 / 실전 곡 / 자료) ---------- */
 .viewtabs{
-  display:flex;gap:8px;justify-content:center;align-items:center;
+  display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;
   max-width:1180px;margin:0 auto;padding:18px 22px 0;
-  overflow-x:auto;overflow-y:hidden;
-  -webkit-overflow-scrolling:touch;scrollbar-width:none
+  overflow:visible
 }
-.viewtabs::-webkit-scrollbar{display:none}
 .vtab{
   flex:0 0 auto;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;
   border:1px solid var(--line);background:#fff;color:var(--ink-2);
@@ -161,9 +159,14 @@ a{color:inherit}
 .vtab:hover{border-color:var(--ink-3)}
 .vtab.is-active{background:var(--accent);color:#fff;border-color:var(--accent)}
 .vtab.is-active .vtab-n{color:#fff;background:rgba(255,255,255,.22)}
+@media(max-width:760px){
+  .viewtabs{gap:6px;padding:16px 16px 0}
+  .vtab{font-size:12px;padding:8px 11px}
+  .vtab-n{font-size:10.5px;min-width:16px;padding:0 4px}
+}
 @media(max-width:480px){
-  .viewtabs{gap:4px;justify-content:flex-start;padding:12px 10px 0}
-  .vtab{font-size:11px;padding:6px 7px}
+  .viewtabs{gap:5px;justify-content:center;padding:12px 10px 0}
+  .vtab{font-size:11.5px;padding:7px 9px}
   .vtab-n{font-size:10px;min-width:15px;padding:0 4px}
 }
 .is-hidden{display:none !important}
@@ -175,12 +178,12 @@ main.pieces{max-width:1180px;margin:0 auto;padding:22px 22px 40px}
 .pieces-head p{margin:0 0 18px;color:var(--ink-2);font-size:14.5px;max-width:70ch}
 .pieces-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .pcard{
-  display:flex;flex-direction:column;gap:4px;text-decoration:none;
+  display:flex;flex-direction:column;gap:4px;text-decoration:none;min-width:0;overflow-wrap:anywhere;
   background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px 17px 14px;
   box-shadow:0 1px 0 rgba(28,26,23,.03);transition:.16s
 }
 .pcard:hover{border-color:var(--ink-3);box-shadow:var(--shadow);transform:translateY(-1px)}
-.pcard-top{display:flex;align-items:center;gap:7px;margin-bottom:2px}
+.pcard-top{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;margin-bottom:2px}
 .pcard-tag{
   font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--accent);
   background:rgba(156,61,46,.08);border-radius:999px;padding:2px 9px
@@ -246,9 +249,24 @@ main.pieces{max-width:1180px;margin:0 auto;padding:22px 22px 40px}
 .toast.is-on{opacity:1;transform:translate(-50%,0)}
 @media(max-width:760px){
   main.pieces{padding:18px 14px 34px}
-  .pieces-grid{grid-template-columns:1fr;gap:10px}
-  .pcard{padding:13px 15px}
-  .pcard h3{font-size:15.5px}
+  .pieces-grid{gap:10px}
+  .sheet-grid{gap:10px}
+  .pcard{padding:13px 14px}
+  .pcard h3{font-size:15px}
+}
+@media(max-width:560px){
+  main.pieces{padding:16px 10px 30px}
+  .pieces-grid,.sheet-grid{gap:8px}
+  .pcard{padding:11px 10px 10px;border-radius:12px;gap:3px}
+  .pcard-top{gap:2px 5px}
+  .pcard-tag{font-size:10px;padding:2px 7px}
+  .pcard-play{font-size:10px}
+  .pcard h3{font-size:13.5px}
+  .pcard-meta{font-size:11px;line-height:1.4}
+  .pcard-nums{font-size:10.5px;line-height:1.4}
+  .sheet-sec{font-size:15px;margin:18px 0 8px}
+  .sheet-card .sc-acts{gap:4px;margin-top:8px}
+  .sheet-card .sc-btn{flex:1 1 auto;padding:6px 7px;font-size:11px;border-radius:9px;gap:3px}
 }
 
 /* ---------- 자료실 ---------- */
@@ -1106,11 +1124,11 @@ details.mock-legend summary{
   .ml-list li{margin-bottom:2px}
 }
 
-/* ---------- 악보함 탭 (원본 악보 26종) ---------- */
+/* ---------- 악보함·창작음악 원본 악보 카드 (2열 고정) ---------- */
 .sheet-sec{margin:22px 0 9px;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:7px}
 .sheet-sec:first-of-type{margin-top:4px}
 .sheet-n{display:inline-block;min-width:18px;padding:0 7px;font-size:11px;font-weight:800;line-height:18px;text-align:center;color:var(--accent);background:rgba(156,61,46,.08);border-radius:999px}
-.sheet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));gap:12px}
+.sheet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .sheet-card .pcard-play{color:var(--ink-3)}
 .sheet-card .sc-acts{gap:6px}
 .sheet-card .sc-btn{padding:8px 10px;font-size:12px}
@@ -1118,8 +1136,5 @@ details.mock-legend summary{
 .sheet-cross a,.doc-cross a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--accent);font-weight:700;font-size:13px;line-height:1.45;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 13px}
 .sheet-cross a:hover,.doc-cross a:hover{border-color:var(--ink-3)}
 @media(max-width:560px){
-  .sheet-grid{grid-template-columns:1fr;gap:10px}
-  .sheet-card .sc-acts{gap:6px}
-  .sheet-card .sc-btn{flex:1 1 auto;padding:9px 10px}
   .sheet-cross a,.doc-cross a{font-size:12.5px;padding:9px 11px}
 }
