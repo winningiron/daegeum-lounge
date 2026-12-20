@@ -6,7 +6,7 @@
   --line: #e2ded5;
   --accent: #8a6d3b;
   --accent-soft: rgba(196, 160, 90, 0.20);
-  --dock-h: 210px;
+  --dock-h: 320px;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -149,12 +149,6 @@ button.main {
   min-width: 68px;
 }
 button.main:active { background: #7a5f31; }
-button.main[aria-pressed="true"] {
-  background: #4d3d22;
-  border-color: #4d3d22;
-  color: #f3dfae;
-}
-
 .chip { font-size: 12.5px; padding: 6px 11px; border-radius: 999px; }
 .chip.on { background: var(--accent-soft); border-color: rgba(138, 109, 59, 0.45); color: #6d5427; font-weight: 600; }
 .chip.ghost { background: transparent; }
@@ -209,7 +203,7 @@ input[type="range"]::-moz-range-thumb {
 .refs { gap: 6px; }
 
 @media (min-width: 820px) {
-  :root { --dock-h: 150px; }
+  :root { --dock-h: 240px; }
   .top { padding: 12px 28px 10px; }
   .top h1 { font-size: 19px; }
   #score { padding-left: 24px; padding-right: 24px; }
@@ -223,11 +217,13 @@ input[type="range"]::-moz-range-thumb {
     column-gap: 22px;
     padding: 12px max(20px, calc((100vw - 1180px) / 2)) 14px;
   }
-  .dock .row.transport { grid-column: 1; grid-row: 1; }
-  .dock .row.speed { grid-column: 1; grid-row: 2; }
-  .dock .row.metro { grid-column: 2; grid-row: 1; }
-  .dock .row.loop { grid-column: 2; grid-row: 2; }
-  .dock .row.refs { grid-column: 1 / -1; grid-row: 3; }
+  .dock .row.src { grid-column: 1 / -1; grid-row: 1; }
+  .dock .row.transport { grid-column: 1; grid-row: 2; }
+  .dock .row.speed { grid-column: 1; grid-row: 3; }
+  .dock .row.metro { grid-column: 2; grid-row: 2; }
+  .dock .row.loop { grid-column: 2; grid-row: 3; }
+  .dock .row.secs { grid-column: 1 / -1; grid-row: 4; }
+  .dock .row.refs { grid-column: 1 / -1; grid-row: 5; }
   .dock .grip { display: none; }
   .hint { display: block; }
 }
@@ -319,3 +315,46 @@ body.fs-score .fs-exit { display: inline-flex; align-items: center; gap: 4px; }
 }
 body.fs-score .fs-play { display: inline-flex; align-items: center; gap: 5px; }
 
+/* ---------- 이생강류 대금산조 (竹香): 장단·쪽 줄 · 소리 안내 ---------- */
+.sec-now {
+  margin-top: 3px !important;
+  font-size: 11.5px;
+  color: var(--accent) !important;
+  letter-spacing: 0.01em;
+  word-break: keep-all;
+}
+.row.secs { gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.row.secs::-webkit-scrollbar { display: none; }
+.sec-chips { display: flex; gap: 6px; flex: 0 0 auto; }
+.sec-chips .chip { white-space: nowrap; }
+.pnum {
+  font-size: 12px;
+  color: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.pnum input {
+  width: 52px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  text-align: center;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.row.secs #btnNext { flex: none; }
+
+.row.src .src-chips { display: flex; gap: 6px; }
+.row.src .chip { white-space: nowrap; }
+.row.src .chip:disabled { opacity: 0.45; }
+.srchint { font-size: 11.5px; color: var(--ink-3); margin-left: auto; text-align: right; word-break: keep-all; }
+
+/* 도크 높이에 맞춰 여백 — app.js 가 --dock-h 를 실제 높이로 다시 잡는다 */
+:root { --dock-h: 320px; }
+@media (min-width: 820px) { :root { --dock-h: 240px; } }

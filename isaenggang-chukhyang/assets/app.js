@@ -1,50 +1,58 @@
 /* 이생강류 대금산조 (竹香) — 화면 조작
-   · 스캔 악보: 마디 클릭 이동, 구간 반복, 메트로놈
-   · 자동 스크롤(스크롤 시작/정지): 누르는 즉시 그 쪽을 장단 시간에 맞춰 천천히 내려가고
-     다음 쪽으로 이어서 내려간다
-   · 전체화면에서도 하단 플로팅 버튼으로 스크롤 시작/정지 (일반 화면과 상태 동기화) */
+   · 백대웅 채보 이생강류 대금산조(isaenggang-sanjo)와 같은 조작 바·전체화면·연속 스크롤·Wake Lock
+   · 스캔 악보(221마디 14쪽)라 음 재생은 없음: Player 를 시계·메트로놈으로만 써서
+     ▶ 재생 → 재생 시각이 흐르고 마디가 바뀌면 화면이 47% 읽기선을 따라 천천히 이어진다
+   · 마디 클릭 이동, 구간 반복, 속도(0.60~1.40×), 메트로놈, 기준음, 쪽 이동
+   · 전체화면 좌상단 ▶ 스크롤 시작 / ⏸ 정지 · 우상단 ✕ 전체화면 나가기 · 전체화면 중에도 화면 꺼짐 방지 */
 (function () {
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   let data = null;
-  let bars = [];          // bar boxes
+  let MEAS = new Map();
+  let MAXBAR = 221;
+  let bars = [];
   let curBar = 1;
   let loopOn = false;
   let rate = 1;
   let follow = true;
+  let smoothOn = true;
 
   const elCurBar = $("#curBar");
   const elCurMeter = $("#curMeter");
+  const elCurSec = $("#curSec");
   const btnPlay = $("#btnPlay");
   const btnPause = $("#btnPause");
   const btnStop = $("#btnStop");
-  const btnAuto = $("#btnAuto");
-  const fsAuto = $("#fsAuto");
+  const btnSmooth = $("#btnSmooth");
   const tempo = $("#tempo");
   const tempoOut = $("#tempoOut");
+  const btnTempoReset = $("#btnTempoReset");
   const btnMetro = $("#btnMetro");
   const metroVol = $("#metroVol");
   const metroOut = $("#metroOut");
   const btnLoop = $("#btnLoop");
   const loopA = $("#loopA");
   const loopB = $("#loopB");
-
-  const BAR_ELEMS = new Map();
+  const btnPrev = $("#btnPrev");
+  const btnNext = $("#btnNext");
+  const pageInput = $("#pageInput");
 
   // ----- 전체화면(악보 전용) -----
   const elScore = $("#score");
   const btnFs = $("#btnFs");
   const btnFsExit = $("#fsExit");
+  const btnFsPlay = $("#fsPlay");
   const bodyEl = document.body;
+  const BAR_ELEMS = new Map();
 
   function isFullscreen() { return bodyEl.classList.contains("fs-score"); }
+  function isPlaying() { return !!(window.Player && Player.playing); }
 
   function enterFullscreen() {
     if (isFullscreen()) return;
-    const keepProg = autoOn ? pageProgress() : 0;
-    const keepPage = autoPage;
+    if (window.ScreenWake) window.ScreenWake.hold("fs", true);   // 전체화면으로 악보를 보는 동안 화면 유지
     bodyEl.classList.add("fs-score");
     if (btnFs) btnFs.setAttribute("aria-expanded", "true");
     const de = document.documentElement;
@@ -52,43 +60,21 @@
       if (de.requestFullscreen) { const p = de.requestFullscreen({ navigationUI: "hide" }); if (p && p.catch) p.catch(() => {}); }
       else if (de.webkitRequestFullscreen) de.webkitRequestFullscreen();
     } catch (e) { /* Fullscreen API 미지원·거부 시 CSS 전체화면으로 계속 */ }
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      measure();
-      if (autoOn) {
-        autoPage = keepPage;
-        autoElapsed = keepProg * pageTimeOf(autoPage);
-        autoLast = 0;
-        setScroll(scrollForProgress(autoPage, keepProg));
-      } else {
-        scrollToBar(curBar, true);
-      }
-    }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { geomDirty = true; recenter(curBar, true); syncDock(); }));
   }
 
   function exitFullscreen() {
     if (!isFullscreen()) return;
-    const keepProg = autoOn ? pageProgress() : 0;
-    const keepPage = autoPage;
+    if (window.ScreenWake) window.ScreenWake.hold("fs", false);
     bodyEl.classList.remove("fs-score");
     if (btnFs) btnFs.setAttribute("aria-expanded", "false");
     try {
       if (document.fullscreenElement && document.exitFullscreen) { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); }
       else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
     } catch (e) {}
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      measure();
-      if (autoOn) {
-        autoPage = keepPage;
-        autoElapsed = keepProg * pageTimeOf(autoPage);
-        autoLast = 0;
-        setScroll(scrollForProgress(autoPage, keepProg));
-      } else {
-        scrollToBar(curBar, true);
-      }
-    }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { geomDirty = true; recenter(curBar, true); syncDock(); }));
   }
 
-  // 브라우저 자체 전체화면이 풀리면(Esc·뒤로가기) 화면도 원래대로
   function onNativeFsChange() {
     if (!isFullscreen()) return;
     const active = document.fullscreenElement || document.webkitFullscreenElement;
@@ -100,220 +86,37 @@
   document.addEventListener("fullscreenchange", onNativeFsChange);
   document.addEventListener("webkitfullscreenchange", onNativeFsChange);
 
-  /* ---------------- 스크롤 컨테이너 도우미 ---------------- */
-  function scEl() { return isFullscreen() ? elScore : null; }
-  function scTop() {
-    const s = scEl();
-    return s ? s.scrollTop : (window.scrollY || window.pageYOffset || 0);
-  }
-  function scViewTop() { const s = scEl(); return s ? s.getBoundingClientRect().top : 0; }
-  function scHeight() { const s = scEl(); return s ? s.clientHeight : window.innerHeight; }
-  function scMax() {
-    const s = scEl();
-    return s ? Math.max(0, s.scrollHeight - s.clientHeight)
-             : Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-  }
-  function scrollToY(y, smooth) {
-    const t = Math.max(0, y);
-    const s = scEl();
-    const behavior = smooth ? "smooth" : "auto";
-    if (s) s.scrollTo({ top: t, behavior: behavior });
-    else window.scrollTo({ top: t, behavior: behavior });
-  }
-  function posOf(el) {
-    return el.getBoundingClientRect().top - scViewTop() + scTop();
-  }
-  function headHeight() {
-    if (isFullscreen()) return 0;
-    const top = $(".top");
-    return top ? top.offsetHeight : 0;
-  }
-
-  /* ---------------- 쪽별 위치 · 시간 · 자동 스크롤 ---------------- */
-  let PAGE_N = 14;
-  const pageTop = new Map();
-  const pageSpan = new Map();
-  const PAGE_DUR = new Map();     // 쪽 → 그 쪽 마디들의 길이 합(ms)
-  const HOLD = 0;                 // 누르는 즉시 바로 내려간다(쪽 앞부분 대기 없음)
-  let bandH = 600;
-
-  function measure() {
-    const figs = $$("#score .page");
-    figs.forEach((fig, i) => {
-      const p = Number(fig.dataset.page) || (i + 1);
-      const top = posOf(fig);
-      pageTop.set(p, top);
-      const next = figs[i + 1];
-      const h = fig.getBoundingClientRect().height;
-      pageSpan.set(p, Math.max(1, (next ? posOf(next) : top + h) - top));
-    });
-    measureBand();
-  }
-  function measureBand() {
-    if (isFullscreen()) { bandH = Math.max(120, scHeight()); return; }
-    const top = $(".top"), dock = $("#dock");
-    bandH = Math.max(120, scHeight() - headHeight() - (dock ? dock.offsetHeight : 0));
-  }
-  function pageTimeOf(p) {
-    const d = PAGE_DUR.get(p);
-    return (d && d > 0) ? d : 4000;
-  }
-  function pageBase(p) {
-    const t = pageTop.get(p);
-    return Math.max(0, (t === undefined ? 0 : t) - headHeight());
-  }
-  function holdOf(p) { return HOLD; }
-  function scrollForProgress(p, prog) {
-    const base = pageBase(p);
-    const span = pageSpan.get(p) || 1;
-    const h = holdOf(p);
-    const f = prog <= h ? 0 : Math.min(1, (prog - h) / (1 - h));
-    return clamp(base + span * f, 0, scMax());
-  }
-  function progressAtScroll(y) {
-    let p = 1;
-    for (let q = 1; q <= PAGE_N; q++) {
-      const t = pageTop.get(q);
-      if (t !== undefined && y + 2 >= t) p = q; else break;
-    }
-    const base = pageBase(p);
-    const span = pageSpan.get(p) || 1;
-    const h = holdOf(p);
-    const f = clamp((y - base) / span, 0, 1);
-    return { page: p, prog: f <= 0 ? 0 : h + (1 - h) * f };
-  }
-
-  let autoOn = false, autoPage = 1, autoElapsed = 0, autoLast = 0, autoRaf = 0;
-  let autoHoldUntil = 0;
-  let expectedScroll = 0;
-
-  const pageProgress = () => clamp(autoElapsed / pageTimeOf(autoPage), 0, 1);
-
-  function setScroll(y) {
-    const s = scEl();
-    if (s) s.scrollTop = y; else window.scrollTo({ top: y, behavior: "auto" });
-    expectedScroll = scTop();
-  }
-
-  function paintAuto() {
-    [[btnAuto, "▶ 스크롤 시작", "⏸ 정지"], [fsAuto, "▶ 스크롤 시작", "⏸ 정지"]].forEach(function (pair) {
-      const b = pair[0];
-      if (!b) return;
-      b.textContent = autoOn ? pair[2] : pair[1];
-      b.setAttribute("aria-pressed", autoOn ? "true" : "false");
-      b.setAttribute("aria-label", autoOn ? "스크롤 정지" : "스크롤 시작");
-      b.classList.toggle("on", autoOn);
-    });
-  }
-
-  function anchorAutoFromScroll() {
-    if (!autoOn) return;
-    measure();
-    const at = progressAtScroll(scTop());
-    autoPage = clamp(at.page, 1, PAGE_N);
-    autoElapsed = at.prog * pageTimeOf(autoPage);
-    autoLast = 0;
-    expectedScroll = scTop();
-  }
-
-  function autoStart() {
-    if (autoOn) return;
-    measure();
-    const at = progressAtScroll(scTop());
-    autoPage = clamp(at.page, 1, PAGE_N);
-    autoElapsed = at.prog * pageTimeOf(autoPage);
-    autoOn = true;
-    autoLast = 0;
-    autoHoldUntil = 0;
-    const base0 = pageBase(autoPage);
-    if (at.prog <= 0 && scTop() < base0 - 4) {
-      scrollToY(base0, true);
-      autoHoldUntil = performance.now() + 420;
-    }
-    expectedScroll = scTop();
-    autoRaf = requestAnimationFrame(autoStep);
-    paintAuto();
-    if (window.ScreenWake) window.ScreenWake.hold("auto", true);   // 악보를 따라 내려가는 동안 화면 유지
-  }
-
-  function autoStop(ended) {
-    if (!autoOn) return;
-    autoOn = false;
-    if (autoRaf) cancelAnimationFrame(autoRaf);
-    autoRaf = 0; autoLast = 0;
-    expectedScroll = scTop();
-    paintAuto();
-    if (window.ScreenWake) window.ScreenWake.hold("auto", false);
-  }
-
-  function autoStep(t) {
-    if (!autoOn) return;
-    if (!autoLast) autoLast = t;
-    if (t < autoHoldUntil) {
-      autoLast = t;
-      expectedScroll = scTop();
-      autoRaf = requestAnimationFrame(autoStep);
-      return;
-    }
-    let dt = (t - autoLast) / 1000;
-    autoLast = t;
-    if (!(dt > 0)) dt = 0;
-    if (dt > 0.3) dt = 0.3;
-    autoElapsed += dt * 1000 * rate;
-    let guard = 0;
-    while (guard++ < 80 && autoPage < PAGE_N && autoElapsed >= pageTimeOf(autoPage)) {
-      autoElapsed -= pageTimeOf(autoPage);
-      autoPage++;
-    }
-    const prog = pageProgress();
-    setScroll(scrollForProgress(autoPage, prog));
-    if (autoPage >= PAGE_N && prog >= 1) { autoStop(true); return; }
-    autoRaf = requestAnimationFrame(autoStep);
-  }
-
-  function toggleAuto() { if (autoOn) autoStop(false); else autoStart(); }
-
-  if (btnAuto) btnAuto.addEventListener("click", toggleAuto);
-  if (fsAuto) fsAuto.addEventListener("click", toggleAuto);
-
-  window.addEventListener("scroll", onAnyScroll, { passive: true });
-  if (elScore) elScore.addEventListener("scroll", onAnyScroll, { passive: true });
-  function onAnyScroll() {
-    if (autoOn && performance.now() >= autoHoldUntil && Math.abs(scTop() - expectedScroll) > 24) {
-      // 자동 스크롤 중에 사용자가 직접 민 경우 — 그 자리에서 이어 간다
-      const at = progressAtScroll(scTop());
-      autoPage = clamp(at.page, 1, PAGE_N);
-      autoElapsed = at.prog * pageTimeOf(autoPage);
-      expectedScroll = scTop();
-    } else if (!autoOn) {
-      expectedScroll = scTop();
-    }
-  }
-
   function fmtRate(v) { return (v / 100).toFixed(2) + "×"; }
-  // 마디별 인쇄 템포(♩=… / 겹박은 ♩.=…) — 속도 슬라이더 라벨이 현재 마디 구간 템포를 따라간다
-  function meterUnit(ts) {
-    var num = ts ? ts[0] : 4, den = ts ? ts[1] : 4;
-    if (den === 8 && num > 3 && num % 3 === 0) return "♩.";
-    return "♩";
+  function mOf(n) { return MEAS.get(n) || null; }
+  function firstBarOfPage(p) {
+    const ms = (data && data.measures) || [];
+    for (let i = 0; i < ms.length; i++) if ((ms[i].page || 1) >= p) return ms[i].n;
+    return MAXBAR;
   }
+
+  // 전체화면 좌상단 버튼을 일반 화면의 재생 상태와 맞춘다
+  function syncFsPlay() {
+    if (!btnFsPlay) return;
+    const on = isPlaying();
+    btnFsPlay.textContent = on ? "⏸ 정지" : "▶ 스크롤 시작";
+    btnFsPlay.setAttribute("aria-pressed", on ? "true" : "false");
+    btnFsPlay.setAttribute("aria-label", on ? "스크롤 정지" : "스크롤 시작");
+    btnFsPlay.classList.toggle("on", on);
+  }
+  if (btnFsPlay) btnFsPlay.addEventListener("click", function () {
+    if (isPlaying()) pause(); else play();
+  });
+
+  // ----- 장단(구간) 표시 -----
   function barBpm(n) {
-    var ms = (data && data.measures) || [];
-    var m = ms[n - 1] || ms[ms.length - 1];
-    var b = (m && m.bpm) || (data && data.bpm) || window.__BPM__ || 84;
-    return { bpm: b, unit: meterUnit(m && m.ts) };
-  }
-  function printedTempo(n) {
-    var r = barBpm(n);
-    var v = r.unit === "♩." ? Math.round(r.bpm / 1.5) : Math.round(r.bpm);
-    return r.unit + "=" + v;
+    var m = mOf(n) || mOf(MAXBAR);
+    var b = (m && m.bpm) || (data && data.bpm) || 60;
+    return { bpm: b, unit: "♩" };
   }
   function tempoLabel(ratePct, bar) {
-    var r = barBpm(bar || curBar);
-    var unit = r.unit, bpm = r.bpm;
-    var v = ratePct == null ? bpm : bpm * ratePct / 100;
-    v = unit === "♩." ? Math.round(v / 1.5) : Math.round(v);
-    return (ratePct == null ? "" : fmtRate(ratePct) + " · ") + unit + "=" + v;
+    var r = barBpm(bar);
+    var v = ratePct == null ? r.bpm : r.bpm * ratePct / 100;
+    return (ratePct == null ? "" : fmtRate(ratePct) + " · ") + r.unit + "=" + Math.round(v);
   }
   function refreshTempoLabel(bar) {
     if (!tempoOut) return;
@@ -321,37 +124,347 @@
     tempoOut.textContent = tempoLabel(pct, bar);
   }
 
+  // ----- 따라가는 화면: 부드러운 연속 스크롤 (백대웅 채보와 같은 방식) -----
+  const SMOOTH_KEY = "sanjo.smooth.v1";
+  let SYS = [];
+  let sysOfBar = new Map();
+  let geomDirty = true;
+  let smoothY = null;
+  let followRaf = 0;
+  let expectedScroll = 0;
+
+  function scrollInfo() {
+    if (isFullscreen() && elScore) {
+      return {
+        get: function () { return elScore.scrollTop; },
+        set: function (v) { elScore.scrollTop = v; },
+        max: function () { return Math.max(0, elScore.scrollHeight - elScore.clientHeight); }
+      };
+    }
+    return {
+      get: function () { return window.scrollY; },
+      set: function (v) { window.scrollTo(0, v); },
+      max: function () { return Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
+    };
+  }
+
+  function buildSystemList() {
+    SYS = []; sysOfBar = new Map();
+    let prevPage = -1, prevY = null;
+    ((data && data.bars) || []).forEach(function (b) {
+      const newLine = !(b.page === prevPage && prevY !== null && Math.abs(b.y0 - prevY) < 0.008);
+      if (newLine) SYS.push({ bar: b.n, page: b.page, y0: b.y0, top: 0, focal: 0 });
+      sysOfBar.set(b.n, SYS.length - 1);
+      prevPage = b.page; prevY = b.y0;
+    });
+  }
+
+  function bandRect() {
+    const vh = window.innerHeight;
+    if (isFullscreen()) return { top: 8, bottom: vh - 8 };
+    const topEl = document.querySelector(".top");
+    const headerH = topEl ? topEl.getBoundingClientRect().height : 0;
+    const dockEl = document.getElementById("dock");
+    let dockH = dockEl ? dockEl.getBoundingClientRect().height : 0;
+    if (!dockH) dockH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dock-h")) || 0;
+    const top = headerH + 6;
+    const bottom = vh - dockH - 6;
+    if (bottom - top < 120) return { top: vh * 0.1, bottom: vh * 0.7 };
+    return { top: top, bottom: bottom };
+  }
+
+  function lineHeightOf(bar) {
+    const el = BAR_ELEMS.get(bar);
+    const h = el ? el.getBoundingClientRect().height : 0;
+    return h > 6 ? h : 40;
+  }
+
+  function rebuildGeometry() {
+    const inFs = isFullscreen() && elScore;
+    const cr = inFs ? elScore.getBoundingClientRect() : null;
+    const base = inFs ? elScore.scrollTop : window.scrollY;
+    const pages = new Map();
+    $$(".page").forEach(function (fig) {
+      const r = fig.getBoundingClientRect();
+      pages.set(Number(fig.dataset.page), {
+        top: base + (inFs ? (r.top - cr.top) : r.top),
+        h: r.height
+      });
+    });
+    SYS.forEach(function (s) {
+      const pg = pages.get(s.page);
+      s.top = pg ? pg.top + s.y0 * pg.h : 0;
+    });
+    const band = bandRect();
+    const bandH = Math.max(1, band.bottom - band.top);
+    const centerY = band.top + bandH * 0.47;
+    SYS.forEach(function (s, i) {
+      const next = SYS[i + 1];
+      const step = next ? Math.max(0, next.top - s.top) : 0;
+      const h = lineHeightOf(s.bar);
+      let f = centerY + step / 2;
+      const hi = band.bottom - Math.max(h, step);
+      if (f > hi) f = hi;
+      if (f < band.top) f = band.top;
+      s.focal = f;
+    });
+    SYS.forEach(function (s) { s.anchor = s.top - s.focal; });
+    geomDirty = false;
+  }
+
+  function systemStart(i) {
+    const s = SYS[i];
+    if (!s) return 0;
+    const m = mOf(s.bar);
+    return m ? m.start : 0;
+  }
+
+  function currentTimeMs() {
+    return Player.now();
+  }
+
+  function targetScrollForTime(t, bar) {
+    if (geomDirty) rebuildGeometry();
+    const n = Math.max(1, Math.min(MAXBAR, bar || curBar));
+    const si = sysOfBar.has(n) ? sysOfBar.get(n) : 0;
+    const s0 = SYS[si];
+    if (!s0) return 0;
+    const next = SYS[si + 1];
+    const t0 = systemStart(si);
+    const t1 = next ? systemStart(si + 1) : t0 + 1;
+    const a0 = s0.anchor;
+    const a1 = next ? next.anchor : a0;
+    let p = t1 > t0 ? (t - t0) / (t1 - t0) : 1;
+    if (!isFinite(p)) p = 0;
+    p = Math.max(0, Math.min(1, p));
+    const y = a0 + (a1 - a0) * p;
+    const max = scrollInfo().max();
+    return Math.max(0, Math.min(max, y));
+  }
+
+  function glideTo(target) {
+    const si = scrollInfo();
+    const max = si.max();
+    if (smoothY === null) smoothY = si.get();
+    let diff = target - smoothY;
+    if (Math.abs(diff) > window.innerHeight * 2.2) smoothY = target;
+    else if (Math.abs(diff) < 0.35) smoothY = target;
+    else smoothY += diff * 0.18;
+    if (smoothY < 0) smoothY = 0;
+    if (smoothY > max) smoothY = max;
+    si.set(smoothY);
+    expectedScroll = si.get();
+  }
+
+  function followStep() {
+    followRaf = 0;
+    if (!smoothOn || !follow || !isPlaying()) return;
+    glideTo(targetScrollForTime(currentTimeMs(), curBar));
+    followRaf = requestAnimationFrame(followStep);
+  }
+
+  function startFollow() {
+    if (!smoothOn || followRaf) return;
+    followRaf = requestAnimationFrame(followStep);
+  }
+  function stopFollow() {
+    if (followRaf) { cancelAnimationFrame(followRaf); followRaf = 0; }
+  }
+
+  function snapScroll(n) {
+    geomDirty = true;
+    const target = targetScrollForTime(currentTimeMs(), n || curBar);
+    smoothY = target;
+    const si = scrollInfo();
+    si.set(target);
+    expectedScroll = si.get();
+  }
+
+  function recenter(n, force) {
+    if (smoothOn) { snapScroll(n); return; }
+    scrollToBar(n || curBar, force);
+  }
+
+  function paintSmooth() {
+    if (!btnSmooth) return;
+    btnSmooth.classList.toggle("on", smoothOn);
+    btnSmooth.setAttribute("aria-pressed", String(smoothOn));
+    btnSmooth.title = smoothOn
+      ? "켜짐 — 재생하는 동안 악보가 시간에 맞춰 천천히 이어서 올라갑니다"
+      : "꺼짐 — 마디가 바뀔 때 그 줄로 옮겨 갑니다";
+  }
+
+  function setSmooth(on) {
+    smoothOn = !!on;
+    try { localStorage.setItem(SMOOTH_KEY, smoothOn ? "1" : "0"); } catch (e) {}
+    paintSmooth();
+    if (smoothOn) {
+      smoothY = null;
+      recenter(curBar, true);
+      if (isPlaying()) startFollow();
+    } else {
+      stopFollow();
+      recenter(curBar, true);
+    }
+  }
+
+  // ----- 재생 조작 (Player 는 시계·메트로놈 역할) -----
+  async function play() {
+    const m = mOf(curBar) || mOf(1);
+    const at = Player.playing ? Player.now() : (Player.state.pos || m.start);
+    await Player.start(at);
+    btnPlay.textContent = "재생 중";
+    btnPlay.disabled = true;
+    btnPause.disabled = false;
+    startFollow();
+    loopWatch();
+    syncFsPlay();
+  }
+
+  function pause() {
+    Player.pause();
+    btnPlay.textContent = "재생";
+    btnPlay.disabled = false;
+    btnPause.disabled = true;
+    stopFollow();
+    if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
+    syncFsPlay();
+  }
+
+  function stop() {
+    pause();
+    Player.seek(0);
+    Player.state.pos = 0;
+    curBar = 1;
+    updateNow(1);
+    recenter(1, true);
+  }
+
+  // ----- loop -----
+  let loopTimer = null;
+  function loopWatch() {
+    if (loopTimer) clearTimeout(loopTimer);
+    loopTimer = setTimeout(() => {
+      if (!Player.playing) return;
+      if (loopOn) {
+        const a = Number(loopA.value), b = Number(loopB.value);
+        const mb = mOf(b), ma = mOf(a);
+        if (mb && ma) {
+          const endMs = mb.start + mb.dur;
+          if (Player.now() >= endMs) {
+            Player.seek(ma.start);
+            Player.state.pos = ma.start;
+            Player.start(ma.start);
+            curBar = a;
+            updateNow(a);
+            if (smoothOn) snapScroll(a);
+          }
+        }
+      }
+      loopWatch();
+    }, 30);
+  }
+
+  function paintLoopMarks() {
+    const a = Number(loopA.value), b = Number(loopB.value);
+    BAR_ELEMS.forEach((el, k) => {
+      el.classList.remove("a", "b");
+      el.removeAttribute("data-mark");
+      el.classList.toggle("on-loop", loopOn && k >= a && k <= b);
+      if (loopOn && k === a) { el.classList.add("a"); el.dataset.mark = "A"; }
+      if (loopOn && k === b) { el.classList.add("b"); el.dataset.mark = "B"; }
+    });
+  }
+
+  function setLoopInputs() {
+    loopA.max = loopB.max = MAXBAR;
+    if (Number(loopA.value) > MAXBAR) loopA.value = 1;
+    if (Number(loopB.value) > MAXBAR) loopB.value = MAXBAR;
+    paintLoopMarks();
+  }
+
+  // ----- 마디 -----
+  function onBarClick(n) {
+    seekBar(n);
+    if (!isPlaying()) play();
+  }
+
+  function seekBar(n) {
+    n = Math.max(1, Math.min(MAXBAR, n));
+    curBar = n;
+    const m = mOf(n);
+    if (m) Player.seek(m.start);
+    updateNow(n);
+    recenter(n, true);
+    if (isPlaying()) startFollow();
+  }
+
+  function updateNow(n) {
+    const m = mOf(n);
+    if (elCurBar) elCurBar.textContent = String(n);
+    if (elCurMeter) elCurMeter.textContent = m ? (m.ts[0] + "/" + m.ts[1]) : "";
+    if (elCurSec) elCurSec.textContent = "스캔 악보 · " + (m && m.page ? m.page : 1) + "쪽";
+    if (pageInput && m && m.page) pageInput.value = m.page;
+    refreshTempoLabel(n);
+    BAR_ELEMS.forEach((el, k) => el.classList.toggle("on", k === n));
+    if (follow && isPlaying()) {
+      if (smoothOn) startFollow();
+      else scrollToBar(n, false);
+    }
+  }
+
+  let lastScroll = 0;
+  function scrollToBar(n, force) {
+    const el = BAR_ELEMS.get(n);
+    if (!el) return;
+    const t = Date.now();
+    if (!force && t - lastScroll < 550) return;
+    lastScroll = t;
+    try {
+      el.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" });
+    } catch (e) {
+      const r = el.getBoundingClientRect();
+      window.scrollTo(0, window.scrollY + r.top - window.innerHeight * 0.45);
+    }
+  }
+
+  // ----- dock 높이 -----
+  function syncDock() {
+    const d = document.getElementById("dock");
+    if (!d) return;
+    document.documentElement.style.setProperty("--dock-h", d.offsetHeight + "px");
+  }
+
+  // ----- boot -----
   async function boot() {
     const res = await fetch("data/score.json", { cache: "no-cache" });
     data = await res.json();
     Player.setScore(data);
+    (data.measures || []).forEach(function (m) { MEAS.set(m.n, m); });
+    MAXBAR = Math.max.apply(null, (data.measures || []).map(m => m.n));
     bars = data.bars;
-    PAGE_N = data.pages || $$("#score .page").length || 14;
-    PAGE_DUR.clear();
-    (data.measures || []).forEach(function (m) {
-      const p = m.page || 1;
-      PAGE_DUR.set(p, (PAGE_DUR.get(p) || 0) + (m.dur || 0));
-    });
     buildBars();
+    buildSystemList();
     setLoopInputs();
+    curBar = 1;
     updateNow(1);
     Player.onBar((bar) => { curBar = bar; updateNow(bar); });
-    // 스캔 악보(재생 데이터 없음) — 소리 없는 재생 버튼을 감춘다
-    if (!data.notes || !data.notes.length) {
-      const dock = document.getElementById("dock");
-      if (dock) {
-        ["btnPlay", "btnPause", "btnStop"].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = "none"; });
-        const hint = document.getElementById("hint");
-        if (hint) hint.textContent = "스캔 악보 — ▶ 스크롤 시작/정지 · 마디 이동 · 구간 반복 · 메트로놈";
-      }
-    }
-    // 미리 샘플을 받아 첫 재생을 빠르게
+    // 스캔 악보(재생 데이터 없음) — 소리 대신 스크롤·메트로놈만
+    if (btnMetro) { btnMetro.classList.add("on"); btnMetro.setAttribute("aria-pressed", "true"); Player.setMetro(true); }
+    if (btnTempoReset) btnTempoReset.disabled = (Number(tempo.value) === 100);
+    refreshTempoLabel(1);
     try { await Player.load(); } catch (e) { console.warn(e); }
-    hideHint();
-    $$("#score .page img").forEach(function (img) {
-      if (!img.complete) img.addEventListener("load", function () { measure(); if (autoOn) setScroll(scrollForProgress(autoPage, pageProgress())); });
+    $$(".page img").forEach(function (im) {
+      if (im.complete) return;
+      im.addEventListener("load", function () { geomDirty = true; if (follow && isPlaying()) recenter(curBar, true); }, { once: true });
     });
-    requestAnimationFrame(function () { measure(); paintAuto(); });
+    try { if (localStorage.getItem(SMOOTH_KEY) === "0") smoothOn = false; } catch (e) {}
+    paintSmooth();
+    syncFsPlay();
+    syncDock();
+    geomDirty = true;
+    recenter(curBar, true);
+    hideHint();
   }
 
   function buildBars() {
@@ -378,125 +491,21 @@
     paintLoopMarks();
   }
 
-  function onBarClick(n) {
-    seekBar(n);
-    if (data && data.notes && data.notes.length && !Player.playing) play();
-  }
-
-  function seekBar(n) {
-    const m = data.measures[n - 1];
-    curBar = n;
-    Player.seek(m.start);
-    updateNow(n);
-    scrollToBar(n, true);
-    if (autoOn) {
-      measure();
-      autoPage = m.page || 1;
-      autoElapsed = 0;
-      autoLast = 0;
-      expectedScroll = scTop();
-    }
-  }
-
-  function updateNow(n) {
-    const m = data.measures[n - 1];
-    elCurBar.textContent = n;
-    if (m) elCurMeter.textContent = m.ts[0] + "/" + m.ts[1];
-    refreshTempoLabel(n);
-    BAR_ELEMS.forEach((el, k) => el.classList.toggle("on", k === n));
-    if (follow && Player.playing) scrollToBar(n, false);
-  }
-
-  let lastScroll = 0;
-  function scrollToBar(n, force) {
-    const el = BAR_ELEMS.get(n);
-    if (!el) return;
-    const t = Date.now();
-    if (!force && t - lastScroll < 550) return;
-    lastScroll = t;
-    const r = el.getBoundingClientRect();
-    const dy = r.top - window.innerHeight * 0.38;
-    // 전체화면에서는 #score가 스크롤 컨테이너가 된다
-    if (isFullscreen() && elScore) {
-      elScore.scrollTo({ top: elScore.scrollTop + dy, behavior: force ? "smooth" : "auto" });
-    } else {
-      window.scrollTo({ top: window.scrollY + dy, behavior: force ? "smooth" : "auto" });
-    }
-  }
-
-  async function play() {
-    const m = data.measures[curBar - 1];
-    const at = Player.playing ? Player.now() : (Player.state.pos || m.start);
-    await Player.start(at);
-    btnPlay.textContent = "재생 중";
-    btnPlay.disabled = true;
-    btnPause.disabled = false;
-    loopWatch();
-  }
-
-  function pause() {
-    Player.pause();
-    btnPlay.textContent = "재생";
-    btnPlay.disabled = false;
-    btnPause.disabled = true;
-    if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
-  }
-
-  function stop() {
-    pause();
-    Player.seek(0);
-    Player.state.pos = 0;
-    curBar = 1;
-    updateNow(1);
-    scrollToBar(1, true);
-  }
-
-  // ----- loop -----
-  let loopTimer = null;
-  function loopWatch() {
-    if (loopTimer) clearTimeout(loopTimer);
-    loopTimer = setTimeout(() => {
-      if (!Player.playing) return;
-      if (loopOn) {
-        const a = Number(loopA.value), b = Number(loopB.value);
-        const endMs = data.measures[b - 1].start + data.measures[b - 1].dur;
-        if (Player.now() >= endMs) {
-          Player.seek(data.measures[a - 1].start);
-          Player.state.pos = data.measures[a - 1].start;
-          Player.start(data.measures[a - 1].start);
-        }
-      }
-      loopWatch();
-    }, 30);
-  }
-
-  function paintLoopMarks() {
-    const a = Number(loopA.value), b = Number(loopB.value);
-    BAR_ELEMS.forEach((el, k) => {
-      el.classList.remove("a", "b");
-      el.removeAttribute("data-mark");
-      el.classList.toggle("on-loop", loopOn && k >= a && k <= b);
-      if (loopOn && k === a) { el.classList.add("a"); el.dataset.mark = "A"; }
-      if (loopOn && k === b) { el.classList.add("b"); el.dataset.mark = "B"; }
-    });
-  }
-
-  function setLoopInputs() {
-    loopA.max = loopB.max = data.measures.length;
-    if (Number(loopA.value) > data.measures.length) loopA.value = 1;
-    if (Number(loopB.value) > data.measures.length) loopB.value = data.measures.length;
-    paintLoopMarks();
-  }
-
   // ----- wiring -----
   btnPlay.addEventListener("click", play);
   btnPause.addEventListener("click", pause);
   btnStop.addEventListener("click", () => { stop(); });
+  if (btnSmooth) btnSmooth.addEventListener("click", () => setSmooth(!smoothOn));
 
   tempo.addEventListener("input", () => {
     rate = Number(tempo.value) / 100;
-    tempoOut.textContent = tempoLabel(Number(tempo.value));
+    refreshTempoLabel(curBar);
+    if (btnTempoReset) btnTempoReset.disabled = (Number(tempo.value) === 100);
     Player.setRate(rate);
+  });
+  if (btnTempoReset) btnTempoReset.addEventListener("click", () => {
+    tempo.value = "100";
+    tempo.dispatchEvent(new Event("input"));
   });
 
   btnMetro.addEventListener("click", () => {
@@ -521,8 +530,8 @@
   });
 
   [loopA, loopB].forEach(inp => inp.addEventListener("change", () => {
-    let a = Math.max(1, Math.min(data.measures.length, Number(loopA.value) || 1));
-    let b = Math.max(1, Math.min(data.measures.length, Number(loopB.value) || data.measures.length));
+    let a = Math.max(1, Math.min(MAXBAR, Number(loopA.value) || 1));
+    let b = Math.max(1, Math.min(MAXBAR, Number(loopB.value) || MAXBAR));
     if (b < a) { const t = a; a = b; b = t; }
     loopA.value = a;
     loopB.value = b;
@@ -530,32 +539,72 @@
   }));
 
   $("#btnLoopHere").addEventListener("click", () => {
-    loopA.value = curBar;
-    if (Number(loopB.value) < curBar) loopB.value = Math.min(data.measures.length, curBar + 3);
+    const here = Math.max(1, curBar);
+    loopA.value = here;
+    if (Number(loopB.value) < here) loopB.value = Math.min(MAXBAR, here + 3);
     paintLoopMarks();
   });
 
   $$(".refs [data-midi]").forEach(b => b.addEventListener("click", () => Player.audition(Number(b.dataset.midi))));
 
+  if (btnPrev) btnPrev.addEventListener("click", () => {
+    const m = mOf(curBar);
+    const p = Math.max(1, (m && m.page ? m.page : 1) - 1);
+    seekBar(firstBarOfPage(p));
+  });
+  if (btnNext) btnNext.addEventListener("click", () => {
+    const m = mOf(curBar);
+    const cur = m && m.page ? m.page : 1;
+    const lastPage = data && data.pages ? data.pages : 14;
+    const p = Math.min(lastPage, cur + 1);
+    seekBar(firstBarOfPage(p));
+  });
+  if (pageInput) pageInput.addEventListener("change", () => {
+    const lastPage = data && data.pages ? data.pages : 14;
+    const p = Math.max(1, Math.min(lastPage, Number(pageInput.value) || 1));
+    seekBar(firstBarOfPage(p));
+  });
+
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && isFullscreen()) { exitFullscreen(); return; }
-    if (e.target.matches("input")) return;
-    if (e.code === "Space") { e.preventDefault(); toggleAuto(); }
-    if (e.code === "ArrowRight") { e.preventDefault(); seekBar(Math.min(data.measures.length, curBar + 1)); }
+    if (e.target.matches("input, select")) return;
+    if (e.code === "Space") { e.preventDefault(); isPlaying() ? pause() : play(); }
+    if (e.code === "ArrowRight") { e.preventDefault(); seekBar(Math.min(MAXBAR, curBar + 1)); }
     if (e.code === "ArrowLeft") { e.preventDefault(); seekBar(Math.max(1, curBar - 1)); }
   });
 
-  // 사용자가 직접 스크롤하면 자동 따라가기를 잠시 멈춘다
   let userScrollAt = 0;
   window.addEventListener("wheel", () => { userScrollAt = Date.now(); }, { passive: true });
   window.addEventListener("touchmove", () => { userScrollAt = Date.now(); }, { passive: true });
-  setInterval(() => { follow = Date.now() - userScrollAt > 2600; }, 900);
+  document.addEventListener("scroll", function (e) {
+    const t = e.target;
+    const main = isFullscreen()
+      ? (t === elScore)
+      : (t === document || t === document.documentElement || t === document.body);
+    if (!main) return;
+    if (Math.abs(scrollInfo().get() - expectedScroll) > 30) userScrollAt = Date.now();
+  }, { capture: true, passive: true });
+  setInterval(() => {
+    const next = Date.now() - userScrollAt > 2600;
+    if (next && !follow) { follow = true; smoothY = null; if (smoothOn) startFollow(); }
+    else if (!next) follow = false;
+  }, 900);
 
-  window.addEventListener("resize", function () {
-    measure();
-    if (autoOn) setScroll(scrollForProgress(autoPage, pageProgress()));
-  });
-  window.addEventListener("load", function () { measure(); });
+  let resizeTimer = null;
+  function onGeometryChange() {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      resizeTimer = null;
+      geomDirty = true;
+      userScrollAt = 0;
+      follow = true;
+      syncDock();
+      if (isPlaying()) { smoothY = null; if (smoothOn) startFollow(); }
+      else recenter(curBar, true);
+    }, 180);
+  }
+  window.addEventListener("resize", onGeometryChange, { passive: true });
+  window.addEventListener("orientationchange", onGeometryChange, { passive: true });
 
   function hideHint() { setTimeout(() => { const h = $("#hint"); if (h) h.style.opacity = "0.55"; }, 9000); }
 
@@ -567,11 +616,11 @@
   window.ChukhyangApp = {
     state: function () {
       return {
-        autoOn: autoOn, autoPage: autoPage, autoElapsed: Math.round(autoElapsed),
-        rate: rate, fullscreen: isFullscreen(), curBar: curBar, scrollTop: scTop(),
-        pageCount: PAGE_N, pages: Array.from(PAGE_DUR.entries())
+        autoOn: isPlaying(), rate: rate, fullscreen: isFullscreen(), curBar: curBar,
+        scrollTop: scrollInfo().get(), pageCount: data && data.pages ? data.pages : 14,
+        smoothOn: smoothOn
       };
     },
-    autoStart: autoStart, autoStop: autoStop, measure: measure
+    autoStart: play, autoStop: pause, measure: function () { geomDirty = true; }
   };
 })();

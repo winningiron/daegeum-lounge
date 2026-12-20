@@ -273,6 +273,8 @@
   let curPage = 1;
   let curSec = SECTIONS[0];
   let followPage = true;
+  let smoothOn = true;             // 부드러운 연속 스크롤(백대웅 채보와 같은 '↕ 부드럽게' 토글)
+  let loopOn = false;              // 쪽 구간 반복
 
   // ---------- 메트로놈 ----------
   const M = {
@@ -369,7 +371,7 @@
     schedule();
     if (window.ScreenWake) window.ScreenWake.hold('metro', true);   // 메트로놈에 맞춰 연주하는 동안 화면 유지
     const btn = $('#btnMetro');
-    btn.textContent = '메트로놈 정지';
+    btn.classList.add('on');
     btn.setAttribute('aria-pressed', 'true');
   }
 
@@ -379,7 +381,7 @@
     if (window.ScreenWake) window.ScreenWake.hold('metro', false);
     M.dots.forEach((d) => d.classList.remove('on', 'strong'));
     const btn = $('#btnMetro');
-    btn.textContent = '메트로놈 시작';
+    btn.classList.remove('on');
     btn.setAttribute('aria-pressed', 'false');
   }
 
@@ -390,9 +392,18 @@
 
   function setTempo(bpm, remember) {
     M.bpm = clamp(Math.round(bpm), 20, 180);
-    $('#tempo').value = M.bpm;
-    $('#tempoOut').textContent = tempoLabel();
+    const mb = $('#metroBpm');
+    if (mb) mb.value = M.bpm;
+    const mo = $('#metroBpmOut');
+    if (mo) mo.textContent = tempoLabel();
     if (remember) M.sec.bpmUser = M.bpm;
+  }
+
+  function paintMeter() {
+    const m = $('#curMeter');
+    if (m) m.textContent = curSec.meter;
+    const s = $('#curSec');
+    if (s) s.textContent = curSec.name + ' · ' + SEC_META[curSec.name].tempo;
   }
 
   function applySection(sec, jump) {
@@ -400,26 +411,22 @@
     M.sec = sec;
     buildDots();
     setTempo(sec.bpmUser || sec.bpm);
-    $('#tempo').min = 20;
-    $('#tempo').max = 180;
-    $$('#metroSecs .chip').forEach((c) => c.classList.toggle('on', c.dataset.name === sec.name));
-    $$('#secChips .chip').forEach((c) => c.classList.toggle('on', c.dataset.name === sec.name));
-    $('#curSec').textContent = sec.name;
-    $('#fsSec').textContent = sec.name;
+    $$('#stageChips .chip').forEach((c) => c.classList.toggle('on', c.dataset.name === sec.name));
+    const sel = $('#secAll');
+    if (sel) sel.value = String(sec.page);
+    paintMeter();
     paintSpeed();
     if (jump) scrollToPage(sec.page);
   }
 
   // ---------- 전체화면 / 스크롤 컨테이너 ----------
-  const stage = document.getElementById('viewScan');
-  const scanScroll = document.getElementById('scanScroll');   // 전체화면에서 악보가 실제로 스크롤되는 상자
-  let fsMode = null;             // null | 'native' | 'fallback'
-
-  const isFs = () => !!fsMode;
-  /* 전체화면에서는 #viewScan 은 화면을 채우는 틀일 뿐 스크롤하지 않고, 그 안의
-     .scan-scroll 이 스크롤 상자다. 조작 바(#fsBar)는 그 틀 안의 절대 위치에 있어
-     스크롤과 상관없이 화면 맨 위 같은 자리에 머문다. */
-  function scEl() { return fsMode ? scanScroll : null; }
+  /* 백대웅 채보(isaenggang-sanjo)와 같은 방식: body.fs-score 를 붙이면 #score 가
+     화면 전체를 채우는 스크롤 상자가 되고, 좌상단 ▶ 스크롤 시작 / 우상단 ✕ 전체화면 나가기가
+     화면에 고정된다. 브라우저 Fullscreen API 는 함께 시도하되 실패해도 CSS 전체화면으로 동작한다. */
+  const scoreEl = document.getElementById('score');
+  const bodyEl = document.body;
+  const isFs = () => bodyEl.classList.contains('fs-score');
+  function scEl() { return isFs() ? scoreEl : null; }
   function scTop() { const s = scEl(); return s ? s.scrollTop : (window.scrollY || window.pageYOffset || 0); }
   function scViewTop() { const s = scEl(); return s ? s.getBoundingClientRect().top : 0; }
   function scHeight() { const s = scEl(); return s ? s.clientHeight : window.innerHeight; }
@@ -439,13 +446,9 @@
     return el.getBoundingClientRect().top - scViewTop() + scTop();
   }
   function headHeight() {
-    if (isFs()) {
-      // 전체화면 맨 위 조작 바에 쪽 위쪽이 가리지 않도록 그 높이만큼 띄운다
-      const bar = $('#fsBar');
-      return (bar && !bar.hidden ? bar.offsetHeight : 44) + 12;
-    }
-    const top = $('.top'), jump = $('.jumpbar'), read = $('.readbar');
-    return (top ? top.offsetHeight : 0) + (jump ? jump.offsetHeight : 0) + (read ? read.offsetHeight : 0);
+    if (isFs()) return 0;
+    const top = $('.top');
+    return top ? top.offsetHeight : 0;
   }
 
   /* 판(싱크·메트로놈)을 열고 닫아 악보가 위아래로 밀리면, 그 위치 변화를 '손으로 민 스크롤'로
@@ -522,9 +525,9 @@
     return cur;
   }
 
-  // 배속 (0.50 ~ 2.00×) — 실제 <audio> 재생 속도에 그대로 들어간다
+  // 배속 (0.60 ~ 1.40×) — 백대웅 채보와 같은 '속도' 조작 바·범위를 쓴다
   const RATE_KEY = 'sanjo.autoRate';
-  const RATE_MIN = 0.5, RATE_MAX = 2, RATE_STEP = 0.05, RATE_BTN = 0.1;
+  const RATE_MIN = 0.6, RATE_MAX = 1.4, RATE_STEP = 0.05, RATE_BTN = 0.1;
   let rate = 1;
   try {
     const saved = parseFloat(localStorage.getItem(RATE_KEY));
@@ -640,57 +643,69 @@
   }
 
   // ---------- 상태 표시 ----------
+  function syncFsPlay() {
+    const f = $('#fsPlay');
+    if (!f) return;
+    const on = drivePlaying();
+    f.textContent = on ? '⏸ 정지' : '▶ 스크롤 시작';
+    f.setAttribute('aria-pressed', on ? 'true' : 'false');
+    f.setAttribute('aria-label', on ? '재생·스크롤 정지' : '재생·스크롤 시작');
+    f.classList.toggle('on', on);
+  }
+
   function paintTransport() {
     const active = audioActive();
     const playing = active ? audioPlayingNow() : autoOn;
-    const b = $('#btnAuto');
-    if (b) {
-      b.textContent = active ? (playing ? '⏸ 정지' : '▶ 재생')
-        : (autoOn ? '⏸ 자동 스크롤 정지' : '▶ 자동 스크롤');
-      b.setAttribute('aria-pressed', playing ? 'true' : 'false');
-      b.classList.toggle('on', playing);
+    const b = $('#btnPlay');
+    if (b) { b.textContent = playing ? '재생 중' : '재생'; b.disabled = playing; }
+    const p = $('#btnPause');
+    if (p) p.disabled = !playing;
+    const sm = $('#btnSmooth');
+    if (sm) {
+      sm.classList.toggle('on', smoothOn);
+      sm.setAttribute('aria-pressed', String(smoothOn));
+      sm.title = smoothOn
+        ? '켜짐 — 재생하는 동안 악보가 시간에 맞춰 천천히 이어서 올라갑니다'
+        : '꺼짐 — 다음 줄로 옮겨 갑니다';
     }
-    const f = $('#fsAuto');
-    if (f) {
-      f.textContent = active ? (playing ? '⏸ 정지' : '▶ 재생')
-        : (autoOn ? '⏸ 정지' : '▶ 스크롤 시작');
-      f.setAttribute('aria-pressed', playing ? 'true' : 'false');
-      f.classList.toggle('on', playing);
+    syncFsPlay();
+    // 소리 칩 — 🎧 개인 음원 / 🔇 악보만
+    const realOn = !!(hasKey() && au.linked && !au.error);
+    const sr = $('#srcReal');
+    if (sr) {
+      sr.classList.toggle('on', realOn);
+      sr.setAttribute('aria-pressed', realOn ? 'true' : 'false');
+      sr.setAttribute('aria-busy', au.loading ? 'true' : 'false');
     }
-    const l = $('#btnLink');
-    if (l) {
-      l.classList.remove('on', 'needkey');
-      l.setAttribute('aria-busy', 'false');
+    const so = $('#srcOff');
+    if (so) {
+      so.classList.toggle('on', !realOn);
+      so.setAttribute('aria-pressed', !realOn ? 'true' : 'false');
+    }
+    const hint = $('#srcHint');
+    if (hint) {
+      hint.classList.remove('needkey');
       if (!hasKey()) {
-        l.textContent = '개인 전용 키 필요';
-        l.classList.add('needkey');
-        l.setAttribute('aria-pressed', 'false');
-        l.title = '개인 전용 음원입니다 · 전용 링크(#k=…)로 한 번 열면 이 브라우저에 키가 저장됩니다';
+        hint.textContent = '🔑 키 필요';
+        hint.title = '개인 전용 음원입니다 · 전용 링크(#k=…)로 한 번 열면 이 브라우저에 키가 저장됩니다';
       } else if (au.loading) {
-        l.textContent = '⏳ 음원 준비 중';
-        l.setAttribute('aria-busy', 'true');
-        l.setAttribute('aria-pressed', 'false');
-        l.title = '암호화된 음원을 불러와 복호화하는 중입니다';
+        hint.textContent = '⏳ 준비 중';
+        hint.title = '암호화된 음원을 불러와 복호화하는 중입니다';
       } else if (au.error) {
-        l.textContent = au.error === 'decrypt' ? '⚠ 키 확인 필요' : '⚠ 음원 다시 불러오기';
-        l.classList.add('needkey');
-        l.setAttribute('aria-pressed', 'false');
-        l.title = au.error === 'decrypt' ? '저장된 키로 음원을 열지 못했습니다 · 새 전용 링크로 다시 열어 주세요' : '음원을 다시 불러옵니다';
+        hint.textContent = au.error === 'decrypt' ? '⚠ 키 확인' : '⚠ 다시 불러오기';
+        hint.title = au.error === 'decrypt' ? '저장된 키로 음원을 열지 못했습니다 · 새 전용 링크로 다시 열어 주세요' : '음원을 다시 불러옵니다';
+      } else if (au.ready && !au.linked) {
+        hint.textContent = '🔇 악보만';
+        hint.title = '▶ 재생을 누르면 타이머로 천천히 내려갑니다';
       } else if (au.ready) {
-        l.textContent = au.linked ? '🔊 음원' : '🔇 악보만';
-        l.classList.toggle('on', !!au.linked);
-        l.setAttribute('aria-pressed', au.linked ? 'true' : 'false');
-        l.title = '개인 전용 음원을 켜고 끕니다';
+        hint.textContent = '';
+        hint.title = '';
       } else {
-        l.textContent = '⏳ 음원 준비 중';
-        l.setAttribute('aria-busy', 'true');
+        hint.textContent = '⏳ 준비 중';
       }
     }
   }
   function paintClock() {
-    const t = scoreTimeNow();
-    const b = $('#fsTime');
-    if (b) b.textContent = fmtClockLong(t);
     paintSpeed();
     if ($('#syncPanel') && !$('#syncPanel').hidden) paintSyncHint();
   }
@@ -703,20 +718,17 @@
     const t = scoreTimeNow();
     const basis = sec.name + ' 1장단 ' + meta.per.toFixed(2) + '초(' + meta.tempo + ', 백대웅) · 음원 ' +
       fmtClockLong(secStart[i]) + '~' + fmtClockLong(secEnd[i]) + (audioActive() ? ' · 실음원' : ' · 악보만');
-    const out = $('#spdOut');
+    const out = $('#tempoOut');
     if (out) {
-      const wide = window.innerWidth >= 560;
-      out.textContent = (wide ? sec.name + ' · ' : '') + '1쪽 ' + fmtClock(perPage) + ' · ' + fmtRate() +
-        ' · ' + fmtClockLong(t) + (wide ? ' / ' + fmtClockLong(SRC_DUR) : '');
-      out.title = basis + ' · 쪽 평균 ' + px.toFixed(1) + 'px/s · 47% 자리로 쭉 흐름';
+      const base = audioActive() ? '실제 음원' : (sec.name + ' ' + meta.tempo);
+      out.textContent = fmtRate() + ' · ' + base;
+      out.title = basis + ' · 1쪽 ' + fmtClock(perPage) + ' · 지금 ' + fmtClockLong(t) +
+        ' / ' + fmtClockLong(SRC_DUR) + ' · 쪽 평균 ' + px.toFixed(1) + 'px/s · 47% 자리로 쭉 흐름';
     }
-    const f = $('#fsSpdOut');
-    if (f) {
-      f.textContent = fmtRate();
-      f.title = basis + ' · 쪽 평균 ' + px.toFixed(1) + 'px/s';
-    }
-    const spd = $('#spd');
-    if (spd && Number(spd.value) !== rate) spd.value = rate;
+    const tempo = $('#tempo');
+    if (tempo && Number(tempo.value) !== Math.round(rate * 100)) tempo.value = String(Math.round(rate * 100));
+    const rst = $('#btnTempoReset');
+    if (rst) rst.disabled = (Math.round(rate * 100) === 100);
   }
   function setRate(v, opts) {
     const r = clamp(Math.round(v / RATE_STEP) * RATE_STEP, RATE_MIN, RATE_MAX);
@@ -725,7 +737,7 @@
     applyRate();
     paintSpeed();
     if (opts && opts.announce) {
-      toast('배속 ' + fmtRate() + ' · 1쪽 ' + fmtClock(pageTimeSec(curPage) / rate));
+      toast('속도 ' + fmtRate() + ' · 1쪽 ' + fmtClock(pageTimeSec(curPage) / rate));
     }
   }
 
@@ -850,6 +862,13 @@
     if (window.ScreenWake) window.ScreenWake.hold('auto', false);
     if (ended) toast('마지막 쪽까지 내려왔습니다');
   }
+  function loopBounds() {
+    let a = clamp(Math.round(Number($('#loopA') && $('#loopA').value) || 1), 1, PAGES);
+    let b = clamp(Math.round(Number($('#loopB') && $('#loopB').value) || PAGES), 1, PAGES);
+    if (b < a) { const t = a; a = b; b = t; }
+    return { a: a, b: b };
+  }
+
   function autoStep(ts) {
     if (!autoOn) return;
     if (!autoLast) autoLast = ts;
@@ -865,6 +884,11 @@
     if (!(dt > 0)) dt = 0;
     if (dt > 0.3) dt = 0.3;
     autoT += dt * rate;
+    if (loopOn) {
+      const lb = loopBounds();
+      const endT = (pageStart[lb.b + 1] != null) ? pageStart[lb.b + 1] : totalTime;
+      if (autoT >= endT) autoT = pageStart[lb.a] || 0;
+    }
     if (autoT > totalTime) autoT = totalTime;
     const sec = sectionOfPage(pageAtTime(autoT));
     if (sec !== autoSec) {
@@ -874,12 +898,17 @@
       toast(sec.name + ' · 1장단 ' + m.per.toFixed(2) + '초 (' + m.tempo + ')');
     }
     const target = scrollAtTime(autoT);
-    if (smoothY === null) smoothY = target;
-    const diff = target - smoothY;
-    if (Math.abs(diff) > scHeight() * 2.2) smoothY = target;
-    else if (Math.abs(diff) < 0.2) smoothY = target;
-    else smoothY += diff * (1 - Math.exp(-dt / 0.26));
-    setScroll(smoothY);
+    if (!smoothOn) {
+      smoothY = target;
+      setScroll(target);
+    } else {
+      if (smoothY === null) smoothY = target;
+      const diff = target - smoothY;
+      if (Math.abs(diff) > scHeight() * 2.2) smoothY = target;
+      else if (Math.abs(diff) < 0.2) smoothY = target;
+      else smoothY += diff * (1 - Math.exp(-dt / 0.26));
+      setScroll(smoothY);
+    }
     if (autoT >= totalTime && Math.abs(target - scTop()) < 1.2) { autoStop(true); return; }
     autoRaf = requestAnimationFrame(autoStep);
   }
@@ -898,6 +927,12 @@
     if (!holdDrive && smoothY !== null && now() > ignoreManualUntil && Math.abs(scTop() - expectedScroll) > 2) startManualHold();
 
     if (playing) {
+      // 쪽 구간 반복 — 끝 쪽이 끝나는 시각에 시작 쪽 처음으로 돌아간다
+      if (loopOn) {
+        const lb = loopBounds();
+        const endT = (pageStart[lb.b + 1] != null) ? pageStart[lb.b + 1] : totalTime;
+        if (t >= endT - 0.03) { seekAudio(pageStart[lb.a] || 0); autoT = pageStart[lb.a] || 0; resetShift(); }
+      }
       autoT = t;
       const sec = sectionOfPage(pageAtTime(t));
       if (sec !== autoSec) {
@@ -906,13 +941,18 @@
         toast(sec.name + ' · ' + fmtClockLong(secStart[SECTIONS.indexOf(sec)]) + '부터');
       }
       if (!holdDrive) {
-        if (smoothY === null) smoothY = scTop();
         const target = scrollAtTime(t);
-        const diff = target - smoothY;
-        if (Math.abs(diff) > scHeight() * 2.2) smoothY = target;
-        else if (Math.abs(diff) < 0.2) smoothY = target;
-        else smoothY += diff * (1 - Math.exp(-dt / 0.28));
-        setScroll(smoothY);
+        if (!smoothOn) {
+          smoothY = target;
+          setScroll(target);
+        } else {
+          if (smoothY === null) smoothY = scTop();
+          const diff = target - smoothY;
+          if (Math.abs(diff) > scHeight() * 2.2) smoothY = target;
+          else if (Math.abs(diff) < 0.2) smoothY = target;
+          else smoothY += diff * (1 - Math.exp(-dt / 0.28));
+          setScroll(smoothY);
+        }
       }
       audioAgain();
     }
@@ -921,13 +961,52 @@
   function audioAgain() { if (!au.raf && audioActive()) au.raf = requestAnimationFrame(audioTick); }
 
   // ---------- 재생 / 정지 / 이동 ----------
-  function playToggle() {
+  // 백대웅 채보(isaenggang-sanjo)와 같은 [재생][일시정지][처음부터] 흐름
+  function play() {
     if (audioActive()) {
-      if (audioPlayingNow()) pauseAudio(); else playAudio();
+      if (!audioPlayingNow()) playAudio();
+      paintTransport();
       return;
     }
     if (au.loading) { toast('음원을 준비하는 중입니다 · 잠시 뒤 다시 눌러 주세요'); return; }
-    if (autoOn) autoStop(false); else autoStart();
+    if (!autoOn) autoStart();
+    paintTransport();
+  }
+  function pause() {
+    if (audioActive()) {
+      if (audioPlayingNow()) pauseAudio();
+    } else if (autoOn) autoStop(false);
+    paintTransport();
+  }
+  function stop() {
+    pause();
+    autoT = 0;
+    autoSec = SECTIONS[0];
+    if (audioActive()) seekAudio(0);
+    smoothY = null;
+    setCurPage(1, true);
+    scrollToPage(1, { instant: true });
+    paintClock();
+    paintTransport();
+  }
+  function playToggle() {
+    if (drivePlaying()) pause(); else play();
+  }
+
+  function setSmooth(on) {
+    smoothOn = !!on;
+    try { localStorage.setItem(SMOOTH_KEY, smoothOn ? '1' : '0'); } catch (e) { /* 무시 */ }
+    paintSmooth();
+    smoothY = smoothOn ? null : scTop();
+  }
+  function paintSmooth() {
+    const b = $('#btnSmooth');
+    if (!b) return;
+    b.classList.toggle('on', smoothOn);
+    b.setAttribute('aria-pressed', String(smoothOn));
+    b.title = smoothOn
+      ? '켜짐 — 재생하는 동안 악보가 시간에 맞춰 천천히 이어서 올라갑니다'
+      : '꺼짐 — 다음 줄로 옮겨 갑니다';
   }
 
   function setLinked(on) {
@@ -947,7 +1026,7 @@
     }
     try { localStorage.setItem(LINK_KEY, au.linked ? '1' : '0'); } catch (e) { /* 무시 */ }
     paintTransport(); paintSpeed(); paintClock();
-    toast(on ? '개인 전용 음원에 맞춰 악보가 움직입니다' : '음원 없이 악보만 스크롤합니다 · ▶ 자동 스크롤');
+    toast(on ? '🎧 개인 음원에 맞춰 악보가 움직입니다' : '🔇 악보만 — ▶ 재생으로 타이머 스크롤합니다');
   }
 
   // 악보 시각 t 로 이동 (음원이 있으면 음원도 함께)
@@ -977,6 +1056,7 @@
         '<div class="badge' + (sec ? ' sec' : '') + '">' + (sec ? sec.name + ' · ' : '') + p + '쪽</div>' +
         '</figure>';
     }
+    html += '<p class="copyright">이용구 채보 · 1989. 8. 19</p><div class="tail" id="tail" aria-hidden="true"></div>';
     wrap.innerHTML = html;
     $$('#score img').forEach((img) => { if (!img.complete) img.addEventListener('load', measure); });
   }
@@ -1014,18 +1094,17 @@
   function setCurPage(p, fromJump) {
     if (curPage === p && fromJump !== true) return;
     curPage = p;
-    $('#pageInput').value = p;
-    $('#curPage').textContent = p;
-    $('#fsPage').textContent = p;
+    const pi = $('#pageInput'); if (pi) pi.value = p;
+    const cp = $('#curPage'); if (cp) cp.textContent = p;
     const sec = sectionOfPage(p);
     if (sec !== curSec) {
       if (followPage) {
         applySection(sec, false);
       } else {
         curSec = sec;
-        $('#curSec').textContent = sec.name;
-        $('#fsSec').textContent = sec.name;
-        $$('#secChips .chip').forEach((c) => c.classList.toggle('on', c.dataset.name === sec.name));
+        paintMeter();
+        $$('#stageChips .chip').forEach((c) => c.classList.toggle('on', c.dataset.name === sec.name));
+        const sel = $('#secAll'); if (sel) sel.value = String(sec.page);
         paintSpeed();
       }
     }
@@ -1065,84 +1144,64 @@
     });
   }
 
-  // ---------- 전체화면 ----------
-  let fsReturnPage = 0;   // 전체화면을 드나들 때 돌아갈 쪽(전환 중 쪽 번호가 초기화되기 전에 잡아 둔다)
-  function afterFsChange(on) {
-    const target = fsReturnPage || curPage;
-    fsReturnPage = 0;
-    $('#fsBar').hidden = !on;
-    stage.classList.toggle('fs-on', on);
-    if (scanScroll) scanScroll.scrollTop = 0;
-    document.documentElement.classList.toggle('fs-open', on);
-    const b = $('#btnFs');
-    b.textContent = on ? '⤢ 전체화면 끄기' : '⛶ 전체화면';
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.classList.toggle('on', on);
-    const align = () => {
-      measure();
-      if (drivePlaying()) {
-        autoSec = sectionOfPage(pageAtTime(autoT));
-        smoothY = null;
-        setScroll(scrollAtTime(autoT));
-        setCurPage(pageAtTime(autoT), true);
-      } else {
-        scrollToPage(target, { instant: true });
-      }
-      paintSpeed();
-    };
-    requestAnimationFrame(align);
-    // 전환 뒤 레이아웃이 한 번 더 자리 잡는 경우(모바일 주소창 등)를 한 번 더 맞춘다
-    setTimeout(() => { if (!!isFs() === !!on) align(); }, 280);
-    resetIdle();
+  // ---------- 전체화면 (백대웅 채보와 같은 CSS 전체화면 + Screen Wake Lock) ----------
+  function alignAfterFs(targetPage) {
+    syncHeights();
+    measure();
+    if (drivePlaying()) {
+      autoSec = sectionOfPage(pageAtTime(autoT));
+      smoothY = null;
+      setScroll(scrollAtTime(autoT));
+      setCurPage(pageAtTime(autoT), true);
+    } else {
+      const keep = clamp(Number(targetPage) || curPage, 1, PAGES);
+      setCurPage(keep, true);
+      // 전체화면을 여닫는 순간 #score 스크롤이 0이 되므로, 보던 쪽으로 곧바로 다시 맞춘다
+      const el = document.getElementById('p' + keep);
+      if (el) { setScroll(posOf(el) - headHeight()); }
+    }
+    paintSpeed();
+    paintTransport();
   }
 
-  async function enterFs() {
+  function enterFullscreen() {
     if (isFs()) return;
-    fsReturnPage = curPage;
-    let native = false;
-    if (stage.requestFullscreen) {
-      try {
-        await stage.requestFullscreen({ navigationUI: 'hide' });
-        native = document.fullscreenElement === stage;
-      } catch (e) { native = false; }
-    }
-    if (native) {
-      fsMode = 'native';
-    } else {
-      fsMode = 'fallback';
-      stage.classList.add('is-fs');
-      document.documentElement.classList.add('fs-lock');
-    }
-    afterFsChange(true);
+    const keep = curPage;
+    if (window.ScreenWake) window.ScreenWake.hold('fs', true);   // 전체화면으로 악보를 보는 동안 화면 유지
+    bodyEl.classList.add('fs-score');
+    const b = $('#btnFs');
+    if (b) b.setAttribute('aria-expanded', 'true');
+    const de = document.documentElement;
+    try {
+      if (de.requestFullscreen) { const p = de.requestFullscreen({ navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); }
+      else if (de.webkitRequestFullscreen) de.webkitRequestFullscreen();
+    } catch (e) { /* Fullscreen API 미지원·거부 시 CSS 전체화면으로 계속 */ }
+    requestAnimationFrame(() => requestAnimationFrame(() => alignAfterFs(keep)));
+    setTimeout(() => { if (isFs()) alignAfterFs(keep); }, 280);
   }
 
-  function exitFs() {
+  function exitFullscreen() {
     if (!isFs()) return;
-    fsReturnPage = curPage;
-    if (fsMode === 'native' && document.exitFullscreen) {
-      document.exitFullscreen().catch(() => {
-        fsMode = null;
-        stage.classList.remove('is-fs');
-        document.documentElement.classList.remove('fs-lock');
-        afterFsChange(false);
-      });
-    } else {
-      fsMode = null;
-      stage.classList.remove('is-fs');
-      document.documentElement.classList.remove('fs-lock');
-      afterFsChange(false);
-    }
+    const keep = curPage;
+    if (window.ScreenWake) window.ScreenWake.hold('fs', false);
+    bodyEl.classList.remove('fs-score');
+    const b = $('#btnFs');
+    if (b) b.setAttribute('aria-expanded', 'false');
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); }
+      else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } catch (e) {}
+    requestAnimationFrame(() => requestAnimationFrame(() => alignAfterFs(keep)));
+    setTimeout(() => { if (!isFs()) alignAfterFs(keep); }, 280);
   }
 
-  // 전체화면 조작 바가 가만히 있으면 흐려진다
-  let idleTimer = 0;
-  function resetIdle() {
-    const bar = $('#fsBar');
-    if (!bar) return;
-    bar.classList.remove('dim');
-    if (idleTimer) clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => { if (isFs()) bar.classList.add('dim'); }, 5000);
+  function onNativeFsChange() {
+    if (!isFs()) return;
+    const active = document.fullscreenElement || document.webkitFullscreenElement;
+    if (!active) exitFullscreen();
   }
+
+  function resetIdle() { /* 백대웅 채보 전체화면에는 자동 흐림 없음 — 호환용 빈 함수 */ }
 
   // ---------- 안내 토스트 ----------
   let toastTimer = 0;
@@ -1302,8 +1361,11 @@
     const info = $('#syncInfo');
     if (info) {
       const any = syncStore.starts.some((v) => v != null) || syncStore.anchors.length > 0;
+      const nAnc = cleanAnchors(secStart).length;
       info.textContent = '음원 ' + fmtClockLong(SRC_DUR) + ' · 백대웅 비율 기본 배분' +
         (any ? ' · 손으로 맞춘 기준 있음' : '');
+      const ri = $('#syncRowInfo');
+      if (ri) ri.textContent = (any ? '보정 있음' : '기본 배분') + (nAnc ? ' · 앵커 ' + nAnc + '개' : '');
     }
     paintSyncHint();
   }
@@ -1421,13 +1483,10 @@
 
   // ---------- 시작 ----------
   function syncHeights() {
-    const top = $('.top'), jump = $('.jumpbar'), read = $('.readbar'), dock = $('#dock');
+    const top = $('.top'), dock = $('#dock');
     const root = document.documentElement.style;
-    if (top) root.setProperty('--h-top', top.offsetHeight + 'px');
-    if (jump) root.setProperty('--h-jump', jump.offsetHeight + 'px');
-    if (read) root.setProperty('--h-read', read.offsetHeight + 'px');
+    if (top) root.setProperty('--head-h', top.offsetHeight + 'px');
     if (dock) root.setProperty('--dock-h', dock.offsetHeight + 'px');
-    root.setProperty('--head-h', headHeight() + 'px');
   }
   function onLinkClick() {
     if (!hasKey()) {
@@ -1445,7 +1504,7 @@
       }
       return;
     }
-    if (au.ready) setLinked(!au.linked);
+    if (au.ready) setLinked(true);
     resetIdle();
   }
 
@@ -1455,53 +1514,50 @@
     bindAudio();
     renderPages();
 
-    $('#secChips').innerHTML = SECTIONS.map((s) =>
+    // 장단 칩 · 구간 select (백대웅 채보와 같은 줄)
+    $('#stageChips').innerHTML = SECTIONS.map((s) =>
       '<button type="button" class="chip" data-name="' + s.name + '" data-page="' + s.page + '">' +
       s.name + '<em>' + s.page + '쪽</em></button>').join('');
-    $('#metroSecs').innerHTML = SECTIONS.map((s) =>
-      '<button type="button" class="chip" data-name="' + s.name + '">' + s.name + '</button>').join('');
-
-    $$('#secChips .chip').forEach((b) => b.addEventListener('click', () => {
+    const secSel = $('#secAll');
+    if (secSel) {
+      secSel.innerHTML = SECTIONS.map((s) =>
+        '<option value="' + s.page + '">' + s.page + '쪽 · ' + s.name + ' (' + s.meter + ')</option>').join('');
+      secSel.addEventListener('change', () => {
+        const sec = SECTIONS.find((s) => String(s.page) === String(secSel.value));
+        if (sec) applySection(sec, true);
+      });
+    }
+    $$('#stageChips .chip').forEach((b) => b.addEventListener('click', () => {
       const sec = SECTIONS.find((s) => s.name === b.dataset.name);
-      applySection(sec, true);
-    }));
-    $$('#metroSecs .chip').forEach((b) => b.addEventListener('click', () => {
-      const sec = SECTIONS.find((s) => s.name === b.dataset.name);
-      M.sec.bpmUser = null;
-      applySection(sec, false);
-      if (M.on) { metroStop(); metroStart(); }
+      if (sec) applySection(sec, true);
     }));
 
     $('#btnPrev').addEventListener('click', () => scrollToPage(curPage - 1));
     $('#btnNext').addEventListener('click', () => scrollToPage(curPage + 1));
     $('#pageInput').addEventListener('change', (e) => scrollToPage(Number(e.target.value) || 1));
 
-    // 전체화면
-    $('#btnFs').addEventListener('click', () => { isFs() ? exitFs() : enterFs(); });
-    $('#fsExit').addEventListener('click', exitFs);
-    document.addEventListener('fullscreenchange', () => {
-      if (fsMode === 'native' && document.fullscreenElement !== stage) {
-        fsMode = null;
-        document.documentElement.classList.remove('fs-lock');
-        afterFsChange(false);
-      }
-    });
+    // 전체화면 (백대웅 채보와 같은 전체화면 버튼·플로팅 버튼)
+    $('#btnFs').addEventListener('click', enterFullscreen);
+    $('#fsExit').addEventListener('click', exitFullscreen);
+    document.addEventListener('fullscreenchange', onNativeFsChange);
+    document.addEventListener('webkitfullscreenchange', onNativeFsChange);
 
-    // 재생·배속·음원
-    $('#btnAuto').addEventListener('click', playToggle);
-    $('#fsAuto').addEventListener('click', () => { playToggle(); resetIdle(); });
-    $('#btnLink').addEventListener('click', onLinkClick);
-    const spd = $('#spd');
-    spd.value = rate;
-    spd.addEventListener('input', (e) => setRate(Number(e.target.value)));
-    spd.addEventListener('change', () => setRate(rate, { announce: true }));
-    $('#spdDown').addEventListener('click', () => setRate(rate - RATE_BTN, { announce: true }));
-    $('#spdUp').addEventListener('click', () => setRate(rate + RATE_BTN, { announce: true }));
-    $('#fsSpdDown').addEventListener('click', () => { setRate(rate - RATE_BTN, { announce: true }); resetIdle(); });
-    $('#fsSpdUp').addEventListener('click', () => { setRate(rate + RATE_BTN, { announce: true }); resetIdle(); });
-    $('#fsPrev').addEventListener('click', () => { scrollToPage(curPage - 1); resetIdle(); });
-    $('#fsNext').addEventListener('click', () => { scrollToPage(curPage + 1); resetIdle(); });
-    stage.addEventListener('pointerdown', resetIdle);
+    // 재생·속도·소리
+    $('#btnPlay').addEventListener('click', play);
+    $('#btnPause').addEventListener('click', pause);
+    $('#btnStop').addEventListener('click', stop);
+    $('#btnSmooth').addEventListener('click', () => setSmooth(!smoothOn));
+    $('#fsPlay').addEventListener('click', () => { playToggle(); });
+    $('#srcReal').addEventListener('click', onLinkClick);
+    $('#srcOff').addEventListener('click', () => {
+      if (au.ready) { if (au.linked) setLinked(false); }
+      else toast('개인 전용 키가 없어 악보만(타이머 스크롤)으로 동작합니다');
+    });
+    const tempo = $('#tempo');
+    tempo.value = String(Math.round(rate * 100));
+    tempo.addEventListener('input', (e) => setRate(Number(e.target.value) / 100));
+    tempo.addEventListener('change', () => setRate(rate, { announce: true }));
+    $('#btnTempoReset').addEventListener('click', () => { tempo.value = '100'; setRate(1, { announce: true }); });
 
     // 싱크 맞춤
     const panel = $('#syncPanel');
@@ -1518,6 +1574,9 @@
     $('#markHere').addEventListener('click', captureAnchor);
     $('#syncCopy').addEventListener('click', copySyncTable);
     $('#syncReset').addEventListener('click', syncReset);
+    $('#btnSyncHere').addEventListener('click', captureAnchor);
+    $('#btnSyncClear').addEventListener('click', syncReset);
+    $('#btnSyncExport').addEventListener('click', copySyncTable);
     $('#syncList').addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -1528,13 +1587,14 @@
     });
 
     // 메트로놈
-    $('#tempo').addEventListener('input', (e) => {
+    const mbpm = $('#metroBpm');
+    mbpm.addEventListener('input', (e) => {
       setTempo(Number(e.target.value), true);
       if (M.on) { M.nextTime = 0; }
     });
-    $('#btnTempoUp').addEventListener('click', () => { setTempo(M.bpm + 2, true); if (M.on) M.nextTime = 0; });
-    $('#btnTempoDown').addEventListener('click', () => { setTempo(M.bpm - 2, true); if (M.on) M.nextTime = 0; });
-    $('#btnTempoReset').addEventListener('click', () => { M.sec.bpmUser = null; setTempo(M.sec.bpm, false); if (M.on) M.nextTime = 0; });
+    $('#btnMetroBpmUp').addEventListener('click', () => { setTempo(M.bpm + 2, true); if (M.on) M.nextTime = 0; });
+    $('#btnMetroBpmDown').addEventListener('click', () => { setTempo(M.bpm - 2, true); if (M.on) M.nextTime = 0; });
+    $('#btnMetroBpmReset').addEventListener('click', () => { M.sec.bpmUser = null; setTempo(M.sec.bpm, false); if (M.on) M.nextTime = 0; });
 
     $('#btnMetro').addEventListener('click', () => { M.on ? metroStop() : metroStart(); });
     $('#metroVol').addEventListener('input', (e) => {
@@ -1554,17 +1614,27 @@
       e.currentTarget.setAttribute('aria-pressed', followPage ? 'true' : 'false');
     });
 
-    // dock 접기/펴기
-    const dock = $('#dock');
-    $('#grip').addEventListener('click', () => { dock.classList.toggle('open'); reanchorLayout(); });
+    // 구간 반복 (쪽 시작~끝)
+    $('#btnLoop').addEventListener('click', () => {
+      loopOn = !loopOn;
+      $('#btnLoop').classList.toggle('on', loopOn);
+      $('#btnLoop').setAttribute('aria-pressed', String(loopOn));
+      toast(loopOn ? ('구간 반복 ' + loopBounds().a + '~' + loopBounds().b + '쪽') : '구간 반복 꺼짐');
+    });
+    [$('#loopA'), $('#loopB')].forEach((inp) => inp.addEventListener('change', () => {
+      const lb = loopBounds();
+      $('#loopA').value = lb.a; $('#loopB').value = lb.b;
+    }));
+    $('#btnLoopHere').addEventListener('click', () => {
+      $('#loopA').value = curPage;
+      if (Number($('#loopB').value) < curPage) $('#loopB').value = Math.min(PAGES, curPage + 1);
+    });
 
     bindTapTurn();
     bindManualScroll();
-    $('#btnFollow').classList.add('on');
     applySection(SECTIONS[0], false);
     window.addEventListener('scroll', onScroll, { passive: true });
-    stage.addEventListener('scroll', onScroll, { passive: true });
-    if (scanScroll) scanScroll.addEventListener('scroll', onScroll, { passive: true });
+    scoreEl.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', () => {
       syncHeights();
       measure();
@@ -1574,20 +1644,22 @@
     });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { syncHeights(); measure(); });
 
-    // 키보드: ←/→ 쪽 넘김, Space 재생/정지
+    // 키보드: ←/→ 쪽 넘김, Space 재생/정지, Esc 전체화면
     document.addEventListener('keydown', (e) => {
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       if (e.key === 'ArrowRight') { scrollToPage(curPage + 1); e.preventDefault(); }
       else if (e.key === 'ArrowLeft') { scrollToPage(curPage - 1); e.preventDefault(); }
       else if (e.key === ' ' || e.key === 'Spacebar') { playToggle(); e.preventDefault(); }
-      else if (e.key === 'Escape' && isFs()) { exitFs(); }
+      else if (e.key === 'Escape' && isFs()) { exitFullscreen(); }
     });
 
+    try { if (localStorage.getItem(SMOOTH_KEY) === '0') smoothOn = false; } catch (e) { /* 무시 */ }
+    paintSmooth();
     paintSync();
     paintTransport();
     syncHeights();
-    requestAnimationFrame(() => { syncHeights(); measure(); paintSync(); paintSpeed(); paintClock(); });
+    requestAnimationFrame(() => { syncHeights(); measure(); paintSync(); paintSpeed(); paintClock(); paintTransport(); });
     onScroll();
     paintClock();
     if (au.keyB64) loadAudio();
@@ -1602,7 +1674,11 @@
     get section() { return curSec; },
     get autoOn() { return autoOn; },
     get rate() { return rate; },
-    get fsMode() { return fsMode; },
+    get fsMode() { return isFs() ? 'css' : null; },
+    get fullscreen() { return isFs(); },
+    get playing() { return drivePlaying(); },
+    get smoothOn() { return smoothOn; },
+    play, pause, stop, setSmooth,
     pagePxPerSec, setRate, scrollToPage, autoStart, autoStop,
     K_READ, scrollAtTime, timeAtScroll, pageAtTime, pageStart, anchor,
     get totalTime() { return totalTime; },

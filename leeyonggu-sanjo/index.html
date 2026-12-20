@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>이생강류 대금산조 · 이용구 채보 손사보 35쪽 · 대금 연습</title>
-<meta name="description" content="이용구가 1989년 8월 손으로 채보한 《이생강류 대금산조》 35쪽. 개인 전용 음원을 틀면 장단과 화면 읽기 위치에 맞춰 악보가 따라 내려가고, 악보를 손으로 밀거나 쪽을 고르면 음원도 그 자리로 이동합니다. 전체화면·장단 바로가기·배속·싱크 맞춤과 장단별 메트로놈.">
+<meta name="description" content="이용구가 1989년 8월 손으로 채보한 《이생강류 대금산조》 35쪽. 백대웅 채보 이생강류 대금산조와 같은 조작 바에서 개인 전용 음원(또는 악보만 스크롤)·속도·장단/쪽 이동·메트로놈·구간 반복·싱크 맞춤·전체화면을 씁니다.">
 <meta name="theme-color" content="#fbfaf6">
-<link rel="stylesheet" href="assets/style.css?v=18">
+<link rel="stylesheet" href="assets/style.css?v=19">
 </head>
 <body>
 
@@ -14,34 +14,92 @@
   <div class="tit">
     <h1>이생강류 대금산조</h1>
     <p>이용구 채보 (1989. 8. 19) · 손사보 35쪽 · 진양 ~ 자진모리</p>
+    <p class="sec-now" id="curSec">진양</p>
   </div>
   <div class="now">
-    <span class="pg"><b id="curPage">1</b><i>/ 35쪽</i></span>
-    <span class="meter" id="curSec">진양</span>
+    <span class="bar-n"><b id="curPage">1</b><i>/ 35쪽</i></span>
+    <span class="meter" id="curMeter">6/8</span>
   </div>
+  <button class="fs-btn" id="btnFs" type="button" aria-label="악보 전체화면으로 보기" aria-expanded="false">⛶ 전체화면</button>
 </header>
 
-<div class="jumpbar">
-  <span class="lab">장단</span>
-  <div class="chips" id="secChips" role="group" aria-label="장단으로 이동"></div>
-  <div class="pager">
-    <button id="btnPrev" type="button" class="pbtn" aria-label="이전 쪽">◀</button>
-    <label class="pnum">쪽 <input id="pageInput" type="number" min="1" max="35" value="1" inputmode="numeric" aria-label="쪽 번호"> <span>/ 35</span></label>
-    <button id="btnNext" type="button" class="pbtn" aria-label="다음 쪽">▶</button>
-  </div>
-</div>
+<p class="copyright" style="margin-bottom:6px">※ <b>이용구 님이 1989년 8월 19일 손으로 채보한 《이생강류 대금산조》 35쪽</b>입니다. 스캔본의 종이 얼룩·가장자리 그림자만 걷어내고 잉크 획(오선·작은 음표·시김새 선)은 그대로 두었습니다. 소리는 <b>🎧 개인 음원</b>(개인 전용 키 필요) 또는 <b>🔇 악보만</b> 타이머 스크롤이며, 음원이 준비된 브라우저에서는 <b>▶ 재생</b>으로 틀면 음원이 흐르는 시간에 맞춰 악보가 47% 읽기선을 따라 천천히 내려갑니다. <b>악보를 손으로 밀거나</b> 위 <b>장단</b>·<b>◀ ▶</b>로 쪽을 고르면 <b>음원도 그 자리로 이동</b>합니다. <b>⛶ 전체화면</b>을 누르면 악보만 화면 가득 커지고 음원은 그대로 이어서 들리며, 좌상단 <b>▶ 스크롤 시작 / ⏸ 정지</b>·우상단 <b>✕ 전체화면 나가기</b>를 바로 누를 수 있습니다. 음원과 악보가 어긋나면 <b>[📍 지금 이 자리 맞춤]</b>·<b>[⚙ 싱크]</b>에서 장단 시작 시각과 기준점을 맞춥니다(설정은 이 기기에 저장됩니다). <b>☰ 소리</b>는 <b>🎧 개인 음원 / 🔇 악보만</b>으로 바꿉니다.</p>
 
-<div class="readbar" id="readbar">
-  <button id="btnFs" class="rbtn" type="button" aria-pressed="false" title="악보를 화면 가득 크게 봅니다">⛶ 전체화면</button>
-  <button id="btnLink" class="rbtn" type="button" aria-pressed="false" title="개인 전용 음원을 켜고 끕니다">개인 전용 키 필요</button>
-  <button id="btnAuto" class="rbtn main" type="button" aria-pressed="false" title="음원을 틀면 악보가 그 시간에 맞춰 세로로 쭉 따라 내려갑니다">▶ 재생</button>
-  <div class="spd" role="group" aria-label="배속">
-    <button id="spdDown" class="rstep" type="button" aria-label="느리게">−</button>
-    <input id="spd" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="배속(0.50배 ~ 2.00배)">
-    <button id="spdUp" class="rstep" type="button" aria-label="빠르게">＋</button>
+<main id="score" aria-label="손사보 악보"></main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="dock" id="dock">
+  <div class="row src">
+    <span class="lab">소리</span>
+    <div class="src-chips" role="group" aria-label="소리 종류">
+      <button id="srcReal" class="chip" type="button" aria-pressed="false">🎧 개인 음원</button>
+      <button id="srcOff" class="chip" type="button" aria-pressed="false">🔇 악보만</button>
+    </div>
+    <span class="srchint" id="srcHint"></span>
   </div>
-  <button id="btnSync" class="rbtn tiny" type="button" aria-expanded="false" title="음원의 장단 시작과 지금 읽는 자리를 맞춥니다">⚙ 싱크</button>
-  <output id="spdOut" class="rval" for="spd">진양 · 1쪽 2분 14초 · 1.00× · 0:00 / 52:11</output>
+
+  <div class="row transport">
+    <button id="btnPlay" class="main" aria-label="재생">재생</button>
+    <button id="btnPause" aria-label="일시정지" disabled>일시정지</button>
+    <button id="btnStop" aria-label="처음부터">처음부터</button>
+    <button id="btnSmooth" class="chip on" type="button" aria-pressed="true" title="켜짐 — 재생하는 동안 악보가 시간에 맞춰 천천히 이어서 올라갑니다">↕ 부드럽게</button>
+  </div>
+
+  <div class="row secs">
+    <span class="lab">장단</span>
+    <div class="sec-chips" id="stageChips" role="group" aria-label="장단으로 이동"></div>
+  </div>
+
+  <div class="row pager">
+    <select id="secAll" aria-label="구간(장단)으로 이동">
+      <option value="">구간…</option>
+    </select>
+    <span class="lab">쪽</span>
+    <button id="btnPrev" class="pbtn" type="button" aria-label="이전 쪽">◀</button>
+    <label class="pnum"><input id="pageInput" type="number" min="1" max="35" value="1" inputmode="numeric" aria-label="쪽 번호"> <span>/ 35</span></label>
+    <button id="btnNext" class="pbtn" type="button" aria-label="다음 쪽">▶</button>
+  </div>
+
+  <div class="row speed">
+    <label class="lab" for="tempo">속도</label>
+    <input type="range" id="tempo" min="60" max="140" step="5" value="100" aria-label="속도(재생 속도)">
+    <output id="tempoOut" class="val">1.00× · 실제 음원</output>
+    <button id="btnTempoReset" class="chip ghost" type="button" title="속도를 1.00×로">1.00×</button>
+  </div>
+
+  <div class="row metro">
+    <button id="btnMetro" class="chip" aria-pressed="false">메트로놈</button>
+    <div class="beats" id="beats" aria-hidden="true"></div>
+    <input type="range" id="metroVol" min="0" max="100" value="60" aria-label="메트로놈 볼륨">
+    <output id="metroOut" class="val sm">60</output>
+  </div>
+
+  <div class="row mbpm">
+    <label class="lab" for="metroBpm">빠르기</label>
+    <button class="step" id="btnMetroBpmDown" type="button" aria-label="느리게">−</button>
+    <input type="range" id="metroBpm" min="20" max="180" step="1" value="40" aria-label="메트로놈 빠르기">
+    <button class="step" id="btnMetroBpmUp" type="button" aria-label="빠르게">＋</button>
+    <output class="val" id="metroBpmOut">♩.=40 · ♩=60</output>
+    <button class="chip ghost" id="btnMetroBpmReset" type="button" title="장단 기본 빠르기로">기본</button>
+    <button class="chip" id="btnSub" type="button" aria-pressed="false" title="한 박을 셋으로 쪼개서 짚기">쪼개기</button>
+    <button class="chip on" id="btnFollow" type="button" aria-pressed="true" title="지금 보고 있는 쪽의 장단으로 자동 전환">쪽 따라가기</button>
+  </div>
+
+  <div class="row loop">
+    <button id="btnLoop" class="chip" aria-pressed="false">구간 반복</button>
+    <label class="loopf">시작 <input type="number" id="loopA" min="1" max="35" value="1" inputmode="numeric"></label>
+    <label class="loopf">끝 <input type="number" id="loopB" min="1" max="35" value="35" inputmode="numeric"></label>
+    <button id="btnLoopHere" class="chip ghost" title="지금 쪽을 시작으로">A←현재</button>
+  </div>
+
+  <div class="row syncer">
+    <button id="btnSyncHere" class="chip" type="button" title="지금 화면 읽기선(47%)에 보이는 자리를 현재 음원 시각에 앵커로 맞춥니다">📍 지금 이 자리 맞춤</button>
+    <button id="btnSyncClear" class="chip ghost" type="button" title="싱크 보정을 지우고 백대웅 비율 기본 배분으로">보정 지우기</button>
+    <button id="btnSyncExport" class="chip ghost" type="button" title="장단 시작·앵커·쪽별 시작 시각을 JSON으로 복사">싱크표 복사</button>
+    <button id="btnSync" class="chip ghost" type="button" aria-expanded="false" title="장단 시작 시각과 앵커 상세">⚙ 싱크</button>
+    <span class="srchint" id="syncRowInfo"></span>
+  </div>
 </div>
 
 <section class="sync" id="syncPanel" hidden aria-label="음원·악보 싱크 맞춤">
@@ -62,68 +120,12 @@
   <div class="sync-list" id="syncList"></div>
 </section>
 
-<main id="viewScan" aria-label="손사보 악보">
-  <div class="fsbar" id="fsBar" hidden aria-label="전체화면 조작">
-    <button class="fbtn wide main" id="fsAuto" type="button" aria-pressed="false">▶ 재생</button>
-    <output class="fval" id="fsTime">0:00</output>
-    <span class="fsep" aria-hidden="true"></span>
-    <button class="fbtn" id="fsSpdDown" type="button" aria-label="느리게">−</button>
-    <output class="fval" id="fsSpdOut">1.00×</output>
-    <button class="fbtn" id="fsSpdUp" type="button" aria-label="빠르게">＋</button>
-    <span class="fsep" aria-hidden="true"></span>
-    <button class="fbtn" id="fsPrev" type="button" aria-label="이전 쪽">◀</button>
-    <span class="fpage"><b id="fsSec">진양</b><b id="fsPage">1</b><i>/ 35</i></span>
-    <button class="fbtn" id="fsNext" type="button" aria-label="다음 쪽">▶</button>
-    <button class="fbtn close" id="fsExit" type="button" aria-label="전체화면 나가기">✕</button>
-  </div>
-
-  <div class="scan-scroll" id="scanScroll">
-  <p class="note">
-    ※ <b>이용구 님이 1989년 8월 19일 손으로 채보한 《이생강류 대금산조》 35쪽</b>입니다. 스캔본의 종이 얼룩·가장자리 그림자만 걷어내고 잉크 획(오선·작은 음표·시김새 선)은 그대로 두었습니다.
-    개인 전용 음원이 준비된 브라우저에서는 <b>▶ 재생</b>으로 음원을 틀면, 음원이 흐르는 시간에 맞춰 악보가 세로로 따라 내려갑니다.
-    <b>악보를 손으로 밀거나</b> 위 <b>장단</b>·<b>◀ ▶</b>로 쪽을 고르면 <b>음원도 그 자리로 이동</b>합니다.
-    <b>⛶ 전체화면</b>을 누르면 악보만 화면 가득 커지고 음원은 그대로 이어서 들리며, 전체화면 맨 위 바에서 <b>▶/⏸ · 배속 · 쪽 넘김</b>을 바로 누를 수 있습니다. <b>악보를 탭</b>하면 오른쪽은 다음 쪽·왼쪽은 이전 쪽입니다.
-    음원과 악보가 어긋나면 <b>⚙ 싱크</b>에서 <b>장단 시작 시각</b>을 맞추거나, 지금 화면에 보이는 자리에서 <b>📍 지금 이 자리 맞춤</b>으로 기준점을 찍을 수 있습니다.
-    음원 없이 악보만 천천히 훑고 싶으면 <b>🔇 악보만</b>으로 바꾸거나 <b>▶ 자동 스크롤</b>을 씁니다.
-  </p>
-
-  <section id="score" aria-label="손사보 악보"></section>
-  <p class="copyright">이용구 채보 · 1989. 8. 19</p>
-  <div class="tail" id="tail" aria-hidden="true"></div>
-  </div>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-</main>
-
-<div class="dock open" id="dock">
-  <div class="grip" id="grip" aria-hidden="true"></div>
-
-  <div class="row secs">
-    <span class="lab">장단</span>
-    <div class="sec-chips" id="metroSecs" role="group" aria-label="장단별 메트로놈"></div>
-  </div>
-
-  <div class="row tempo">
-    <label class="lab" for="tempo">빠르기</label>
-    <button class="step" id="btnTempoDown" type="button" aria-label="느리게">−</button>
-    <input type="range" id="tempo" min="30" max="140" step="1" value="40" aria-label="메트로놈 빠르기">
-    <button class="step" id="btnTempoUp" type="button" aria-label="빠르게">＋</button>
-    <output class="val" id="tempoOut">♩.=40</output>
-    <button class="chip ghost" id="btnTempoReset" type="button" title="장단 기본 빠르기로">기본</button>
-  </div>
-
-  <div class="row metro">
-    <button id="btnMetro" class="main" type="button" aria-pressed="false">메트로놈 시작</button>
-    <div class="beats" id="beats" aria-hidden="true"></div>
-    <label class="vol" title="메트로놈 볼륨">🔈 <input id="metroVol" type="range" min="0" max="100" value="60" aria-label="메트로놈 볼륨"></label>
-    <button class="chip" id="btnSub" type="button" aria-pressed="false" title="한 박을 셋으로 쪼개서 짚기">쪼개기</button>
-    <button class="chip" id="btnFollow" type="button" aria-pressed="true" title="지금 보고 있는 쪽의 장단으로 자동 전환">쪽 따라가기</button>
-  </div>
-</div>
+<button class="fs-play" id="fsPlay" type="button" aria-pressed="false" aria-label="스크롤 시작">▶ 스크롤 시작</button>
+<button class="fs-exit" id="fsExit" type="button" aria-label="전체화면 나가기">✕ 전체화면 나가기</button>
 
 <audio id="realAudio" class="real-audio" preload="metadata" playsinline aria-hidden="true"></audio>
 
 <script src="../assets/wakelock.js?v=1"></script>
-<script src="assets/app.js?v=36"></script>
+<script src="assets/app.js?v=37"></script>
 </body>
 </html>

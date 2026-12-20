@@ -4,15 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>이생강류 대금산조 (竹香) · 대금 연습</title>
-<meta name="description" content="이생강류 대금산조 (竹香) 대금 연습 페이지 — 마디 클릭 이동, 구간 반복, 속도 조절, 메트로놈.">
-<link rel="stylesheet" href="assets/style.css?v=3">
+<meta name="description" content="이생강류 대금산조 (竹香) 대금 연습 페이지 — 스캔 악보 14쪽 221마디. 백대웅 채보 이생강류 대금산조와 같은 조작 바에서 ▶ 스크롤 시작/정지·속도·장단(쪽) 이동·메트로놈·구간 반복·마디 클릭 이동·기준음·전체화면을 씁니다. 스캔 악보라 음 재생은 지원하지 않습니다.">
+<meta name="theme-color" content="#fbfaf6">
+<link rel="stylesheet" href="assets/style.css?v=4">
 </head>
 <body>
 
 <header class="top">
   <div class="tit">
     <h1>이생강류 대금산조 (竹香)</h1>
-    <p>채보 이승철 · 2023.02</p>
+    <p>채보 이승철 (2023.02) · 스캔 악보 14쪽 · 221마디</p>
+    <p class="sec-now" id="curSec">스캔 악보 · 1쪽</p>
   </div>
   <div class="now">
     <span class="bar-n"><b id="curBar">1</b><i>/ 221</i></span>
@@ -21,82 +23,100 @@
   <button class="fs-btn" id="btnFs" type="button" aria-label="악보 전체화면으로 보기" aria-expanded="false">⛶ 전체화면</button>
 </header>
 
-<p class="copyright" style="margin-bottom:6px">※ 스캔 악보라 음 재생은 지원하지 않습니다. 마디 이동·구간 반복·메트로놈은 그대로 쓸 수 있고, <b>전체화면</b>에서도 <b>▶ 스크롤 시작 / ⏸ 정지</b>로 악보를 천천히 내려가며 연습할 수 있습니다.</p>
+<p class="copyright" style="margin-bottom:6px">※ 스캔 악보라 음 재생은 지원하지 않습니다. <b>재생</b>을 누르면 악보가 인쇄 템포(♩=60)에 맞춰 천천히 이어서 내려가고, <b>일시정지</b>·<b>처음부터</b>·<b>[속도]</b>·<b>[↕ 부드럽게]</b>·<b>[메트로놈]</b>·<b>[구간 반복]</b>·<b>[기준음]</b>은 백대웅 채보 이생강류 대금산조와 같은 조작 바에서 씁니다. <b>마디를 누르면</b> 그 마디부터 시작하고, 위 <b>쪽 ◀ ▶</b>로 쪽을 옮깁니다. <b>⛶ 전체화면</b>에서도 좌상단 <b>▶ 스크롤 시작 / ⏸ 정지</b>로 악보를 이어서 내려가며 연습할 수 있습니다.</p>
+
 <main id="score" aria-label="악보">
   <figure class="page" data-page="1">
-    <img src="scores/p1.png" alt="이생강류 대금산조 (竹香) 1페이지" draggable="false">
+    <img src="scores/p1.png" alt="이생강류 대금산조 (竹香) 1페이지" width="1240" height="1604" draggable="false">
     <div class="bars"></div>
   </figure>
   <figure class="page" data-page="2">
-    <img src="scores/p2.png" alt="이생강류 대금산조 (竹香) 2페이지" draggable="false">
+    <img src="scores/p2.png" alt="이생강류 대금산조 (竹香) 2페이지" width="1240" height="1604" draggable="false">
     <div class="bars"></div>
   </figure>
   <figure class="page" data-page="3">
-    <img src="scores/p3.png" alt="이생강류 대금산조 (竹香) 3페이지" draggable="false">
+    <img src="scores/p3.png" alt="이생강류 대금산조 (竹香) 3페이지" width="1240" height="1604" draggable="false">
     <div class="bars"></div>
   </figure>
   <figure class="page" data-page="4">
-    <img src="scores/p4.png" alt="이생강류 대금산조 (竹香) 4페이지" draggable="false">
+    <img src="scores/p4.png" alt="이생강류 대금산조 (竹香) 4페이지" width="1240" height="1604" draggable="false">
     <div class="bars"></div>
   </figure>
   <figure class="page" data-page="5">
-    <img src="scores/p5.png" alt="이생강류 대금산조 (竹香) 5페이지" draggable="false">
+    <img src="scores/p5.png" alt="이생강류 대금산조 (竹香) 5페이지" width="1240" height="1604" draggable="false">
     <div class="bars"></div>
   </figure>
   <figure class="page" data-page="6">
-    <img src="scores/p6.png" alt="이생강류 대금산조 (竹香) 6페이지" draggable="false">
+    <img src="scores/p6.png" alt="이생강류 대금산조 (竹香) 6페이지" width="1240" height="1604" draggable="false">
     <div class="bars"></div>
   </figure>
   <figure class="page" data-page="7">
-    <img src="scores/p7.png" alt="이생강류 대금산조 (竹香) 7페이지" draggable="false">
+    <img src="scores/p7.png" alt="이생강류 대금산조 (竹香) 7페이지" width="1240" height="1604" draggable="false">
     <div class="bars"></div>
   </figure>
   <figure class="page" data-page="8">
-    <img src="scores/p8.png" alt="이생강류 대금산조 (竹香) 8페이지" draggable="false">
+    <img src="scores/p8.png" alt="이생강류 대금산조 (竹香) 8페이지" width="1240" height="1604" draggable="false">
     <div class="bars"></div>
   </figure>
   <figure class="page" data-page="9">
-    <img src="scores/p9.png" alt="이생강류 대금산조 (竹香) 9페이지" draggable="false">
+    <img src="scores/p9.png" alt="이생강류 대금산조 (竹香) 9페이지" width="1240" height="1604" draggable="false">
     <div class="bars"></div>
   </figure>
   <figure class="page" data-page="10">
-    <img src="scores/p10.png" alt="이생강류 대금산조 (竹香) 10페이지" draggable="false">
+    <img src="scores/p10.png" alt="이생강류 대금산조 (竹香) 10페이지" width="1240" height="1604" draggable="false">
     <div class="bars"></div>
   </figure>
   <figure class="page" data-page="11">
-    <img src="scores/p11.png" alt="이생강류 대금산조 (竹香) 11페이지" draggable="false">
+    <img src="scores/p11.png" alt="이생강류 대금산조 (竹香) 11페이지" width="1240" height="1604" draggable="false">
     <div class="bars"></div>
   </figure>
   <figure class="page" data-page="12">
-    <img src="scores/p12.png" alt="이생강류 대금산조 (竹香) 12페이지" draggable="false">
+    <img src="scores/p12.png" alt="이생강류 대금산조 (竹香) 12페이지" width="1240" height="1604" draggable="false">
     <div class="bars"></div>
   </figure>
   <figure class="page" data-page="13">
-    <img src="scores/p13.png" alt="이생강류 대금산조 (竹香) 13페이지" draggable="false">
+    <img src="scores/p13.png" alt="이생강류 대금산조 (竹香) 13페이지" width="1240" height="1604" draggable="false">
     <div class="bars"></div>
   </figure>
   <figure class="page" data-page="14">
-    <img src="scores/p14.png" alt="이생강류 대금산조 (竹香) 14페이지" draggable="false">
+    <img src="scores/p14.png" alt="이생강류 대금산조 (竹香) 14페이지" width="1240" height="1604" draggable="false">
     <div class="bars"></div>
   </figure>
   <p class="copyright">채보: 이승철 (2023.02)</p>
 </main>
 
 <div class="dock" id="dock">
-  <div class="grip" id="grip" aria-hidden="true"></div>
+  <div class="row src">
+    <span class="lab">소리</span>
+    <div class="src-chips" role="group" aria-label="소리 종류">
+      <button id="srcSynth" class="chip" type="button" aria-pressed="false" disabled>🎹 전자음</button>
+      <button id="srcReal" class="chip" type="button" aria-pressed="false" disabled>🎧 실제 음원</button>
+    </div>
+    <span class="srchint" id="srcHint">스캔 악보 — 소리 없이 스크롤·메트로놈으로 연습합니다</span>
+  </div>
 
   <div class="row transport">
     <button id="btnPlay" class="main" aria-label="재생">재생</button>
     <button id="btnPause" aria-label="일시정지" disabled>일시정지</button>
     <button id="btnStop" aria-label="처음부터">처음부터</button>
-    <button id="btnAuto" class="main" type="button" aria-pressed="false" aria-label="스크롤 시작">▶ 스크롤 시작</button>
-    <div class="hint" id="hint">마디를 누르면 그 마디부터 재생</div>
+    <button id="btnSmooth" class="chip on" type="button" aria-pressed="true" title="켜짐 — 재생하는 동안 악보가 시간에 맞춰 천천히 이어서 올라갑니다">↕ 부드럽게</button>
+    <div class="hint" id="hint">마디를 누르면 그 마디부터 천천히 내려갑니다</div>
+  </div>
+
+  <div class="row secs">
+    <span class="lab">쪽</span>
+    <div class="sec-chips">
+      <button id="btnPrev" class="chip ghost" type="button" aria-label="이전 쪽">◀ 이전 쪽</button>
+    </div>
+    <label class="pnum">쪽 <input id="pageInput" type="number" min="1" max="14" value="1" inputmode="numeric" aria-label="쪽 번호"> <span>/ 14</span></label>
+    <button id="btnNext" class="chip ghost" type="button" aria-label="다음 쪽">다음 쪽 ▶</button>
   </div>
 
   <div class="row speed">
-    <label class="lab">속도</label>
-    <input type="range" id="tempo" min="50" max="150" step="5" value="100" aria-label="속도">
+    <label class="lab" for="tempo">속도</label>
+    <input type="range" id="tempo" min="60" max="140" step="5" value="100" aria-label="속도(재생 속도)">
     <output id="tempoOut" class="val">1.00× · ♩=60</output>
+    <button id="btnTempoReset" class="chip ghost" type="button" title="속도를 1.00×로">1.00×</button>
   </div>
 
   <div class="row metro">
@@ -120,12 +140,11 @@
   </div>
 </div>
 
-<script>window.__BPM__=60;</script>
-<button class="fs-play" id="fsAuto" type="button" aria-pressed="false" aria-label="스크롤 시작">▶ 스크롤 시작</button>
+<button class="fs-play" id="fsPlay" type="button" aria-pressed="false" aria-label="스크롤 시작">▶ 스크롤 시작</button>
 <button class="fs-exit" id="fsExit" type="button" aria-label="전체화면 나가기">✕ 전체화면 나가기</button>
 
 <script src="../assets/wakelock.js?v=1"></script>
 <script src="assets/player.js?v=5"></script>
-<script src="assets/app.js?v=6"></script>
+<script src="assets/app.js?v=7"></script>
 </body>
 </html>
