@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>국립국악관현악단 2021 소금 지정곡 · 창작음악(베타) 전자음 연습</title>
+<meta name="description" content="국립국악관현악단 2021 소금 지정곡 — 국립국악관현악단 2021 일반단원 채용 지정곡. 원본 벡터 PDF에서 추출한 채보(마디 64 · 쪽 2)를 전자음(피아노 샘플)으로 듣고, 마디를 눌러 그 자리에서 시작하고, 속도 0.60~1.40×·음높이 ±2반음·메트로놈·구간 반복·연속 스크롤·전체화면으로 연습합니다.">
+<meta name="theme-color" content="#f7f3ea">
+<link rel="stylesheet" href="../assets/style.css?v=1">
+</head>
+<body>
+
+<header class="top">
+  <div class="tit">
+    <h1>국립국악관현악단 2021 소금 지정곡</h1>
+    <p>국립국악관현악단 2021 일반단원 채용 지정곡 · 지정곡 · 소금</p>
+    <p style="margin-top:3px;font-size:11.5px;color:#8a6d3b">창작음악(베타) · 전자음(피아노 샘플) 전용 · 마디 64 · 2쪽</p>
+  </div>
+  <div class="now">
+    <span class="bar-n"><b id="curBar">1</b><i>/ 64</i></span>
+    <span class="meter" id="curMeter">4/4</span>
+  </div>
+  <button class="fs-btn" id="btnFs" type="button" aria-label="악보 전체화면으로 보기" aria-expanded="false">⛶ 전체화면</button>
+</header>
+
+<p class="note-top">※ 화면은 <b>원본 악보 쪽 이미지</b>이고, 마디 상자·음표·쉼표·조표·박자표는 <b>원본 벡터 PDF</b>에서 PyMuPDF로 추출했습니다. 소리는 실제 음원 없이 <b>🎹 전자음(피아노 샘플)</b>으로만 재생합니다. 마디를 누르면 그 마디부터, <b>[속도]</b> 0.60~1.40×, <b>[음높이]</b> ±2.0 반음, <b>[메트로놈]</b>, <b>[구간 반복]</b>, <b>[⛶ 전체화면]</b>의 <b>▶ 스크롤 시작</b>을 쓸 수 있습니다.</p>
+
+<main id="score" aria-label="악보">
+  <figure class="page" data-page="1">
+    <img src="../../sheet/gughnip-2021-sogeum/pages/p1.webp" alt="국립국악관현악단 2021 소금 지정곡 1쪽" width="1653" height="2337" loading="eager" decoding="async" draggable="false">
+    <div class="bars"></div>
+  </figure>
+  <figure class="page" data-page="2">
+    <img src="../../sheet/gughnip-2021-sogeum/pages/p2.webp" alt="국립국악관현악단 2021 소금 지정곡 2쪽" width="1653" height="2337" loading="eager" decoding="async" draggable="false">
+    <div class="bars"></div>
+  </figure>
+  <p class="copyright">© 국립국악관현악단 2021 일반단원 채용 지정곡</p>
+</main>
+
+<div class="dock" id="dock">
+  <div class="row src">
+    <span class="lab">소리</span>
+    <span class="chip on static" role="note" aria-label="전자음 전용">🎹 전자음</span>
+    <span class="srchint">실제 음원 없는 곡 — 피아노 샘플 전자음으로만 재생합니다</span>
+  </div>
+
+  <div class="row transport">
+    <button id="btnPlay" class="main" aria-label="재생">재생</button>
+    <button id="btnPause" aria-label="일시정지" disabled>일시정지</button>
+    <button id="btnStop" aria-label="처음부터">처음부터</button>
+    <button id="btnSmooth" class="chip on" type="button" aria-pressed="true" title="켜짐 — 재생하는 동안 악보가 시간에 맞춰 천천히 이어서 올라갑니다">↕ 부드럽게</button>
+    <div class="hint" id="hint">마디를 누르면 그 마디부터 재생 · 전자음 전용</div>
+  </div>
+
+  <div class="row nav">
+    <span class="lab">쪽</span>
+    <button id="pagePrev" type="button" aria-label="이전 쪽">◀</button>
+    <span class="page-now" id="pageNow">1 / 2쪽</span>
+    <button id="pageNext" type="button" aria-label="다음 쪽">▶</button>
+    <span class="navf">마디 <input id="barInput" type="number" min="1" max="64" value="1" inputmode="numeric" aria-label="마디 번호로 이동"><button id="btnBarGo" class="chip ghost" type="button">이동</button></span>
+  </div>
+
+  <div class="row speed">
+    <label class="lab" for="tempo">속도</label>
+    <input type="range" id="tempo" min="60" max="140" step="5" value="100" aria-label="속도(재생 속도)">
+    <output id="tempoOut" class="val">1.00× · ♩=30</output>
+    <button id="btnTempoReset" class="chip ghost" type="button" title="속도를 1.00×로">1.00×</button>
+  </div>
+
+  <div class="row pitch">
+    <label class="lab" for="pitch">음높이</label>
+    <input type="range" id="pitch" min="-2" max="2" step="0.1" value="0" aria-label="음높이(반음, -2 ~ +2)">
+    <output id="pitchOut" class="val pitch-val">0.0 반음</output>
+    <button id="btnPitchReset" class="chip ghost" type="button" title="음높이를 원래대로(0.0 반음)">원래대로</button>
+  </div>
+
+  <div class="row metro">
+    <button id="btnMetro" class="chip on" aria-pressed="true">메트로놈</button>
+    <input type="range" id="metroVol" min="0" max="100" value="55" aria-label="메트로놈 볼륨">
+    <output id="metroOut" class="val sm">55</output>
+  </div>
+
+  <div class="row loop">
+    <button id="btnLoop" class="chip" aria-pressed="false">구간 반복</button>
+    <label class="loopf">시작 <input type="number" id="loopA" min="1" max="64" value="1" inputmode="numeric"></label>
+    <label class="loopf">끝 <input type="number" id="loopB" min="1" max="64" value="64" inputmode="numeric"></label>
+    <button id="btnLoopHere" class="chip ghost" title="지금 마디를 시작으로">A←현재</button>
+  </div>
+
+  <div class="row refs">
+    <span class="lab">기준음</span>
+    <button class="chip ghost" data-midi="58" type="button">B♭3 저취</button>
+    <button class="chip ghost" data-midi="70" type="button">B♭4 평취</button>
+    <button class="chip ghost" data-midi="82" type="button">B♭5 역취</button>
+  </div>
+</div>
+
+<button class="fs-play" id="fsPlay" type="button" aria-pressed="false" aria-label="스크롤 시작">▶ 스크롤 시작</button>
+<button class="fs-exit" id="fsExit" type="button" aria-label="전체화면 나가기">✕ 전체화면 나가기</button>
+
+<script src="../../assets/wakelock.js?v=1"></script>
+<script src="../assets/player.js?v=1"></script>
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>
