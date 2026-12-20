@@ -828,7 +828,7 @@
 
   /* ---------------- 보기 전환 (악보 / 창작음악 / 산조 / 자료) ---------------- */
   const views = { scores: $('#viewScores'), practice: $('#viewPractice'),
-                  pieces: $('#viewPieces'), beta: $('#viewBeta'), jeongak: $('#viewJeongak'),
+                  pieces: $('#viewPieces'), jeongak: $('#viewJeongak'),
                   sanjo: $('#viewSanjo'), sheet: $('#viewSheet'), docs: $('#viewDocs') };
   const levelTabs = $('#tabs');
 
@@ -924,7 +924,7 @@
   });
   // 예전에 나눈 링크(#mock·#real)는 통합한 실전·모의고사 화면으로 보낸다
   const LEGACY_HASH = { mock: 'practice', real: 'practice' };
-  const VIEWS = ['scores', 'practice', 'pieces', 'beta', 'jeongak', 'sanjo', 'sheet', 'docs'];
+  const VIEWS = ['scores', 'practice', 'pieces', 'jeongak', 'sanjo', 'sheet', 'docs'];
   function viewFromHash() {
     const h = location.hash.replace('#', '');
     return LEGACY_HASH[h] || (VIEWS.indexOf(h) >= 0 ? h : 'scores');
