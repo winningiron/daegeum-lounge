@@ -1152,3 +1152,19 @@ details.mock-legend summary{
   .pcard-body{padding:8px 10px 0;gap:3px}
   .has-thumb .sc-acts{margin-top:6px}
 }
+
+/* 산조 탭: 이용구 채보 베타 카드 (한 줄 전체 폭) */
+.sanjo-card.beta-card{
+  grid-column:1 / -1;
+  border:1px solid rgba(156,61,46,.32);
+  background:linear-gradient(180deg,#fffaf4,#fff);
+}
+.pcard-tag.beta{
+  color:#fff;
+  background:linear-gradient(135deg,#8a6d3b,#b8863b);
+  letter-spacing:.02em;
+}
+.sanjo-card.beta-card .pcard-play{color:#8a6d3b}
+@media (max-width:640px){
+  .sanjo-card.beta-card .pcard-nums{font-size:11.5px;line-height:1.5}
+}
