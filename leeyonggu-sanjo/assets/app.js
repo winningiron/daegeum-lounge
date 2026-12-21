@@ -400,8 +400,9 @@
 
   function buildDots() {
     const wrap = $('#beats');
-    wrap.innerHTML = '';
     M.dots = [];
+    if (!wrap) return;            // 메트로놈 줄이 UI에서 빠진 화면 — 박자 점 없이도 동작
+    wrap.innerHTML = '';
     const per = M.sub ? M.sec.sub : 1;
     for (let b = 0; b < M.sec.beats; b++) {
       for (let k = 0; k < per; k++) {
@@ -437,8 +438,10 @@
     schedule();
     if (window.ScreenWake) window.ScreenWake.hold('metro', true);   // 메트로놈에 맞춰 연주하는 동안 화면 유지
     const btn = $('#btnMetro');
-    btn.classList.add('on');
-    btn.setAttribute('aria-pressed', 'true');
+    if (btn) {
+      btn.classList.add('on');
+      btn.setAttribute('aria-pressed', 'true');
+    }
   }
 
   function metroStop() {
@@ -447,8 +450,10 @@
     if (window.ScreenWake) window.ScreenWake.hold('metro', false);
     M.dots.forEach((d) => d.classList.remove('on', 'strong'));
     const btn = $('#btnMetro');
-    btn.classList.remove('on');
-    btn.setAttribute('aria-pressed', 'false');
+    if (btn) {
+      btn.classList.remove('on');
+      btn.setAttribute('aria-pressed', 'false');
+    }
   }
 
   function tempoLabel() {
@@ -1786,9 +1791,12 @@
       if (sec) applySection(sec, true);
     }));
 
-    $('#btnPrev').addEventListener('click', () => scrollToPage(curPage - 1));
-    $('#btnNext').addEventListener('click', () => scrollToPage(curPage + 1));
-    $('#pageInput').addEventListener('change', (e) => scrollToPage(Number(e.target.value) || 1));
+    const btnPrev = $('#btnPrev');
+    if (btnPrev) btnPrev.addEventListener('click', () => scrollToPage(curPage - 1));
+    const btnNext = $('#btnNext');
+    if (btnNext) btnNext.addEventListener('click', () => scrollToPage(curPage + 1));
+    const pageInput = $('#pageInput');
+    if (pageInput) pageInput.addEventListener('change', (e) => scrollToPage(Number(e.target.value) || 1));
 
     // 전체화면 (백대웅 채보와 같은 전체화면 버튼·플로팅 버튼)
     $('#btnFs').addEventListener('click', enterFullscreen);
@@ -1808,10 +1816,13 @@
       else toast('개인 전용 키가 없어 악보만(타이머 스크롤)으로 동작합니다');
     });
     const tempo = $('#tempo');
-    tempo.value = String(Math.round(rate * 100));
-    tempo.addEventListener('input', (e) => setRate(Number(e.target.value) / 100));
-    tempo.addEventListener('change', () => setRate(rate, { announce: true }));
-    $('#btnTempoReset').addEventListener('click', () => { tempo.value = '100'; setRate(1, { announce: true }); });
+    if (tempo) {
+      tempo.value = String(Math.round(rate * 100));
+      tempo.addEventListener('input', (e) => setRate(Number(e.target.value) / 100));
+      tempo.addEventListener('change', () => setRate(rate, { announce: true }));
+    }
+    const btnTempoReset = $('#btnTempoReset');
+    if (btnTempoReset) btnTempoReset.addEventListener('click', () => { if (tempo) tempo.value = '100'; setRate(1, { announce: true }); });
 
     // 음정(키) 조절 — 반음 단위 − / ＋ / 0 초기화
     $('#btnPitchDown').addEventListener('click', () => setPitch(pitchSemis - 1, { announce: true }));
@@ -1856,8 +1867,10 @@
     $('#btnMetroBpmDown').addEventListener('click', () => { setTempo(M.bpm - 2, true); if (M.on) M.nextTime = 0; });
     $('#btnMetroBpmReset').addEventListener('click', () => { M.sec.bpmUser = null; setTempo(M.sec.bpm, false); if (M.on) M.nextTime = 0; });
 
-    $('#btnMetro').addEventListener('click', () => { M.on ? metroStop() : metroStart(); });
-    $('#metroVol').addEventListener('input', (e) => {
+    const btnMetro = $('#btnMetro');
+    if (btnMetro) btnMetro.addEventListener('click', () => { M.on ? metroStop() : metroStart(); });
+    const metroVol = $('#metroVol');
+    if (metroVol) metroVol.addEventListener('input', (e) => {
       M.vol = Number(e.target.value) / 100;
       if (M.gain) M.gain.gain.value = M.vol * 0.9;
     });
