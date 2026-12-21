@@ -2,7 +2,10 @@
    · 개인 전용 암호화 음원(AES-GCM, <audio id="realAudio">) — 재생·탐색·배속 양방향 싱크
    · 전체화면(브라우저 Fullscreen + 모바일 폴백)
    · 탭으로 쪽 넘김
-   · 음원 없이 쓰는 타이머 스크롤(장단별 기본 속도) + 0.50~2.00× 배속
+   · 음원 없이 쓰는 타이머 스크롤(장단별 기본 속도) + 0.60~1.40× 배속
+   · 화면 가운데 유지 스크롤 — 재생 위치가 화면 가운데(50%)에 닿기 전까지는 화면을 그대로 두고,
+     가운데를 지나면 그 자리에 머물도록 따라 올라간다(끝줄에서는 마지막 쪽 아래가 화면 아래에 닿아 멈춘다)
+   · 음정(키) ±2반음 — 백대웅 채보와 같은 WSOLA 피치 시프터(pitchshift.js · AudioWorklet)
    · 장단 시작 시각 / 현재 읽기 위치(임의 좌표) 앵커 싱크 (localStorage)
    · 장단별 메트로놈 */
 (function () {
@@ -467,7 +470,7 @@
   // ---------- 쪽별 화면 높이 · 시각 표 ----------
   const pageTop = new Map();     // 쪽 → 문서 좌표
   const pageSpan = new Map();    // 쪽 → 다음 쪽까지의 화면 픽셀 길이
-  const K_READ = 0.47;           // 연주하는 자리를 가시 영역의 47%에 둔다(백대웅 채보와 같은 자리)
+  const K_READ = 0.5;            // 연주하는 자리를 가시 영역의 가운데(50%)에 둔다 — 중앙 유지 스크롤
   const pageStart = [];          // 1..PAGES+1 — 그 쪽이 시작하는 시각(초, 누적)
   const anchor = [];             // 1..PAGES+1 — 그 쪽 위쪽이 놓이는 스크롤 좌표 (참고용)
   let totalTime = SRC_DUR;       // 전체 연주 시간(1.00× 기준) — 음원 길이와 같다
@@ -485,6 +488,8 @@
     measureBand();
     sizeTail();
     buildTable();
+    // 화면 폭·전체화면·도크 높이가 바뀌면 hold 자리도 새 좌표로 다시 잡는다
+    if (holdOn) holdY = clamp(scrollYAtS(holdUntilS), 0, scMax());
   }
   function measureBand() {
     const head = headHeight();
@@ -492,13 +497,13 @@
     const dock = $('#dock');
     bandH = Math.max(120, scHeight() - head - (dock ? dock.offsetHeight : 0));
   }
-  function readLineY() { return headHeight() + bandH * K_READ; }   // 연주하는 자리의 세로 위치
-  // 마지막 쪽 끝까지 연주 자리로 지나갈 수 있도록 악보 아래에 빈 자리를 둔다
+  function readLineY() { return headHeight() + bandH * K_READ; }   // 연주하는 자리(가운데 선)의 세로 위치
+  // 중앙 유지 스크롤에서는 마지막 쪽이 끝날 때 그 쪽 아래가 화면(도크 위) 아래에 닿으면 된다.
+  // 그래서 악보 아래에 따로 빈 자리를 두지 않는다(예전에는 끝줄이 가운데까지 올라오도록 47%만큼 비워 두었다).
   function sizeTail() {
     const tail = document.getElementById('tail');
     if (!tail) return;
-    const h = Math.max(0, Math.round(scHeight() - readLineY()) + 24);
-    if (tail.style.height !== h + 'px') tail.style.height = h + 'px';
+    if (tail.style.height !== '0px') tail.style.height = '0px';
   }
   // 장단 경계 + 사용자가 찍은 앵커로 시간↔쪽눈금 곡선을 만들고, 쪽별 시작 시각 표를 다시 채운다
   function buildTable() {
@@ -574,21 +579,31 @@
   }
   function playAudio() {
     if (!audioActive()) return;
-    const t = clamp(autoT, 0, totalTime);
-    if (Math.abs((au.el.currentTime || 0) - t) > 1.5) seekAudio(t);
-    au.wantPlay = true;
-    let pr = null;
-    try { pr = au.el.play(); } catch (e) { pr = null; au.wantPlay = false; }
-    if (pr && pr.catch) {
-      pr.catch(() => {
-        au.wantPlay = false;
-        paintTransport();
-        toast('음원을 재생할 수 없습니다 · 다시 눌러 주세요');
-      });
+    const go = () => {
+      if (!audioActive()) return;
+      const t = clamp(autoT, 0, totalTime);
+      if (Math.abs((au.el.currentTime || 0) - t) > 1.5) seekAudio(t);
+      armHoldForPlay();                     // 재생 위치가 가운데 선에 닿기 전까지는 화면을 그대로 둔다
+      au.wantPlay = true;
+      let pr = null;
+      try { pr = au.el.play(); } catch (e) { pr = null; au.wantPlay = false; }
+      if (pr && pr.catch) {
+        pr.catch(() => {
+          au.wantPlay = false;
+          paintTransport();
+          toast('음원을 재생할 수 없습니다 · 다시 눌러 주세요');
+        });
+      }
+      au.lastFrame = 0;
+      audioAgain();
+      paintTransport();
+    };
+    // 피치 시프터 그래프를 준비(한 번만)하고 AudioContext 를 깨운 뒤 재생한다
+    if (!graphTried) resumeAudio().then(go, go);
+    else {
+      if (audioCtx && audioCtx.state === 'suspended') { try { audioCtx.resume(); } catch (e) { /* 무시 */ } }
+      go();
     }
-    au.lastFrame = 0;
-    audioAgain();
-    paintTransport();
   }
   function pauseAudio() {
     au.wantPlay = false;
@@ -640,6 +655,114 @@
       paintTransport(); paintClock();
       toast('음원을 재생할 수 없습니다');
     });
+  }
+
+  // ---------- 음정(키) 조절 — 백대웅 채보와 같은 실시간 피치 시프터 ----------
+  /* 개인 음원(<audio id="realAudio">)을 AudioContext 그래프로 감싸고, 그 사이에 WSOLA 피치 시프터
+     (assets/pitchshift.js — AudioWorklet, 안 되면 ScriptProcessor 폴백)를 끼운다.
+     · 음정은 반음 단위 −2 ~ +2 (반음 비율 2^(n/12)만큼 음높이만 옮김)
+     · 재생 속도는 <audio>.playbackRate 가 맡고(브라우저가 음높이를 보존) 시프터와 서로 간섭하지 않는다
+     · 설정값은 localStorage 에 저장, 키 없는(악보만) 브라우저에서는 버튼만 두고 음원 재생에만 적용된다 */
+  const PITCH_KEY = 'sanjo.yonggu.pitch';
+  const PITCH_MIN = -2, PITCH_MAX = 2;
+  let pitchSemis = 0;
+  let audioCtx = null, mediaSrc = null, shiftNode = null, shiftKind = '', graphTried = false;
+  try {
+    const sv = parseInt(localStorage.getItem(PITCH_KEY), 10);
+    if (isFinite(sv)) pitchSemis = clamp(sv, PITCH_MIN, PITCH_MAX);
+  } catch (e) { /* 저장소를 못 쓰면 0 */ }
+
+  function pitchRatio() { return Math.round(Math.pow(2, pitchSemis / 12) * 1e5) / 1e5; }
+  function pitchLabel(v) {
+    if (!v) return '0 반음';
+    return (v > 0 ? '+' : '−') + Math.abs(v) + ' 반음';
+  }
+  function applyShiftRatio() {
+    const r = pitchRatio();
+    if (shiftKind === 'worklet' && shiftNode) {
+      try { shiftNode.port.postMessage({ ratio: r }); } catch (e) { /* 무시 */ }
+    } else if (shiftKind === 'script' && shiftNode && shiftNode.core) {
+      try { shiftNode.core.setRatio(r); } catch (e) { /* 무시 */ }
+    }
+  }
+  function resetShift() {
+    if (shiftKind === 'worklet' && shiftNode) {
+      try { shiftNode.port.postMessage({ reset: true }); } catch (e) { /* 무시 */ }
+    } else if (shiftKind === 'script' && shiftNode && shiftNode.core) {
+      try { shiftNode.core.reset(shiftNode.core.aTarget); } catch (e) { /* 무시 */ }
+    }
+  }
+  // 개인 음원을 오디오 그래프로 감싸고 피치 시프터를 끼운다(한 번만)
+  async function ensureAudioGraph() {
+    if (graphTried) return audioCtx;
+    graphTried = true;
+    const el = au.el || $('#realAudio');
+    if (!el) return null;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { shiftFail('이 브라우저는 음정 조절을 지원하지 않습니다 · 원음 그대로 재생됩니다'); return null; }
+    try {
+      audioCtx = new AC();
+      mediaSrc = audioCtx.createMediaElementSource(el);
+    } catch (e) {
+      audioCtx = null; mediaSrc = null; shiftFail(); return null;
+    }
+    try {
+      await audioCtx.audioWorklet.addModule('assets/pitchshift.js?v=1');
+      shiftNode = new AudioWorkletNode(audioCtx, 'pitch-shift', {
+        numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
+        processorOptions: { frame: 1024 }
+      });
+      shiftKind = 'worklet';
+    } catch (e) {
+      try {
+        shiftNode = window.PitchShift.createFallback(audioCtx, pitchRatio(), 4096);
+        shiftKind = 'script';
+      } catch (e2) { shiftNode = null; shiftKind = ''; }
+    }
+    if (shiftNode) {
+      try { mediaSrc.connect(shiftNode); shiftNode.connect(audioCtx.destination); }
+      catch (e) { shiftNode = null; shiftKind = ''; }
+    }
+    if (!shiftNode) {
+      try { mediaSrc.connect(audioCtx.destination); } catch (e) { /* 무시 */ }
+      shiftFail('음정 조절을 켜지 못했습니다 · 원음 그대로 재생됩니다');
+    }
+    applyShiftRatio();
+    paintPitch();
+    return audioCtx;
+  }
+  function shiftFail(msg) {
+    const bd = $('#btnPitchDown'), bu = $('#btnPitchUp'), br = $('#btnPitchReset');
+    [bd, bu, br].forEach((b) => { if (b) b.disabled = true; });
+    const hint = $('#pitchHint');
+    if (hint) hint.textContent = msg || '음정 조절을 켜지 못했습니다(원음 그대로 재생)';
+  }
+  async function resumeAudio() {
+    const ctx = await ensureAudioGraph();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') { try { await ctx.resume(); } catch (e) { /* 무시 */ } }
+  }
+  function paintPitch() {
+    const out = $('#pitchOut');
+    if (out) { out.textContent = pitchLabel(pitchSemis); out.title = '원음 기준 ' + (pitchSemis > 0 ? '+' : '') + pitchSemis + ' 반음 (' + Math.round(pitchSemis * 100) + '센트)'; }
+    const bd = $('#btnPitchDown'), bu = $('#btnPitchUp'), br = $('#btnPitchReset');
+    if (bd) bd.disabled = pitchSemis <= PITCH_MIN;
+    if (bu) bu.disabled = pitchSemis >= PITCH_MAX;
+    if (br) { br.disabled = pitchSemis === 0; br.classList.toggle('on', pitchSemis !== 0); }
+    const hint = $('#pitchHint');
+    if (hint && shiftKind) hint.textContent = pitchSemis ? ('음원 ' + pitchLabel(pitchSemis)) : '±2반음 · 원음';
+  }
+  function setPitch(v, opts) {
+    const n = clamp(Math.round(Number(v) || 0), PITCH_MIN, PITCH_MAX);
+    const changed = n !== pitchSemis;
+    pitchSemis = n;
+    try { localStorage.setItem(PITCH_KEY, String(pitchSemis)); } catch (e) { /* 무시 */ }
+    paintPitch();
+    applyShiftRatio();
+    if (changed && opts && opts.announce) {
+      toast(pitchSemis === 0 ? '음정 0 반음 · 원음대로'
+        : ('음정 ' + pitchLabel(pitchSemis) + (audioActive() ? '' : ' · 🎧 개인 음원 재생에 적용')));
+    }
   }
 
   // ---------- 상태 표시 ----------
@@ -723,7 +846,7 @@
       const base = audioActive() ? '실제 음원' : (sec.name + ' ' + meta.tempo);
       out.textContent = fmtRate() + ' · ' + base;
       out.title = basis + ' · 1쪽 ' + fmtClock(perPage) + ' · 지금 ' + fmtClockLong(t) +
-        ' / ' + fmtClockLong(SRC_DUR) + ' · 쪽 평균 ' + px.toFixed(1) + 'px/s · 47% 자리로 쭉 흐름';
+        ' / ' + fmtClockLong(SRC_DUR) + ' · 쪽 평균 ' + px.toFixed(1) + 'px/s · 가운데(50%) 자리를 따라 흐름';
     }
     const tempo = $('#tempo');
     if (tempo && Number(tempo.value) !== Math.round(rate * 100)) tempo.value = String(Math.round(rate * 100));
@@ -771,13 +894,62 @@
     const yDoc = (pageTop.get(p) || 0) + (pageSpan.get(p) || 1) * f;
     return clamp(yDoc - readLineY(), 0, scMax());
   }
-  // 시각 t(초)에 있어야 할 스크롤 좌표 — 장단 경계·앵커 사이를 구간 선형 보간
+  // 시각 t(초)에 있어야 할 스크롤 좌표 — 장단 경계·앵커 사이를 구간 선형 보간(가운데 선 기준)
   function scrollAtTime(t) {
     return scrollYAtS(sAtTime(t));
   }
   // 스크롤 좌표 → 시각 t(초)
   function timeAtScroll(y) {
     return tAtS(sAtScrollY(y).s);
+  }
+
+  // ---------- 중앙 유지 스크롤 (가운데에 닿기 전까지 고정 → 지나면 가운데 유지) ----------
+  /* 쪽 맨 위를 화면 위에 올려 두거나(쪽 이동·처음부터·처음 열 때) 손으로 멈춰 둔 자리에서 ▶를 누르면,
+     재생 위치가 아직 화면 가운데 선(50%)에 닿지 않았을 때는 화면을 건드리지 않는다(hold).
+     재생 위치가 가운데 선을 지나면 그때부터 재생 위치가 늘 가운데 선에 머물도록 악보를 따라 올린다.
+     hold 는 쪽눈금(holdUntilS)으로 기억하므로 전체화면·화면 폭이 바뀌어도 같은 자리를 지킨다. */
+  let holdOn = false;
+  let holdY = 0;           // hold 동안 유지하는 스크롤 좌표(px)
+  let holdUntilS = 0;      // 재생 위치가 이 쪽눈금을 넘어가면 따라가기 시작
+  function armHoldAt(y) {
+    holdY = clamp(Number(y) || 0, 0, scMax());
+    const loc = sAtScrollY(holdY);
+    holdUntilS = loc.s;
+    holdOn = true;
+    return loc;
+  }
+  function clearHold() { holdOn = false; }
+  function holdScrollNow() {
+    if (holdOn) holdY = clamp(scrollYAtS(holdUntilS), 0, scMax());
+    return holdY;
+  }
+  // 시각 t 에서 눈이 따라가야 할 스크롤 좌표(hold 중에는 그 자리에 머문다)
+  function followScrollAt(t) {
+    const s = sAtTime(t);
+    if (holdOn && s <= holdUntilS + 1e-6) return holdScrollNow();
+    return scrollYAtS(s);
+  }
+  function armHoldPageTop(p) {
+    return armHoldAt(pageBase(clamp(Number(p) || 1, 1, PAGES)));
+  }
+  /* ▶ 를 누를 때 hold 를 무장한다. 화면 맨 위(안내문만 보이는 자리)에서 시작하면
+     먼저 1쪽 맨 위를 화면 위에 올려 두고, 그 자리에서 재생 위치가 가운데 선에 닿을 때까지 기다린다.
+     다만 화면 가운데 선이 지금 재생 위치와 다른 쪽을 보고 있으면(멈춘 음원 모드에서 손으로 멀리 민 경우)
+     hold 를 걸지 않고 재생 위치 쪽으로 따라가게 둔다. */
+  function armHoldForPlay() {
+    let y = scTop();
+    const b1 = pageBase(1);
+    if (y < b1 - 2) {
+      setScroll(b1);
+      y = scTop();
+      expectedScroll = y;
+    }
+    const sNow = sAtTime(clamp(autoT, 0, totalTime));
+    const loc = sAtScrollY(y);
+    const samePage = Math.floor(sNow + 1e-9) === Math.floor(loc.s + 1e-9);
+    if (samePage && sNow <= loc.s + 1e-6) return armHoldAt(y);
+    clearHold();
+    return loc;
   }
   function pageAtTime(t) {
     const s = sAtTime(t);
@@ -822,7 +994,7 @@
       const yy = scTop();
       expectedScroll = yy;
       const t = timeAtScroll(yy);
-      if (Math.abs(t - scoreTimeNow()) > 1.5) seekScore(t);
+      if (Math.abs(t - scoreTimeNow()) > 1.5) seekScore(t, { keepHold: true });
     }, 260);
   }
   function bindManualScroll() {
@@ -840,10 +1012,11 @@
   function autoStart() {
     if (autoOn) return;
     measure();
-    autoT = timeAtScroll(scTop());
+    autoT = clamp(autoT, 0, totalTime);
     autoSec = sectionOfPage(pageAtTime(autoT));
     autoOn = true;
     autoLast = 0;
+    armHoldForPlay();                      // 재생 위치가 가운데 선에 닿기 전까지는 화면을 그대로 둔다
     smoothY = scTop();
     expectedScroll = scTop();
     autoRaf = requestAnimationFrame(autoStep);
@@ -875,11 +1048,12 @@
     let dt = (ts - autoLast) / 1000;
     autoLast = ts;
     const cur = scTop();
-    if (smoothY !== null && Math.abs(cur - expectedScroll) > 8) {
+    if (smoothY !== null && now() >= ignoreManualUntil && Math.abs(cur - expectedScroll) > 8) {
       autoT = timeAtScroll(cur);
       smoothY = cur;
       autoSec = sectionOfPage(pageAtTime(autoT));
       expectedScroll = cur;
+      armHoldAt(cur);                      // 손으로 민 자리에서 다시 시작 — 그 자리를 지키다가 따라간다
     }
     if (!(dt > 0)) dt = 0;
     if (dt > 0.3) dt = 0.3;
@@ -887,7 +1061,7 @@
     if (loopOn) {
       const lb = loopBounds();
       const endT = (pageStart[lb.b + 1] != null) ? pageStart[lb.b + 1] : totalTime;
-      if (autoT >= endT) autoT = pageStart[lb.a] || 0;
+      if (autoT >= endT) { autoT = pageStart[lb.a] || 0; armHoldPageTop(lb.a); }
     }
     if (autoT > totalTime) autoT = totalTime;
     const sec = sectionOfPage(pageAtTime(autoT));
@@ -897,7 +1071,7 @@
       const m = SEC_META[sec.name];
       toast(sec.name + ' · 1장단 ' + m.per.toFixed(2) + '초 (' + m.tempo + ')');
     }
-    const target = scrollAtTime(autoT);
+    const target = followScrollAt(autoT);
     if (!smoothOn) {
       smoothY = target;
       setScroll(target);
@@ -931,7 +1105,7 @@
       if (loopOn) {
         const lb = loopBounds();
         const endT = (pageStart[lb.b + 1] != null) ? pageStart[lb.b + 1] : totalTime;
-        if (t >= endT - 0.03) { seekAudio(pageStart[lb.a] || 0); autoT = pageStart[lb.a] || 0; resetShift(); }
+        if (t >= endT - 0.03) { seekAudio(pageStart[lb.a] || 0); autoT = pageStart[lb.a] || 0; resetShift(); armHoldPageTop(lb.a); }
       }
       autoT = t;
       const sec = sectionOfPage(pageAtTime(t));
@@ -941,7 +1115,7 @@
         toast(sec.name + ' · ' + fmtClockLong(secStart[SECTIONS.indexOf(sec)]) + '부터');
       }
       if (!holdDrive) {
-        const target = scrollAtTime(t);
+        const target = followScrollAt(t);
         if (!smoothOn) {
           smoothY = target;
           setScroll(target);
@@ -969,6 +1143,7 @@
       return;
     }
     if (au.loading) { toast('음원을 준비하는 중입니다 · 잠시 뒤 다시 눌러 주세요'); return; }
+    if (!au.keyB64 && !autoOn) { /* 키 없는 악보만 모드 — 타이머 스크롤 */ }
     if (!autoOn) autoStart();
     paintTransport();
   }
@@ -984,6 +1159,7 @@
     autoSec = SECTIONS[0];
     if (audioActive()) seekAudio(0);
     smoothY = null;
+    clearHold();
     setCurPage(1, true);
     scrollToPage(1, { instant: true });
     paintClock();
@@ -1030,13 +1206,15 @@
   }
 
   // 악보 시각 t 로 이동 (음원이 있으면 음원도 함께)
-  function seekScore(t) {
+  function seekScore(t, opts) {
     measure();
     t = clamp(Number(t) || 0, 0, totalTime);
     autoT = t;
     autoSec = sectionOfPage(pageAtTime(t));
     if (audioActive()) seekAudio(t);
     smoothY = scTop();
+    // 손으로 스크롤한 자리에서 이어 갈 때는 그 자리를 hold 로 잡고, 그 밖의 탐색은 새 자리를 따라간다
+    if (opts && opts.keepHold) armHoldAt(scTop()); else clearHold();
     setCurPage(pageAtTime(t), true);
     paintClock();
     return t;
@@ -1068,11 +1246,13 @@
     const instant = !!(opts && opts.instant);
     const playing = drivePlaying();
     if (playing && !instant) {
-      // 재생 중 — 그 쪽 시작 시각으로 음원을 옮기고 화면은 지금 자리에서 미끄러져 간다
+      // 재생 중 — 그 쪽 시작 시각으로 음원을 옮기고 화면은 그 쪽 맨 위로 미끄러져 간 뒤,
+      // 재생 위치가 가운데 선에 닿기 전까지 그 자리를 지킨다
       autoT = t;
       autoSec = sectionOfPage(p);
       if (audioActive()) seekAudio(t);
       else { autoLast = 0; smoothY = scTop(); }
+      armHoldPageTop(p);
       setCurPage(p, true);
       expectedScroll = scTop();
       return;
@@ -1117,7 +1297,7 @@
     requestAnimationFrame(() => {
       rafPending = false;
       const y = scTop();
-      const probe = scViewTop() + readLineY();     // 연주 자리(47%)에 걸린 쪽을 지금 쪽으로
+      const probe = scViewTop() + readLineY();     // 연주 자리(가운데 50%)에 걸린 쪽을 지금 쪽으로
       let best = 1;
       const figs = $$('#score .page');
       for (const f of figs) {
@@ -1134,11 +1314,19 @@
           else { autoT = clamp(au.el.currentTime || autoT, 0, totalTime); expectedScroll = y; }
         }
       } else if (autoOn && Math.abs(y - expectedScroll) > 8) {
+        if (now() < ignoreManualUntil) return;     // 전체화면 전환·리사이즈로 레이아웃이 바뀌는 중
         autoT = timeAtScroll(y);
         smoothY = y;
         autoSec = sectionOfPage(pageAtTime(autoT));
+        armHoldAt(y);
         expectedScroll = y;
       } else {
+        if (!autoOn && now() >= ignoreManualUntil && Math.abs(y - expectedScroll) > 8) {
+          // 멈춘 악보만 모드에서 손으로 민 자리 — 가운데 선에 걸린 자리를 ▶ 시작 자리로 잡아 둔다
+          autoT = timeAtScroll(y);
+          autoSec = sectionOfPage(pageAtTime(autoT));
+          paintClock();
+        }
         expectedScroll = y;
       }
     });
@@ -1151,7 +1339,7 @@
     if (drivePlaying()) {
       autoSec = sectionOfPage(pageAtTime(autoT));
       smoothY = null;
-      setScroll(scrollAtTime(autoT));
+      setScroll(followScrollAt(autoT));
       setCurPage(pageAtTime(autoT), true);
     } else {
       const keep = clamp(Number(targetPage) || curPage, 1, PAGES);
@@ -1167,6 +1355,7 @@
   function enterFullscreen() {
     if (isFs()) return;
     const keep = curPage;
+    ignoreManualUntil = now() + 700;          // 전체화면 전환 중 스크롤 이벤트로 재생 시각을 되돌리지 않는다
     if (window.ScreenWake) window.ScreenWake.hold('fs', true);   // 전체화면으로 악보를 보는 동안 화면 유지
     bodyEl.classList.add('fs-score');
     const b = $('#btnFs');
@@ -1183,6 +1372,7 @@
   function exitFullscreen() {
     if (!isFs()) return;
     const keep = curPage;
+    ignoreManualUntil = now() + 700;          // 전체화면 전환 중 스크롤 이벤트로 재생 시각을 되돌리지 않는다
     if (window.ScreenWake) window.ScreenWake.hold('fs', false);
     bodyEl.classList.remove('fs-score');
     const b = $('#btnFs');
@@ -1342,7 +1532,7 @@
           '<button type="button" class="sync-s go" data-sec="' + i + '" data-dd="0">지금＝시작</button>' +
           '</div>';
       }).join('');
-      html += '<div class="sync-sec-head">지금 이 자리 앵커 <span>' + anchors.length + '개 · 화면 읽기선 47% 기준</span></div>';
+      html += '<div class="sync-sec-head">지금 이 자리 앵커 <span>' + anchors.length + '개 · 화면 가운데 선(50%) 기준</span></div>';
       if (anchors.length) {
         html += anchors.map((x, idx) => {
           const a = x.a;
@@ -1354,7 +1544,7 @@
             '</div>';
         }).join('');
       } else {
-        html += '<div class="sync-empty">아직 찍은 앵커가 없습니다. 화면에서 음원과 맞는 자리를 읽기선(47%)에 두고 📍 지금 이 자리 맞춤을 누르세요.</div>';
+        html += '<div class="sync-empty">아직 찍은 앵커가 없습니다. 화면에서 음원과 맞는 자리를 가운데 선(50%)에 두고 📍 지금 이 자리 맞춤을 누르세요.</div>';
       }
       list.innerHTML = html;
     }
@@ -1381,6 +1571,7 @@
     holdDrive = false;
     ignoreManualUntil = now() + 900;
     expectedScroll = scTop();
+    clearHold();
     if (!drivePlaying()) {
       scrollToY(scrollAtTime(t), true);
       setCurPage(pageAtTime(t), true);
@@ -1559,6 +1750,12 @@
     tempo.addEventListener('change', () => setRate(rate, { announce: true }));
     $('#btnTempoReset').addEventListener('click', () => { tempo.value = '100'; setRate(1, { announce: true }); });
 
+    // 음정(키) 조절 — 반음 단위 − / ＋ / 0 초기화
+    $('#btnPitchDown').addEventListener('click', () => setPitch(pitchSemis - 1, { announce: true }));
+    $('#btnPitchUp').addEventListener('click', () => setPitch(pitchSemis + 1, { announce: true }));
+    $('#btnPitchReset').addEventListener('click', () => setPitch(0, { announce: true }));
+    paintPitch();
+
     // 싱크 맞춤
     const panel = $('#syncPanel');
     const syncBtn = $('#btnSync');
@@ -1638,7 +1835,7 @@
     window.addEventListener('resize', () => {
       syncHeights();
       measure();
-      if (drivePlaying()) { autoLast = 0; smoothY = null; setScroll(scrollAtTime(autoT)); }
+      if (drivePlaying()) { ignoreManualUntil = now() + 400; autoLast = 0; smoothY = null; setScroll(followScrollAt(autoT)); }
       paintSpeed();
       if ($('#syncPanel') && !$('#syncPanel').hidden) paintSyncHint();
     });
@@ -1698,12 +1895,21 @@
     get linked() { return au.linked; },
     get hasKey() { return hasKey(); },
     playToggle, setLinked, seekScore, seekAudio, loadAudio, playAudio, pauseAudio,
+    // 음정(키)
+    get pitch() { return pitchSemis; },
+    get pitchRatio() { return pitchRatio(); },
+    get shiftKind() { return shiftKind; },
+    get pitchRange() { return [PITCH_MIN, PITCH_MAX]; },
+    setPitch, ensureAudioGraph, resumeAudio, applyShiftRatio,
+    // 스크롤(중앙 유지)
+    get hold() { return holdOn ? { y: holdY, untilS: holdUntilS } : null; },
+    followScrollAt, armHoldAt, clearHold,
     // 싱크
     get syncStarts() { return syncStore.starts.slice(); },
     get anchors() { return cleanAnchors(secStart).map((a) => ({ p: a.p, f: a.f, t: a.t, s: anchorS(a) })); },
     get curvePoints() { return curve.map((c) => ({ s: c.s, t: c.t, kind: c.kind })); },
     captureAnchor, removeAnchor, calibrateSection, nudgeSection, applySync, syncReset, syncJson: syncJsonObject,
-    scrollToTime(t) { measure(); const y = scrollAtTime(clamp(t, 0, totalTime)); setScroll(y); return y; },
+    scrollToTime(t) { measure(); clearHold(); const y = scrollAtTime(clamp(t, 0, totalTime)); setScroll(y); return y; },
     seek(sec) { return seekScore(sec); },
     get progress() { return clamp(scoreTimeNow() / totalTime, 0, 1); },
     get autoPage() { return pageAtTime(scoreTimeNow()); },

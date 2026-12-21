@@ -114,7 +114,7 @@ html, body {
   margin: 14px 0 0;
   letter-spacing: 0.04em;
 }
-/* 마지막 쪽 끝까지 연주 자리(47%)로 지나갈 수 있게 두는 빈 자리 — 높이는 app.js 가 화면에 맞춰 잡는다 */
+/* 마지막 쪽 아래 빈 자리 — 중앙 유지 스크롤에서는 필요 없어 0 (app.js 가 0px 로 맞춘다) */
 .tail { display: block; height: 0; margin: 0; padding: 0; border: 0; }
 
 /* ---------- dock ---------- */
@@ -273,6 +273,25 @@ input[type="range"]::-moz-range-thumb {
   flex: none;
 }
 .row.mbpm .val { min-width: 96px; }
+
+/* 음정(키) 조절 줄 — 반음 단위 − / ＋ / 0 초기화 */
+.row.pitch { gap: 8px; }
+.row.pitch .step {
+  width: 32px; height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1;
+  flex: none;
+}
+.row.pitch .pitch-val {
+  min-width: 68px;
+  text-align: center;
+  font-weight: 600;
+  color: var(--ink);
+}
+.row.pitch #btnPitchReset { padding: 6px 10px; white-space: nowrap; }
+.row.pitch .srchint { white-space: nowrap; }
 
 .row.syncer { gap: 6px; }
 .row.syncer .chip { font-size: 12px; padding: 6px 10px; white-space: nowrap; }
@@ -502,9 +521,10 @@ body.fs-score .toast.on { transform: translateX(-50%) translateY(0); }
   .dock .row.metro { grid-column: 2; grid-row: 2; }
   .dock .row.speed { grid-column: 1; grid-row: 3; }
   .dock .row.mbpm { grid-column: 2; grid-row: 3; }
-  .dock .row.secs { grid-column: 1 / -1; grid-row: 4; }
-  .dock .row.pager { grid-column: 1 / -1; grid-row: 5; }
-  .dock .row.loop { grid-column: 1; grid-row: 6; }
+  .dock .row.pitch { grid-column: 1; grid-row: 4; }
+  .dock .row.loop { grid-column: 2; grid-row: 4; }
+  .dock .row.secs { grid-column: 1 / -1; grid-row: 5; }
+  .dock .row.pager { grid-column: 1 / -1; grid-row: 6; }
   .dock .row.syncer { grid-column: 1 / -1; grid-row: 7; }
   .hint { display: block; }
 }
@@ -514,4 +534,9 @@ body.fs-score .toast.on { transform: translateX(-50%) translateY(0); }
   .sync-item b { min-width: 46px; }
   .sync-item.anchor .sync-page { flex: 1 1 110px; }
   .row.syncer .chip { font-size: 11.5px; padding: 6px 8px; }
+}
+
+@media (max-width: 400px) {
+  /* 아주 좀은 화면(360px대) — 음정 줄의 안내 글자는 다음 줄로 넣지 않고 숨겨 한 줄로 유지 */
+  .row.pitch .srchint { display: none; }
 }
