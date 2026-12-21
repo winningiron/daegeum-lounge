@@ -7,7 +7,8 @@
      가운데를 지나면 그 자리에 머물도록 따라 올라간다(끝줄에서는 마지막 쪽 아래가 화면 아래에 닿아 멈춘다)
    · 음정(키) ±2반음 — 백대웅 채보와 같은 WSOLA 피치 시프터(pitchshift.js · AudioWorklet)
    · 장단 시작 시각 / 현재 읽기 위치(임의 좌표) 앵커 싱크 (localStorage)
-   · 장단별 메트로놈 */
+   · 장단별 메트로놈
+   · 장단 기본 경계 = 2024 음반 장단 트랙 길이, 장단 안 배분 = 쪽별 오선(줄) 길이 비례(빈 여백은 짧게) */
 (function () {
   'use strict';
   const $ = (s) => document.querySelector(s);
@@ -41,11 +42,28 @@
     '중중모리': { jangdan: 169, per: 3.00, total: 507.0, tempo: '♩.=80', rule: '12/8 한 마디 = 1장단' },
     '자진모리': { jangdan: 222, per: 2.40, total: 533.1, tempo: '♩.=100', rule: '12/8 한 마디 = 1장단' }
   };
-  const BASE_SUM = 887.9 + 660.0 + 507.0 + 533.1;   // 2588.0초 — 백대웅 채보 전체
+  const BASE_SUM = 887.9 + 660.0 + 507.0 + 533.1;   // 2588.0초 — 백대웅 채보 전체 (장단별 분석값 참고용)
+  /* 2024년 음반 「弄笛 이용구의 이생강류 대금산조」(뮤직앤뉴) 장단별 트랙 길이(초).
+     진양조 17:48 · 중모리 14:02 · 중중모리 12:25 · 자진모리 07:54 = 52:09 ≈ 긴산조 52:10.9.
+     이 음원(긴산조 52:10.9)과 같은 연주의 장단별 트랙이라 장단 기본 경계는 이 길이를 쓴다. */
+  const ALBUM_SEC = { '진양': 1068, '중모리': 842, '중중모리': 745, '자진모리': 474 };
+  const ALBUM_SUM = 1068 + 842 + 745 + 474;          // 3129초 (52:09)
   const SECTION_S = SECTIONS.map((s) => s.page - 1);  // [0, 8, 17, 26] — 쪽눈금(쪽-1)
   const END_S = PAGES;                                // 35 — 마지막 쪽 끝
   const FALLBACK_DUR = 3130.919;                      // 실제 음원 길이 약 52:10.9
   let SRC_DUR = FALLBACK_DUR;
+  /* 쪽별 오선(음악)이 실제로 그려진 세로 범위 — 스캔 이미지 높이 2048px 기준 실측값.
+     가득 찬 쪽은 첫 오선 위 211px ~ 마지막 오선 아래 1875px 까지 음악이 있고,
+     장단이 끝나는 쪽(8·17·26쪽)은 아래 오선이 비어 있어 음악이 훨씬 일찍 끝난다(35쪽은 서명란만큼 짧다).
+     -> 장단 시간은 쪽 수가 아니라 이 '오선이 있는 길이'에 비례해 나눈다(줄당 연주 시간 일정). */
+  const IMG_H = 2048;
+  const MUS_TOP_Y = 211;
+  const MUS_BOT_Y = 1875;
+  const MUS_END_Y = { 8: 1273, 17: 1122, 26: 745, 35: 1829 };
+  /* 오선 밖(쪽 위아래 여백·쪽 사이)은 음악이 없는 곳이라 짧게 지나간다(초). */
+  const GAP_LEAD_SEC = 1.0;           // 장단 첫 쪽 맨 위 → 첫 오선
+  const GAP_PAGE_SEC = 4.0;           // 한 쪽 마지막 오선 → 다음 쪽 첫 오선
+  const GAP_TAIL_SEC = 2.0;           // 한 장단 마지막 오선 → 다음 장단(쪽 경계)
 
   function sectionOfPage(p) {
     let cur = SECTIONS[0];
@@ -182,10 +200,10 @@
   let curve = [];                       // [{s(쪽눈금), t(음원초)}] — 시간·좌표 모두 오름차순
   const anchorS = (a) => clamp((a.p - 1) + clamp(a.f || 0, 0, 1), 0, END_S);
 
-  function baseStarts() {              // 백대웅 비율 → 장단이 끝나는 시각 (마지막 = SRC_DUR)
+  function baseStarts() {              // 2024 음반 장단 트랙 길이 → 장단이 끝나는 시각 (마지막 = SRC_DUR)
     let acc = 0;
     const out = [];
-    for (const s of SECTIONS) { acc += SEC_META[s.name].total; out.push(SRC_DUR * acc / BASE_SUM); }
+    for (const s of SECTIONS) { acc += ALBUM_SEC[s.name]; out.push(SRC_DUR * acc / ALBUM_SUM); }
     return out;
   }
   function baseStartOf(i) {
@@ -226,11 +244,56 @@
     }
     return out.map((a) => ({ p: a.p, f: a.f, t: Math.round(a.t * 10) / 10 }));
   }
+  // 한 쪽 안에서 오선이 있는 세로 구간(쪽눈금 s 기준)
+  function pageMusicSpan(p) {
+    const top = (p - 1) + MUS_TOP_Y / IMG_H;
+    const bot = (p - 1) + (MUS_END_Y[p] || MUS_BOT_Y) / IMG_H;
+    return { top: top, bot: bot, len: Math.max(0.01, bot - top) };
+  }
+  /* 장단 하나의 기본 곡선(쪽눈금 s → 시각 t) knot 목록.
+     장단 길이(secStart~secEnd)를 오선이 있는 길이(len)에 비례해 나누고, 오선 밖 여백은 GAP_* 초만 준다.
+     이렇게 해야 오선 줄이 지나가는 속도(줄당 초)가 쪽과 상관없이 일정해지고,
+     장단 끝 쪽에 빈 오선이 있는 만큼(8쪽 8줄 등) 앞쪽 줄들이 실제 연주보다 빨리 지나가지 않는다. */
+  function defaultSectionKnots(i) {
+    const first = SECTIONS[i].page;
+    const last = (i < 3 ? SECTIONS[i + 1].page - 1 : PAGES);
+    const t0 = secStart[i], t1 = secEnd[i];
+    const n = last - first + 1;
+    const D = Math.max(1, t1 - t0);
+    const raw = [GAP_LEAD_SEC];
+    for (let k = 1; k < n; k++) raw.push(GAP_PAGE_SEC);
+    raw.push(GAP_TAIL_SEC);
+    const rawSum = raw.reduce((a, b) => a + b, 0);
+    const gapTotal = Math.min(rawSum, D * 0.35);      // 장단이 짧아도 여백이 35% 를 넘지 않게
+    const f = gapTotal / rawSum;
+    const musicTime = D - gapTotal;
+    const sp = [];
+    let lenSum = 0;
+    for (let p = first; p <= last; p++) { const m = pageMusicSpan(p); sp.push(m); lenSum += m.len; }
+    const out = [];
+    let t = t0 + raw[0] * f;
+    out.push({ s: sp[0].top, t: t, kind: 'content' });
+    for (let k = 0; k < n; k++) {
+      t += musicTime * sp[k].len / lenSum;
+      out.push({ s: sp[k].bot, t: t, kind: 'content' });
+      if (k < n - 1) {
+        t += raw[k + 1] * f;
+        out.push({ s: sp[k + 1].top, t: t, kind: 'content' });
+      }
+    }
+    return out;
+  }
   function buildCurve() {
     const cleaned = cleanAnchors(secStart);
     const pts = [];
     for (let i = 0; i < 4; i++) pts.push({ s: SECTION_S[i], t: secStart[i], kind: 'sec', i: i });
     pts.push({ s: END_S, t: SRC_DUR, kind: 'end' });
+    // 사용자가 그 장단 안에 앵커를 직접 찍었으면 그 장단은 앵커·장단 경계 사이 단순 선형(기존 방식)으로 둔다
+    const anchored = (i) => cleaned.some((a) => anchorS(a) > SECTION_S[i] + 1e-6 && anchorS(a) < (i < 3 ? SECTION_S[i + 1] : END_S) - 1e-6);
+    for (let i = 0; i < 4; i++) {
+      if (anchored(i)) continue;
+      for (const k of defaultSectionKnots(i)) pts.push(k);
+    }
     for (const a of cleaned) pts.push({ s: anchorS(a), t: a.t, kind: 'anchor', a: a });
     pts.sort((a, b) => a.s - b.s);
     curve = pts;
@@ -839,7 +902,7 @@
     const perPage = pageTimeSec(curPage) / Math.max(0.01, rate);
     const px = pagePxPerSec(curPage) * rate;
     const t = scoreTimeNow();
-    const basis = sec.name + ' 1장단 ' + meta.per.toFixed(2) + '초(' + meta.tempo + ', 백대웅) · 음원 ' +
+    const basis = sec.name + ' 1장단 ' + meta.per.toFixed(2) + '초(' + meta.tempo + ') · 음원 ' +
       fmtClockLong(secStart[i]) + '~' + fmtClockLong(secEnd[i]) + (audioActive() ? ' · 실음원' : ' · 악보만');
     const out = $('#tempoOut');
     if (out) {
@@ -1552,7 +1615,7 @@
     if (info) {
       const any = syncStore.starts.some((v) => v != null) || syncStore.anchors.length > 0;
       const nAnc = cleanAnchors(secStart).length;
-      info.textContent = '음원 ' + fmtClockLong(SRC_DUR) + ' · 백대웅 비율 기본 배분' +
+      info.textContent = '음원 ' + fmtClockLong(SRC_DUR) + ' · 음반 장단 길이·오선 줄 배분 기본값' +
         (any ? ' · 손으로 맞춘 기준 있음' : '');
       const ri = $('#syncRowInfo');
       if (ri) ri.textContent = (any ? '보정 있음' : '기본 배분') + (nAnc ? ' · 앵커 ' + nAnc + '개' : '');
@@ -1878,6 +1941,7 @@
     play, pause, stop, setSmooth,
     pagePxPerSec, setRate, scrollToPage, autoStart, autoStop,
     K_READ, scrollAtTime, timeAtScroll, pageAtTime, pageStart, anchor,
+    pageMusicSpan, defaultSectionKnots,
     get totalTime() { return totalTime; },
     get secStart() { return secStart.slice(); },
     get secEnd() { return secEnd.slice(); },
