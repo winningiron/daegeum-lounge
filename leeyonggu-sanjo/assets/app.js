@@ -48,6 +48,11 @@
      이 음원(긴산조 52:10.9)과 같은 연주의 장단별 트랙이라 장단 기본 경계는 이 길이를 쓴다. */
   const ALBUM_SEC = { '진양': 1068, '중모리': 842, '중중모리': 745, '자진모리': 474 };
   const ALBUM_SUM = 1068 + 842 + 745 + 474;          // 3129초 (52:09)
+  /* 장단 시작 미세 보정(초) — 2026-12-21 이승철 님 청취 확인.
+     중모리(9쪽)·중중모리(18쪽)는 들리는 첫 박보다 경계가 1초 늦게 잡혀 있어 각각 -1.0초 앞당긴다.
+     진양(1쪽)·자진모리(27쪽) 시작은 그대로(0). 위 음반 트랙 길이로 만든 기본 경계(ends)에만 더하며,
+     ⚙ 싱크에서 사용자가 직접 맞춘 시작 시각(syncStore.starts)에는 더하지 않는다. */
+  const SECTION_START_SHIFT = { '진양': 0, '중모리': -1.0, '중중모리': -1.0, '자진모리': 0 };
   const SECTION_S = SECTIONS.map((s) => s.page - 1);  // [0, 8, 17, 26] — 쪽눈금(쪽-1)
   const END_S = PAGES;                                // 35 — 마지막 쪽 끝
   const FALLBACK_DUR = 3130.919;                      // 실제 음원 길이 약 52:10.9
@@ -206,13 +211,13 @@
     for (const s of SECTIONS) { acc += ALBUM_SEC[s.name]; out.push(SRC_DUR * acc / ALBUM_SUM); }
     return out;
   }
-  function baseStartOf(i) {
+  function baseStartOf(i) {            // 장단 기본 시작 시각 = 2024 음반 트랙 경계 + 장단별 미세 보정(SECTION_START_SHIFT)
+    if (i <= 0) return 0;
     const ends = baseStarts();
-    return i === 0 ? 0 : ends[i - 1];
+    return clamp(ends[i - 1] + (SECTION_START_SHIFT[SECTIONS[i].name] || 0), 0, SRC_DUR);
   }
   function buildTimeline() {
-    const ends = baseStarts();
-    const starts = [0, ends[0], ends[1], ends[2]];
+    const starts = [0, baseStartOf(1), baseStartOf(2), baseStartOf(3)];
     for (let i = 0; i < 4; i++) if (syncStore.starts[i] != null) starts[i] = syncStore.starts[i];
     starts[0] = clamp(starts[0], 0, SRC_DUR - 240);
     for (let i = 1; i < 4; i++) starts[i] = clamp(starts[i], starts[i - 1] + 20, SRC_DUR - 20 * (4 - i));
