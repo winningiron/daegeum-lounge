@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이생강류 대금산조 (이공호 채보 · 정간보) · 대금 연습</title>
+<meta name="description" content="이공호가 채보한 《이생강류 대금산조》 정간보 44쪽(책 p.7~49 · 진양조 · 중모리 · 중중모리 · 자진모리). 정간보는 오른쪽에서 왼쪽으로 읽습니다 — 화면 왼쪽을 탭하면 다음 쪽, 오른쪽을 탭하면 이전 쪽이고 스와이프(왼쪽으로 밀면 다음 쪽)와 키보드 ← 다음 쪽 · → 이전 쪽도 됩니다. 장단 칩·차례·쪽 번호로 바로 이동하고 ⛶ 전체화면·이 쪽 링크 복사·PDF 저장을 씁니다.">
+<meta name="theme-color" content="#fbfaf6">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎼</text></svg>">
+<link rel="stylesheet" href="assets/style.css?v=1">
+</head>
+<body>
+
+<header class="top">
+  <div class="tit">
+    <h1>이생강류 대금산조</h1>
+    <p>이공호 채보 · 정간보 44쪽</p>
+    <p class="sec-now" id="curSec">표지</p>
+  </div>
+  <div class="now">
+    <span class="bar-n"><b id="curPage">1</b><i>/ 44쪽</i></span>
+    <span class="meter" id="curMeter">정간보</span>
+  </div>
+  <button class="fs-btn" id="btnFs" type="button" aria-label="악보 전체화면으로 보기" aria-expanded="false">⛶ 전체화면</button>
+</header>
+
+<p class="copyright">※ <b>이공호 님이 채보한 《이생강류 대금산조》 정간보 44쪽(책 p.7~49)</b>입니다. 정간보는 <b>오른쪽에서 왼쪽으로</b> 읽습니다 — 화면 <b>왼쪽을 탭하면 다음 쪽</b>, <b>오른쪽을 탭하면 이전 쪽</b>이고 <b>스와이프</b>(왼쪽으로 밀면 다음 쪽)와 키보드 <b>← 다음 쪽 · → 이전 쪽</b>도 됩니다. 아래 <b>장단</b> 칩·<b>쪽</b> 번호·<b>☰ 차례</b>로 바로 옮겨 가고, <b>⛶ 전체화면</b>에서는 악보만 화면 가득 커지며 같은 탭·스와이프로 쪽을 넘깁니다. 음원이 없는 스캔 악보라 소리 재생은 없습니다.</p>
+
+<main id="score" aria-label="이생강류 대금산조 (이공호 채보 · 정간보) 악보">
+  <div class="stage" id="stage">
+    <div class="page-view" id="pageView">
+      <img id="pageImg" alt="이생강류 대금산조 (이공호 채보 · 정간보) 1쪽" draggable="false" decoding="async">
+    </div>
+    <div class="loading" id="loading">악보를 불러오는 중…</div>
+  </div>
+  <p class="hint" id="hint">
+    <b>터치식</b> — 화면 <b>왼쪽 탭 = 다음 쪽</b>, <b>오른쪽 탭 = 이전 쪽</b> · <b>왼쪽으로 스와이프 = 다음 쪽</b> · 키보드 <b>← 다음 쪽 · → 이전 쪽</b>.
+    정간보는 오른쪽에서 왼쪽으로 읽습니다.
+  </p>
+</main>
+
+<section class="pdf-sec" id="pdfSec" aria-label="정간보 원본 PDF 저장과 공유">
+  <div class="pdf-card whole">
+    <div class="pdf-info">
+      <span class="pdf-tag">원본</span>
+      <h3>이생강류 대금산조 (이공호 채보 · 정간보)</h3>
+      <p class="pdf-meta">정간보 스캔 44쪽 · 책 p.7~49 · 진양조 · 중모리 · 중중모리 · 자진모리 · PDF 약 20.4MB</p>
+    </div>
+    <div class="pdf-acts">
+      <a class="p-btn main" href="../sanjo-pdfs/leegongho-sanjo.pdf" download="이생강류 대금산조 (이공호 채보 · 정간보).pdf">⬇ PDF 저장</a>
+      <a class="p-btn" href="https://drive.google.com/file/d/1YDu1dm-gTSWk6jzh6qc55c3rltlS9bpK/view" target="_blank" rel="noopener">📖 드라이브 원본</a>
+      <button class="p-btn" type="button" id="pageCopy">🔗 이 쪽 링크 복사</button>
+    </div>
+  </div>
+</section>
+
+<footer class="site-foot">
+  <div>LEE SEUNG CHUL (with AI)</div>
+  <div class="foot-warn">무단 복제 및 배포를 절대 금합니다.</div>
+</footer>
+
+<!-- 차례(목차) 패널 -->
+<div class="backdrop" id="backdrop" hidden></div>
+<aside class="toc" id="tocPanel" hidden aria-label="차례">
+  <div class="toc-head">
+    <div><b>차례</b><small id="tocCount"></small></div>
+    <button class="toc-x" id="tocClose" type="button" aria-label="차례 닫기">✕</button>
+  </div>
+  <p class="toc-note">장단을 누르면 그 장단 첫 쪽으로, 쪽 번호를 누르면 그 쪽으로 바로 갑니다.</p>
+  <div class="toc-list" id="tocList"></div>
+  <div class="toc-pdfs" id="tocPdfs">
+    <h3>원본 PDF 저장 · 원본 링크</h3>
+    <div class="pdf-acts">
+      <a class="p-btn main" href="../sanjo-pdfs/leegongho-sanjo.pdf" download="이생강류 대금산조 (이공호 채보 · 정간보).pdf">⬇ PDF 저장</a>
+      <a class="p-btn" href="https://drive.google.com/file/d/1YDu1dm-gTSWk6jzh6qc55c3rltlS9bpK/view" target="_blank" rel="noopener">📖 드라이브 원본</a>
+      <button class="p-btn" type="button" id="tocPageCopy">🔗 이 쪽 링크 복사</button>
+    </div>
+    <p class="pdf-note">정간보 스캔 44쪽(책 p.7~49) · 원본 PDF 약 20.4MB · 음원 없는 스캔 악보</p>
+  </div>
+</aside>
+
+<!-- 아래 도크: 산조 탭 통일 UI(종이톤) · 음원이 없어 장단·쪽·차례만 -->
+<div class="dock" id="dock">
+  <div class="dock-in">
+    <div class="row secs">
+      <span class="lab">장단</span>
+      <div class="sec-chips" id="stageChips" role="group" aria-label="장단으로 이동"></div>
+    </div>
+    <div class="row pager">
+      <button id="btnNext" class="chip ghost navbtn" type="button" aria-label="다음 쪽(화면 왼쪽 탭과 같음)">◀ 다음 쪽</button>
+      <label class="pnum">쪽 <input id="pageInput" type="number" min="1" max="44" value="1" inputmode="numeric" aria-label="쪽 번호(1~44)"> <span>/ 44</span></label>
+      <button id="btnPrev" class="chip ghost navbtn" type="button" aria-label="이전 쪽(화면 오른쪽 탭과 같음)">이전 쪽 ▶</button>
+      <button id="btnToc" class="chip ghost" type="button" aria-expanded="false" aria-controls="tocPanel">☰ 차례</button>
+    </div>
+    <div class="row hintrow">
+      <span class="srchint" id="dockHint">정간보는 <b>오른쪽 → 왼쪽</b>으로 읽습니다 · 왼쪽 화면 탭 = 다음 쪽</span>
+    </div>
+  </div>
+</div>
+
+<!-- 전체화면(악보 전용) 플로팅 조작 -->
+<div class="fs-tag" id="fsTag" aria-hidden="true">진양조 · 책 p.7</div>
+<button class="fs-exit" id="fsExit" type="button" aria-label="전체화면 나가기">✕ 전체화면 나가기</button>
+<div class="fsbar" id="fsBar" hidden aria-label="전체화면 조작">
+  <div class="fsg" role="group" aria-label="쪽 넘기기">
+    <button class="fbtn" id="fsNext" type="button" aria-label="다음 쪽(화면 왼쪽 탭과 같음)">◀ 다음 쪽</button>
+    <span class="fpage"><b id="fsCur">1</b><i>/ <span id="fsTotal">44</span></i></span>
+    <button class="fbtn" id="fsPrev" type="button" aria-label="이전 쪽(화면 오른쪽 탭과 같음)">이전 쪽 ▶</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../assets/wakelock.js?v=1"></script>
+<script src="data/leegongho.js?v=1"></script>
+<script src="assets/app.js?v=1"></script>
+</body>
+</html>
