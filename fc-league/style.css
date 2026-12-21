@@ -284,6 +284,7 @@ body.is-booting .hdr-title-row,body.is-booting .hdr-sub,body.is-booting .progres
 }
 .standings-table th.ta-l{text-align:left;padding-left:7px}
 .standings-table th .th-short{display:none}
+.standings-table th .gf-short{display:none}
 .standings-table td{padding:9px 1px;text-align:center;border-bottom:1px solid var(--line-soft);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}
 .standings-table tr:last-child td{border-bottom:none}
 .standings-table td.rk{font-weight:900;font-size:15px;color:var(--muted)}
@@ -323,6 +324,23 @@ html[data-theme="dark"] .standings-table td.lcell{color:#f87171}
 .standings-table td.gdpos{color:var(--accent-d);font-weight:800}
 .standings-table td.gdneg{color:var(--red);font-weight:800}
 html[data-theme="dark"] .standings-table td.gdpos{color:var(--accent)}
+/* v1.7.7 — 득점·실점 강조와 동률 시 다득점 우선 안내 */
+.standings-table td.gfcell.tiehi{color:var(--accent-d);font-weight:900}
+html[data-theme="dark"] .standings-table td.gfcell.tiehi{color:var(--accent)}
+.badge.tieadv{background:var(--accent-soft);color:var(--accent-d);border:1px solid rgba(var(--acc-rgb),.35);font-weight:900}
+html[data-theme="dark"] .badge.tieadv{color:var(--accent);border-color:rgba(var(--acc-rgb),.45)}
+.tie-note{display:flex;flex-direction:column;gap:2px;text-align:left;padding:8px 11px;border-top:1px solid var(--line-soft);
+  background:rgba(var(--acc-rgb),.055);font-size:11.5px;line-height:1.5;color:var(--note-txt);font-variant-numeric:tabular-nums}
+.tie-note[hidden]{display:none}
+.tie-line{display:flex;flex-wrap:wrap;align-items:center;gap:3px 5px}
+.tie-tag{display:inline-block;font-size:10px;font-weight:900;letter-spacing:-.01em;color:var(--accent-d);
+  background:var(--accent-soft);border:1px solid rgba(var(--acc-rgb),.30);border-radius:6px;padding:1px 6px;white-space:nowrap}
+html[data-theme="dark"] .tie-tag{color:var(--accent)}
+.tie-pair{white-space:nowrap}
+.tie-pair b{color:var(--txt);font-weight:900}
+.tie-pair i{font-style:normal;margin:0 3px;color:var(--muted);font-weight:800}
+.tie-sep{color:var(--muted)}
+.tie-sub{display:block;font-size:10.5px;color:var(--muted)}
 /* 모바일: 최근 폼·다음 상대·판정은 이름 아래 줄로 내려 핵심 열만 꽉 차게 */
 .standings-table th.badge-th,.standings-table td.badge-cell,
 .standings-table th.form-th,.standings-table td.fcell,
@@ -610,6 +628,8 @@ html[data-theme="dark"] .ev-orow .eo-no{color:var(--accent)}
 .standings-table.ev-st col.ev-ppg{width:10.5%}
 .standings-table.ev-st th{font-size:10.5px;padding:7px 0}
 .standings-table.ev-st th.pts-th,.standings-table.ev-st th.ppg-th{font-size:10.5px}
+.standings-table.ev-st th .gf-full{display:none}
+.standings-table.ev-st th .gf-short{display:inline}
 .standings-table.ev-st th.ta-l{padding-left:5px}
 .standings-table.ev-st td{font-size:13px;padding:8px 0}
 .standings-table.ev-st td.rk{font-size:13.5px}
@@ -655,6 +675,8 @@ html[data-theme="dark"] .standings-table.ev-st tr.top td{background:rgba(240,200
   .standings-table.ev-st td.ev-pname{font-size:15px;padding-left:6px}
   .standings-table.ev-st td.pts{font-size:16px}
   .standings-table.ev-st td.ev-ppg,.standings-table.ev-st th.ppg-th{padding-right:12px}
+  .standings-table.ev-st th .gf-full{display:inline}
+  .standings-table.ev-st th .gf-short{display:none}
 }
 
 /* ── 건의사항 게시판 ── */
@@ -793,6 +815,46 @@ html[data-theme="dark"] .h2h-rec em.l{color:#f87171}
 .hcard details{margin-top:8px}
 .hcard summary{font-size:12px;color:var(--muted);cursor:pointer}
 .hcard .score-list{font-size:12px;color:var(--muted);margin-top:6px;display:grid;gap:2px}
+/* v1.7.7 — 기록 카드 순위표: 득점·실점 열 + 동률 시 다득점 우선 안내 */
+.hcard table.hc-table{table-layout:fixed}
+.hcard table.hc-table th,.hcard table.hc-table td{padding:4px 2px}
+.hc-table th:nth-child(1),.hc-table td:nth-child(1){width:7%}
+.hc-table th:nth-child(2),.hc-table td:nth-child(2){width:23%}
+.hc-table th:nth-child(3),.hc-table td:nth-child(3){width:13%}
+.hc-table th:nth-child(4),.hc-table td:nth-child(4),
+.hc-table th:nth-child(5),.hc-table td:nth-child(5),
+.hc-table th:nth-child(6),.hc-table td:nth-child(6){width:8.5%}
+.hc-table th:nth-child(7),.hc-table td:nth-child(7),
+.hc-table th:nth-child(8),.hc-table td:nth-child(8),
+.hc-table th:nth-child(9),.hc-table td:nth-child(9){width:10.5%}
+.hcard table.evh-table th:nth-child(1),.hcard table.evh-table td:nth-child(1){width:6%}
+.hcard table.evh-table th:nth-child(2),.hcard table.evh-table td:nth-child(2){width:20%}
+.hcard table.evh-table th:nth-child(3),.hcard table.evh-table td:nth-child(3){width:8%}
+.hcard table.evh-table th:nth-child(4),.hcard table.evh-table td:nth-child(4){width:11%}
+.hcard table.evh-table th:nth-child(5),.hcard table.evh-table td:nth-child(5),
+.hcard table.evh-table th:nth-child(6),.hcard table.evh-table td:nth-child(6),
+.hcard table.evh-table th:nth-child(7),.hcard table.evh-table td:nth-child(7){width:8%}
+.hcard table.evh-table th:nth-child(8),.hcard table.evh-table td:nth-child(8),
+.hcard table.evh-table th:nth-child(9),.hcard table.evh-table td:nth-child(9){width:10%}
+.hcard table.evh-table th:nth-child(10),.hcard table.evh-table td:nth-child(10){width:11%}
+.hcard th .gf-short{display:none}
+.hcard table.hc-table .hc-nm{text-align:center}
+.hcard table.hc-table tr.tiehi td{font-weight:800}
+.hcard table.hc-table td.gfv.hi{color:var(--accent-d);font-weight:900}
+html[data-theme="dark"] .hcard table.hc-table td.gfv.hi{color:var(--accent)}
+.hcard .tieadv{display:inline-block;margin-left:4px;padding:1px 5px;border-radius:6px;font-size:9px;font-weight:900;line-height:1.25;
+  color:var(--accent-d);background:var(--accent-soft);border:1px solid rgba(var(--acc-rgb),.32);white-space:nowrap;vertical-align:middle}
+html[data-theme="dark"] .hcard .tieadv{color:var(--accent);border-color:rgba(var(--acc-rgb),.42)}
+.hcard .tie-note{margin-top:6px;border:1px solid var(--line-soft);border-radius:10px}
+.hcard .hc-det-note{margin-top:6px;font-size:10.5px;line-height:1.45;color:var(--muted)}
+@media (max-width:480px){
+  .hcard .tieadv{display:block;width:max-content;margin:2px auto 0}
+}
+@media (max-width:359px){
+  .hcard th .gf-full{display:none}
+  .hcard th .gf-short{display:inline}
+  .hcard table.hc-table{font-size:11px}
+}
 /* v1.7.6 — 리그/친선경기 기록 전환과 친선경기 기록 카드 */
 .hist-mode{margin:2px 0 10px}
 .hcard .hc-top h3 .evh-mode{
@@ -1071,19 +1133,16 @@ html[data-theme="dark"] .news-lead b{color:var(--accent)}
 }
 
 @media (max-width:480px){
-  /* 320~480px: 이름·승점·지표를 키우는 대신 득·실 두 칸을 이름 아래 줄로 내린다(가로 스크롤 0) */
-  /* 열을 display:none 으로 지우면 뒤 열이 한 칸씩 밀리므로, 폭 0으로 접어 글자만 감춘다(열 정렬 유지) */
-  .standings-table th.gf-th,.standings-table td.gfcell,
-  .standings-table th.ga-th,.standings-table td.gacell{
-    width:0;padding:0;border-bottom-color:var(--line-soft);font-size:0;line-height:0;color:transparent;
-  }
-  .standings-table col.c-gf,.standings-table col.c-ga{width:0}
-  .standings-table col.c-rk{width:7%}
-  .standings-table col.c-name{width:31%}
-  .standings-table col.c-n{width:9%}
-  .standings-table col.c-pts{width:13%}
-  .standings-table col.c-w,.standings-table col.c-d,.standings-table col.c-l{width:9.5%}
-  .standings-table col.c-gd{width:11.5%}
+  /* 320~480px(v1.7.7): 득점·실점 칸을 머리글 '득'·'실'로 넓게 유지한다(가로 스크롤 0) */
+  .standings-table th .gf-full{display:none}
+  .standings-table th .gf-short{display:inline}
+  .standings-table col.c-rk{width:6.5%}
+  .standings-table col.c-name{width:26%}
+  .standings-table col.c-n{width:8%}
+  .standings-table col.c-pts{width:11%}
+  .standings-table col.c-w,.standings-table col.c-d,.standings-table col.c-l{width:8.5%}
+  .standings-table col.c-gf,.standings-table col.c-ga{width:6%}
+  .standings-table col.c-gd{width:10.5%}
   .standings-table td{padding:10px 1px;font-size:15.5px}
   .standings-table td.rk{font-size:16px}
   .standings-table td.pname{font-size:18px;padding-left:6px}
@@ -1091,9 +1150,16 @@ html[data-theme="dark"] .news-lead b{color:var(--accent)}
   .standings-table td.pname .emb{width:17px;height:17px}
   .standings-table td.pts{font-size:20.5px}
   .standings-table th{font-size:11.5px;padding:9px 1px}
+  .standings-table th.gf-th,.standings-table th.ga-th{font-size:10.5px}
+  .standings-table td.gfcell,.standings-table td.gacell{font-size:14px}
   .badge-row td{padding:1px 4px 9px 22px}
   .mini-badges{gap:5px;font-size:11px}
   .mini-gfga{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+}
+@media (max-width:360px){
+  /* 360px 이하: 득점·실점 칸 숫자·머리글을 한 단계 더 조인다 */
+  .standings-table th.gf-th,.standings-table th.ga-th{font-size:9.5px}
+  .standings-table td.gfcell,.standings-table td.gacell{font-size:13px}
 }
 
 @media (max-width:380px){
@@ -1557,7 +1623,7 @@ body.aw-open{overflow:hidden}
 .aw-table.on{opacity:1;transform:none}
 .aw-tbl-head{font-size:10.5px;font-weight:900;letter-spacing:.1em;color:var(--aw-accent,#ffd23b);opacity:.85;margin-bottom:5px}
 .aw-tbl{border:1px solid rgba(255,255,255,.16);border-radius:14px;overflow:hidden;background:rgba(0,0,0,.3)}
-.aw-tr{display:grid;grid-template-columns:26px 1fr auto auto auto;gap:8px;align-items:center;
+.aw-tr{display:grid;grid-template-columns:26px 1fr auto auto auto auto;gap:7px;align-items:center;
   padding:7px 10px;font-size:12px;border-top:1px solid rgba(255,255,255,.08)}
 .aw-tr:first-child{border-top:0}
 .aw-tr.top{background:rgba(255,255,255,.08);font-weight:900}
@@ -1566,6 +1632,10 @@ body.aw-open{overflow:hidden}
 .aw-pt b{font-size:14px;font-weight:900;color:var(--aw-accent,#ffd23b)}
 .aw-gd{font-weight:800;opacity:.9}
 .aw-wdl{font-size:10.5px;opacity:.7;white-space:nowrap}
+.aw-gfga{font-size:10.5px;opacity:.9;white-space:nowrap;font-variant-numeric:tabular-nums}
+.aw-gfga b{font-weight:900}
+.aw-adv{font-style:normal;margin-left:4px;padding:1px 5px;border-radius:6px;font-size:9px;font-weight:900;background:rgba(255,255,255,.16);white-space:nowrap}
+.aw-tie{margin-top:6px;font-size:10.5px;font-weight:800;line-height:1.45;color:var(--aw-accent,#ffd23b);opacity:.95}
 .aw-foot{display:flex;justify-content:center;gap:8px;margin-top:14px}
 .aw-foot .btn{color:var(--aw-ink,#fff);border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.08)}
 .aw-foot .btn:active{background:rgba(255,255,255,.16)}

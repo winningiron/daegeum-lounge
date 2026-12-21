@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.7.6'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.7.7'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -1107,6 +1107,61 @@
     return out;
   }
 
+  // ─────────────────────────── 동률 시 다득점 우선 안내 (v1.7.7)
+  // 정렬 기준: 승점 → 득실차 → 다득점(득점) → 승자승. 승점과 득실차가 같은데 득점에서 갈린 쌍을 찾는다.
+  // (rows 는 이미 그 기준으로 정렬된 순위표 순서여야 한다 — computeTable/rankedRows/저장된 rank[])
+  function gfTieInfo(rows) {
+    var items = [], byRow = {};
+    var group = [], curKey = null;
+    var flush = function () {
+      if (group.length > 1) {
+        for (var i = 0; i < group.length - 1; i++) {
+          var hi = group[i], lo = group[i + 1];
+          if (hi.gf > lo.gf) {
+            var it = {
+              hi: hi, lo: lo,
+              text: hi.name + ' ' + hi.gf + '득 > ' + lo.name + ' ' + lo.gf + '득'
+            };
+            items.push(it);
+            byRow[hi.id != null ? hi.id : hi.name] = it;
+          }
+        }
+      }
+      group = [];
+    };
+    (rows || []).forEach(function (r) {
+      if (!r || !((Number(r.played) || 0) > 0)) return;
+      var k = r.pts + '|' + r.gd;
+      if (k !== curKey) { flush(); curKey = k; }
+      group.push(r);
+    });
+    flush();
+    return { items: items, byRow: byRow };
+  }
+  function tieNoteHTML(tb) {
+    if (!tb || !tb.items.length) return '';
+    var it0 = tb.items[0];
+    var pairs = tb.items.map(function (x) {
+      return '<span class="tie-pair"><b>' + esc(x.hi.name) + ' ' + x.hi.gf + '득</b><i>&gt;</i><span>' + esc(x.lo.name) + ' ' + x.lo.gf + '득</span></span>';
+    }).join('<span class="tie-sep"> · </span>');
+    var sameLine = tb.items.every(function (x) { return x.hi.pts === it0.hi.pts && x.hi.gd === it0.hi.gd; });
+    var sub = sameLine
+      ? ('승점 ' + it0.hi.pts + ' · 득실 ' + signed(it0.hi.gd) + ' 동률 → 다득점으로 순위 결정')
+      : '승점·득실차 동률 → 다득점으로 순위 결정';
+    return '<span class="tie-line"><span class="tie-tag">⚖️ 동률 시 다득점 우선</span> ' + pairs + '</span>' +
+      '<span class="tie-sub">' + sub + '</span>';
+  }
+  function renderTieNote(el, tb) {
+    if (!el) return;
+    if (!tb || !tb.items.length) { el.innerHTML = ''; el.hidden = true; return; }
+    el.innerHTML = tieNoteHTML(tb);
+    el.hidden = false;
+  }
+  function tieAdvChip(it) {
+    if (!it) return '';
+    return '<span class="badge tieadv" title="승점·득실차 동률 · 다득점 우선: ' + esc(it.text) + '">다득점 우위</span>';
+  }
+
   function applyOutcome(byId, vm, m, o) {
     var A = byId[m.a], B = byId[m.b];
     if (!A || !B) return;
@@ -2157,6 +2212,8 @@
     var L = state.league;
     var done = allDone(L);
     var demo = !!L.placeholder;
+    var tb = gfTieInfo(rows);
+    renderTieNote($('#standingsTie'), tb);
     if (!rows.length) {
       $('#standingsBody').innerHTML = '<tr><td colspan="13" style="padding:18px;color:var(--muted)">참가자가 없습니다</td></tr>';
       return;
@@ -2171,6 +2228,7 @@
     var html = '';
     rows.forEach(function (r) {
       var b = badgeFor(r, done), st = r.streak;
+      var adv = tb.byRow[r.id];
       var gdCls = r.gd > 0 ? 'gdpos' : (r.gd < 0 ? 'gdneg' : '');
       // 동률은 '–' 대신 공동 순위 숫자로 (같은 순위 참가자가 2명 이상이면 점선 밑줄 + 툴팁)
       var joint = (rankCount[r.rank] || 0) > 1;
@@ -2180,6 +2238,7 @@
       var nx = nextOpponent(r);
       var form = formHTML(r.results);
       var badges = (b ? '<span class="badge ' + b.cls + '">' + b.text + '</span>' : '') +
+        (adv ? tieAdvChip(adv) : '') +
         (st ? '<span class="badge ' + st.cls + '">' + st.txt + '</span>' : '') +
         (done || demo ? '' : '<span class="prob">🎯 ' + pct(r.prob) + '</span>');
       var isFocus = !!focusPlayer && r.name === focusPlayer;
@@ -2194,7 +2253,8 @@
         '<td class="wcell' + (r.w ? '' : ' z') + '">' + r.w + '</td>' +
         '<td class="dcell' + (r.d ? '' : ' z') + '">' + r.d + '</td>' +
         '<td class="lcell' + (r.l ? '' : ' z') + '">' + r.l + '</td>' +
-        '<td class="gfcell">' + r.gf + '</td><td class="gacell">' + r.ga + '</td>' +
+        '<td class="gfcell' + (adv ? ' tiehi' : '') + '" title="득점' + (adv ? ' · 다득점 우위' : '') + '">' + r.gf + '</td>' +
+        '<td class="gacell" title="실점">' + r.ga + '</td>' +
         '<td class="' + gdCls + '">' + signed(r.gd) + '</td>' +
         '<td class="fcell">' + form + '</td>' +
         '<td class="nxcell">' + (nx
@@ -2204,7 +2264,6 @@
       if (badges || form || nx) {
         html += '<tr class="badge-row' + (focusPlayer && !isFocus ? ' dim' : '') + '"><td colspan="10"><span class="mini-badges">' + badges +
           '<span class="mini-form">' + form + '</span>' +
-          '<span class="mini-gfga">득 ' + r.gf + ' · 실 ' + r.ga + '</span>' +
           (nx ? '<span class="mini-nx">다음 <b>' + esc(pName(nx.id)) + '</b></span>' : '') +
           '</span></td></tr>';
       }
@@ -2719,6 +2778,7 @@
   function historyCardHTML(L, opts) {
     opts = opts || {};
     var table = computeTable(L);
+    var tb = gfTieInfo(table);
     var champs = table.filter(function (r) { return r.rank === 1; }).map(function (r) { return r.name; });
     var complete = allDone(L);
     var hid = esc(L.id || '');
@@ -2731,11 +2791,20 @@
         '<button class="hc-del" data-act="hdel" data-id="' + hid + '" type="button">🗑️ 이 기록 삭제</button>' +
       '</div>') +
       '<div class="champ-line">' + (complete ? '🏆 ' + esc(champs.join(' · ')) : '⚠️ 중단된 리그 — 월 집계 제외') + '</div>' +
-      '<table><thead><tr><th>#</th><th>참가자</th><th>승점</th><th>승</th><th>무</th><th>패</th><th>득실</th></tr></thead><tbody>' +
+      '<table class="hc-table"><thead><tr><th>#</th><th>참가자</th><th>승점</th><th>승</th><th>무</th><th>패</th>' +
+        '<th class="gf-th-h"><span class="gf-full">득점</span><span class="gf-short">득</span></th>' +
+        '<th class="ga-th-h"><span class="gf-full">실점</span><span class="gf-short">실</span></th>' +
+        '<th>득실</th></tr></thead><tbody>' +
         table.map(function (r) {
-          return '<tr><td>' + r.rank + '</td><td>' + esc(r.name) + '</td><td><b>' + r.pts + '</b></td><td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l + '</td><td>' + signed(r.gd) + '</td></tr>';
+          var adv = tb.byRow[r.id];
+          return '<tr' + (adv ? ' class="tiehi"' : '') + '><td>' + r.rank + '</td>' +
+            '<td class="hc-nm">' + esc(r.name) + (adv ? tieAdvChip(adv) : '') + '</td>' +
+            '<td><b>' + r.pts + '</b></td><td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l + '</td>' +
+            '<td class="gfv' + (adv ? ' hi' : '') + '" title="득점">' + r.gf + '</td><td class="gav" title="실점">' + r.ga + '</td>' +
+            '<td>' + signed(r.gd) + '</td></tr>';
         }).join('') +
       '</tbody></table>' +
+      (tb.items.length ? '<div class="tie-note" role="note">' + tieNoteHTML(tb) + '</div>' : '') +
       '<div class="hc-acts">' +
         (complete ? '<button class="btn ghost sm" data-act="hcer" data-id="' + hid + '" type="button">🎉 세레머니</button>' : '') +
         (complete ? '<button class="btn ghost sm" data-act="awardsLocal" data-id="' + hid + '" type="button">🏆 시상식 다시보기</button>' : '') +
@@ -2745,7 +2814,7 @@
         (L.matches || []).map(function (m) {
           return '<div>' + m.no + '. ' + esc(pNameIn(L, m.a)) + ' ' + (m.status === 'done' ? (m.scoreA + ' : ' + m.scoreB) : 'vs') + ' ' + esc(pNameIn(L, m.b)) + '</div>';
         }).join('') +
-      '</div></details></div>';
+      '</div><div class="hc-det-note">※ 득점·실점은 위 경기 스코어에서 자동 집계했습니다.</div></details></div>';
   }
 
   // 같은 달 차수를 오래된 순서로 1·2·3차…로 다시 매져 보여 준다(저장값은 그대로).
@@ -2858,6 +2927,27 @@
     return side.names.map(function (n) { return esc(n); }).join(' · ') +
       '<span class="muted small">' + (t ? ' (' + esc(t.name) + ')' : '') + own + '</span>';
   }
+  // 친선경기 기록의 순위 행 — 옛 기록에 gf/ga가 없으면(image 둘 다 0) 판별 스코어에서 자동 집계한다.
+  function eventHistoryRank(rec) {
+    var rows = (rec.rank || []).map(function (r) {
+      return { rank: Number(r.rank) || 0, name: r.name, played: Number(r.played) || 0, pts: Number(r.pts) || 0,
+        w: Number(r.w) || 0, d: Number(r.d) || 0, l: Number(r.l) || 0,
+        gf: Number(r.gf) || 0, ga: Number(r.ga) || 0, gd: Number(r.gd) || 0, ppg: Number(r.ppg) || 0 };
+    });
+    var hasAny = rows.some(function (r) { return r.gf || r.ga; });
+    if (!hasAny && rec.mode !== '2v2' && (rec.entries || []).length) {
+      var by = {};
+      rows.forEach(function (r) { by[r.name] = r; r.played = 0; r.pts = 0; r.w = 0; r.d = 0; r.l = 0; r.gf = 0; r.ga = 0; });
+      rec.entries.forEach(function (e) {
+        if (e.status !== 'done') return;
+        var A = by[e.a], B = by[e.b], sa = Number(e.scoreA) || 0, sb = Number(e.scoreB) || 0;
+        if (A) { A.played++; A.gf += sa; A.ga += sb; if (sa > sb) { A.w++; A.pts += 3; } else if (sa < sb) A.l++; else { A.d++; A.pts++; } }
+        if (B) { B.played++; B.gf += sb; B.ga += sa; if (sb > sa) { B.w++; B.pts += 3; } else if (sb < sa) B.l++; else { B.d++; B.pts++; } }
+      });
+      rows.forEach(function (r) { r.gd = r.gf - r.ga; r.ppg = r.played ? r.pts / r.played : 0; });
+    }
+    return rows;
+  }
   function eventHistoryCardHTML(rec) {
     var hid = esc(rec.id || '');
     var is22 = rec.mode === '2v2';
@@ -2872,10 +2962,15 @@
         ? '<div class="champ-line">🏆 ' + esc(winners.join(' · ')) + (winners.length > 1 ? ' 공동 우승' : ' 우승') +
           (top ? ' · ' + top.w + '승 ' + top.d + '무 ' + top.l + '패 (' + top.played + '판) · 경기당 승점 ' + (Number(top.ppg) || 0).toFixed(2) : '') + '</div>'
         : '<div class="champ-line">' + (complete ? '— 기록 없음' : '⚠️ 중단된 친선경기') + '</div>');
-    var table = (!is22 && (rec.rank || []).length)
-      ? '<table><thead><tr><th>#</th><th>참가자</th><th>판</th><th>승점</th><th>승</th><th>무</th><th>패</th><th>득실</th></tr></thead><tbody>' +
-        rec.rank.map(function (r) {
-          return '<tr><td>' + r.rank + '</td><td>' + esc(r.name) + '</td><td>' + r.played + '</td><td><b>' + r.pts + '</b></td><td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l + '</td><td>' + (r.gd > 0 ? '+' + r.gd : r.gd) + '</td></tr>';
+    var erows = (!is22 && (rec.rank || []).length) ? eventHistoryRank(rec) : [];
+    var table = erows.length
+      ? '<table class="hc-table evh-table"><thead><tr><th>#</th><th>참가자</th><th>판</th><th>승점</th><th>승</th><th>무</th><th>패</th>' +
+        '<th><span class="gf-full">득점</span><span class="gf-short">득</span></th>' +
+        '<th><span class="gf-full">실점</span><span class="gf-short">실</span></th>' +
+        '<th>득실</th></tr></thead><tbody>' +
+        erows.map(function (r) {
+          return '<tr><td>' + r.rank + '</td><td>' + esc(r.name) + '</td><td>' + r.played + '</td><td><b>' + r.pts + '</b></td><td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l + '</td>' +
+            '<td title="득점">' + r.gf + '</td><td title="실점">' + r.ga + '</td><td>' + (r.gd > 0 ? '+' + r.gd : r.gd) + '</td></tr>';
         }).join('') + '</tbody></table>'
       : '';
     var scores = (rec.entries || []).length
@@ -3163,8 +3258,12 @@
     lines.push('');
     lines.push('📊 순위');
     rows.forEach(function (r) {
-      lines.push(r.rank + '. ' + r.name + ' — ' + r.pts + '점 ' + r.w + '승 ' + r.d + '무 ' + r.l + '패 (득실 ' + signed(r.gd) + ')');
+      lines.push(r.rank + '. ' + r.name + ' — ' + r.pts + '점 ' + r.w + '승 ' + r.d + '무 ' + r.l + '패 (득점 ' + r.gf + ' · 실점 ' + r.ga + ' · 득실 ' + signed(r.gd) + ')');
     });
+    var tb = gfTieInfo(rows);
+    if (tb.items.length) {
+      lines.push('※ 동률 시 다득점 우선 — ' + tb.items.map(function (x) { return x.text; }).join(', '));
+    }
     lines.push('');
     lines.push('⚽ 경기 결과');
     L.matches.forEach(function (m) {
@@ -3182,7 +3281,7 @@
         lines.push('📊 친선경기 순위 (경기당 승점 기준)');
         et.forEach(function (r) {
           lines.push(r.rank + '. ' + r.name + ' — ' + r.w + '승 ' + r.d + '무 ' + r.l + '패 · 승점 ' + r.pts +
-            ' · 경기당 ' + (r.played ? r.ppg.toFixed(2) : '—') + ' (득실 ' + signed(r.gd) + ')');
+            ' · 경기당 ' + (r.played ? r.ppg.toFixed(2) : '—') + ' (득점 ' + r.gf + ' · 실점 ' + r.ga + ' · 득실 ' + signed(r.gd) + ')');
         });
         if (eventAllDone(state.event)) {
           var leads = eventLeaders(state.event);
@@ -3211,7 +3310,10 @@
     }
     if (!second) return champ.name + ' 우승!';
     var gap = champ.pts - second.pts;
-    if (gap === 0) return champ.name + ', ' + second.name + '와 승점 동률 끝에 득실 ' + signed(champ.gd) + '로 극적 우승!';
+    if (gap === 0) {
+      if (champ.gd === second.gd) return champ.name + ', ' + second.name + '와 승점·득실 동률 끝에 다득점 ' + champ.gf + '득으로 극적 우승!';
+      return champ.name + ', ' + second.name + '와 승점 동률 끝에 득실 ' + signed(champ.gd) + '로 극적 우승!';
+    }
     if (gap <= 1) return champ.name + ', ' + second.name + '와 ' + gap + '점 차 접전 끝 우승!';
     return champ.name + ', 승점 ' + champ.pts + ' (2위 ' + second.name + ' ' + second.pts + '점)로 우승!';
   }
@@ -3339,9 +3441,11 @@
       { x: pad + 18, a: 'left', label: '#' },
       { x: pad + 84, a: 'left', label: '참가자' },
       { x: 560, a: 'center', label: '경기' },
-      { x: 650, a: 'center', label: '승점' },
-      { x: 760, a: 'center', label: '승 · 무 · 패' },
-      { x: 930, a: 'center', label: '득실' }
+      { x: 640, a: 'center', label: '승점' },
+      { x: 740, a: 'center', label: '승 · 무 · 패' },
+      { x: 848, a: 'center', label: '득점' },
+      { x: 898, a: 'center', label: '실점' },
+      { x: 965, a: 'center', label: '득실' }
     ];
     cols.forEach(function (col) { ctx.textAlign = col.a; ctx.fillText(col.label, col.x, midY); });
 
@@ -3391,19 +3495,25 @@
 
       ctx.font = imgFont('900', 30);
       ctx.fillStyle = t.accent;
-      ctx.fillText(String(r.pts), 650, cy);
+      ctx.fillText(String(r.pts), 640, cy);
 
       var wdl = [
-        { v: r.w, c: r.w ? t.green : t.muted, x: 712 },
-        { v: r.d, c: r.d ? t.amber : t.muted, x: 762 },
-        { v: r.l, c: r.l ? t.red : t.muted, x: 812 }
+        { v: r.w, c: r.w ? t.green : t.muted, x: 700 },
+        { v: r.d, c: r.d ? t.amber : t.muted, x: 740 },
+        { v: r.l, c: r.l ? t.red : t.muted, x: 780 }
       ];
       ctx.font = imgFont('900', 24);
       wdl.forEach(function (w) { ctx.fillStyle = w.c; ctx.fillText(String(w.v), w.x, cy); });
 
+      ctx.font = imgFont('900', 24);
+      ctx.fillStyle = t.txt;
+      ctx.fillText(String(r.gf), 848, cy);
+      ctx.fillStyle = t.muted;
+      ctx.fillText(String(r.ga), 898, cy);
+
       ctx.font = imgFont('900', 25);
       ctx.fillStyle = r.gd > 0 ? t.green : (r.gd < 0 ? t.red : t.muted);
-      ctx.fillText(signed(r.gd), 930, cy);
+      ctx.fillText(signed(r.gd), 965, cy);
     });
 
     // 아래 요약
@@ -3637,13 +3747,12 @@
 
   // ─────────────────────────── 업데이트 안내
   var UPDATE_NOTES = {
-    version: '1.7.6',
-    date: '2026-12-16',
+    version: '1.7.7',
+    date: '2026-12-22',
     items: [
-      { icon: '✅', title: '리그 종료 → 기록으로 보내기', text: '리그를 마치면 경기 목록 아래 배너와 하단 버튼에 [✅ 리그 종료 (기록으로 보내기)]가 뜼니다. 누르면 확인 창을 거쳐 기록 탭에 보관되고, 리그 탭은 새 리그를 기다리는 빈 화면이 됩니다. 끝난 리그를 그냥 지워 버릴 일이 없어졌습니다.' },
-      { icon: '🎲', title: '친선경기도 종료하고 보관', text: '친선경기·2:2 팀전도 끝나면 [✅ 친선 종료 (기록으로 보내기)]로 결과(방식·참가자·판별 스코어·우승/순위)를 기록에 넣습니다. 친선 탭은 다음 뽑기를 기다리는 빈 화면이 됩니다.' },
-      { icon: '📁', title: '기록 탭에 친선경기 기록', text: '기록 탭 위의 [📁 리그 기록] · [🎲 친선경기 기록] 버튼으로 나눠 봅니다. 넘긴 친선경기의 판별 스코어와 순위표를 언제든 다시 보고, 기록을 지울 수도 있습니다.' },
-      { icon: '🗓️', title: '차수는 이제 월 단위', text: '차수를 하루가 아니라 달(2026-12)로 셀니다. 리그 이름도 [2026년 12월 1차 리그]처럼 연·월로 짓고, 12월에 1·2·3차가 있으면 같은 달 새 리그는 4차, 다음 달이 되면 1차부터 시작합니다. 예전 기록도 표시상 이번 달 순서대로 1·2·3차로 이어져 보입니다(저장값은 그대로).' }
+      { icon: '📊', title: '순위표에 득점·실점 열', text: '리그 탭 실시간 순위, 기록 탭의 과거 리그·친선경기 순위표, 시상식 최종 순위표, 순위표 저장 이미지·결과 복사까지 순위표가 나오는 모든 곳에 득점과 실점을 표시합니다. 넓은 화면은 득점·실점, 좁은 390px 폰은 득·실 머리글로 깔끔하게 들어갑니다. 이미 저장된 과거 리그(9차 리그 등)도 경기 스코어에서 득점·실점을 자동 집계해 바로 보입니다.' },
+      { icon: '⚖️', title: '동률 시 다득점 우선 안내', text: '승점과 득실차가 같은데 순위가 갈리면 표 아래에 “동률 시 다득점 우선 — 승철 10득 > 석주 8득”처럼 구체적인 안내를 띄우고, 해당 선수에게 다득점 우위 배지를 붙입니다. 정렬 기준은 승점 → 득실차 → 다득점 → 승자승 그대로입니다.' },
+      { icon: '🔎', title: '경기 스코어 상세에도 안내', text: '기록 카드의 [🔎 상세 보기]를 펼치면 경기 스코어 아래에 득점·실점 자동 집계 안내가 함께 나옵니다.' }
     ]
   };
 
@@ -3838,14 +3947,20 @@
   }
 
   function awTableHTML(rows) {
+    var tb = gfTieInfo(rows);
     return '<div class="aw-tbl-head">최종 순위표</div><div class="aw-tbl">' + rows.map(function (r) {
-      return '<div class="aw-tr' + (r.rank === 1 ? ' top' : '') + '">' +
+      var adv = tb.byRow[r.id];
+      return '<div class="aw-tr' + (r.rank === 1 ? ' top' : '') + (adv ? ' tiehi' : '') + '">' +
         '<span class="aw-rk">' + r.rank + '</span>' +
-        '<span class="aw-nm">' + emblemSVG(r.name, 18) + esc(r.name) + '</span>' +
+        '<span class="aw-nm">' + emblemSVG(r.name, 18) + esc(r.name) + (adv ? '<em class="aw-adv">다득점 우위</em>' : '') + '</span>' +
         '<span class="aw-pt"><b>' + r.pts + '</b>점</span>' +
         '<span class="aw-gd">' + signed(r.gd) + '</span>' +
+        '<span class="aw-gfga"><b>' + r.gf + '</b>득 <b>' + r.ga + '</b>실</span>' +
         '<span class="aw-wdl">' + r.w + '승 ' + r.d + '무 ' + r.l + '패</span></div>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' +
+      (tb.items.length ? '<div class="aw-tie">⚖️ 동률 시 다득점 우선 · ' + tb.items.map(function (x) {
+        return esc(x.hi.name) + ' ' + x.hi.gf + '득 &gt; ' + esc(x.lo.name) + ' ' + x.lo.gf + '득';
+      }).join(' · ') + '</div>' : '');
   }
 
   function awBurst(colors) {
@@ -6347,9 +6462,10 @@
         !$('#awShout') || !$('#awIntro') ||
         !$('#evMode') || !$('#ev22Chips') || !$('#btnStart22') || !$('#ev22Board') || !$('#evFinish') ||
         !$('#btnFinishLeague') || !$('#btnFinishEvent') || !$('#histMode') || !$('#eventHistoryList') ||
+        !$('#standingsTie') ||
         !verMeta || verMeta.getAttribute('content') !== APP_VERSION ||
         !gmSel || !gmSel.querySelector('option[value="gemini-3.5-flash-lite"]')) {
-      var RK = 'fcleague.reload.v176';
+      var RK = 'fcleague.reload.v177';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
