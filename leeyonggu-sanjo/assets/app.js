@@ -1,14 +1,21 @@
-/* 이용구 채보 이생강류 대금산조 — 손사보 35쪽 화면
+/* 이용구 채보 이생강류 대금산조 — 손사보 35쪽 화면 (2026-12-23 안정 버전 · S4 승격)
    · 개인 전용 암호화 음원(AES-GCM, <audio id="realAudio">) — 재생·탐색·배속 양방향 싱크
-   · 전체화면(브라우저 Fullscreen + 모바일 폴백)
-   · 탭으로 쪽 넘김
-   · 음원 없이 쓰는 타이머 스크롤(장단별 기본 속도) + 0.60~1.40× 배속
-   · 화면 가운데 유지 스크롤 — 재생 위치가 화면 가운데(50%)에 닿기 전까지는 화면을 그대로 두고,
-     가운데를 지나면 그 자리에 머물도록 따라 올라간다(끝줄에서는 마지막 쪽 아래가 화면 아래에 닿아 멈춘다)
-   · 음정(키) ±2반음 — 백대웅 채보와 같은 WSOLA 피치 시프터(pitchshift.js · AudioWorklet)
-   · 장단 시작 시각 / 현재 읽기 위치(임의 좌표) 앵커 싱크 (localStorage)
-   · 장단별 메트로놈
-   · 장단 기본 경계 = 2024 음반 장단 트랙 길이, 장단 안 배분 = 쪽별 오선(줄) 길이 비례(빈 여백은 짧게) */
+   · 오선 줄 터치 → 그 줄 시작 시각으로 점프해 바로 재생 (잡기 영역은 줄 간격의 절반까지)
+   · 재생 중 현재 줄 실시간 하이라이트 (전체화면에서도 동일)
+   · 🎯 간편 탭 싱크 — 다음 줄로 넘어갈 때마다 큰 버튼(Space) 한 번, 실행취소, 싱크표 복사
+   · [S5] 한 줄 반복 / 줄 A–B 반복 — 403줄 LINES[].tStart~tEnd 타임라인 기준
+   · [S6] 모바일 도크 간단 모드(접기/펼치기) — 재생·장단·음정만 남기고 접는다
+   · [S7] 터치 타깃 44px · prefers-reduced-motion · 고대비(prefers-contrast) 보강
+   · 기본 타임라인: 장단별 음반 트랙 길이(ALBUM_SEC) + 35쪽 403개 오선 줄 실측 좌표·폭 비례
+     (assets/lines.js — 픽셀 프로파일로 자동 검출한 줄별 top/bottom/x0/x1, 빈 오선 제외)
+   · 전체화면(브라우저 Fullscreen + 모바일 폴백) · 탭으로 쪽 넘김(줄 밖 여백)
+   · 음원 없이 쓰는 타이머 스크롤 + 0.60~1.40× 배속
+   · 읽기선 유지 스크롤 — 연주 중인 줄이 뷰포트 위에서 40% 자리(읽기선)에 오도록 맞춘다.
+     재생 위치가 읽기선에 닿기 전까지는 화면을 그대로 두고, 읽기선을 지나면 그 자리에 머물도록 따라 올라간다
+     (끝줄에서는 마지막 쪽 아래가 화면 아래에 닿아 멈춘다)
+   · 음정(키) — 반음 버튼 −1 / ＋1 과 미세 버튼 −10¢ / ＋10¢ (±200센트 범위) — WSOLA 피치 시프터(pitchshift.js · AudioWorklet)
+   · 장단 시작 시각 / 임의 앵커 / 줄 탭 앵커 싱크 (localStorage · sanjo.yonggu.sync)
+   · 장단별 메트로놈 */
 (function () {
   'use strict';
   const $ = (s) => document.querySelector(s);
@@ -51,7 +58,8 @@
   /* 장단 시작 미세 보정(초) — 2026-12-21 이승철 님 청취 확인.
      중모리(9쪽)·중중모리(18쪽)는 들리는 첫 박보다 경계가 1초 늦게 잡혀 있어 각각 -1.0초 앞당긴다.
      진양(1쪽)·자진모리(27쪽) 시작은 그대로(0). 위 음반 트랙 길이로 만든 기본 경계(ends)에만 더하며,
-     ⚙ 싱크에서 사용자가 직접 맞춘 시작 시각(syncStore.starts)에는 더하지 않는다. */
+     ⚙ 싱크에서 사용자가 직접 맞춘 시작 시각(syncStore.starts)에는 더하지 않는다.
+     줄 타임라인(LINES[].tStart)도 이 장단 시작(secStart)에서 출발하므로 9쪽·18쪽 첫 줄 점프도 함께 1초 앞당겨진다. */
   const SECTION_START_SHIFT = { '진양': 0, '중모리': -1.0, '중중모리': -1.0, '자진모리': 0 };
   const SECTION_S = SECTIONS.map((s) => s.page - 1);  // [0, 8, 17, 26] — 쪽눈금(쪽-1)
   const END_S = PAGES;                                // 35 — 마지막 쪽 끝
@@ -66,9 +74,68 @@
   const MUS_BOT_Y = 1875;
   const MUS_END_Y = { 8: 1273, 17: 1122, 26: 745, 35: 1829 };
   /* 오선 밖(쪽 위아래 여백·쪽 사이)은 음악이 없는 곳이라 짧게 지나간다(초). */
-  const GAP_LEAD_SEC = 1.0;           // 장단 첫 쪽 맨 위 → 첫 오선
-  const GAP_PAGE_SEC = 4.0;           // 한 쪽 마지막 오선 → 다음 쪽 첫 오선
-  const GAP_TAIL_SEC = 2.0;           // 한 장단 마지막 오선 → 다음 장단(쪽 경계)
+  const GAP_LEAD_SEC = 1.0;           // (참고용) 예전 쪽 단위 배분의 여백 값 — 이제 줄 단위 타임라인을 쓴다
+  const GAP_PAGE_SEC = 4.0;
+  const GAP_TAIL_SEC = 2.0;
+
+  // ---------- 오선 줄 데이터 (assets/lines.js — 35쪽 403줄 자동 검출) ----------
+  const LINES_SRC = (window.SANJO_LINES && window.SANJO_LINES.pages) ? window.SANJO_LINES : { imgW: 1449, imgH: 2048, pages: {} };
+  const IMG_W = Number(LINES_SRC.imgW) || 1449;
+  const LINES = [];                    // 전역 줄 목록(쪽 순서 · 위→아래)
+  const linesByPage = {};              // 쪽 → 그 쪽 줄 배열(1..PAGES)
+  (function buildLineData() {
+    for (let p = 1; p <= PAGES; p++) {
+      linesByPage[p] = [];
+      const arr = LINES_SRC.pages[String(p)] || [];
+      for (let k = 0; k < arr.length; k++) {
+        const a = arr[k];
+        const top = Number(a[0]), bot = Number(a[1]), x0 = Number(a[2]), x1 = Number(a[3]);
+        if (!(isFinite(top) && isFinite(bot) && bot > top)) continue;
+        const l = {
+          idx: LINES.length, page: p, no: k + 1,
+          top: top, bottom: bot, x0: x0, x1: x1,
+          topS: (p - 1) + top / IMG_H,
+          botS: (p - 1) + bot / IMG_H,
+          weight: Math.max(200, (isFinite(x1) && isFinite(x0)) ? (x1 - x0) : 1000),
+          tStart: 0, tEnd: 0, el: null
+        };
+        LINES.push(l); linesByPage[p].push(l);
+      }
+    }
+  })();
+  function linesInSection(i) {
+    const first = SECTIONS[i].page;
+    const last = (i < 3 ? SECTIONS[i + 1].page - 1 : PAGES);
+    const out = [];
+    for (let p = first; p <= last; p++) for (const l of (linesByPage[p] || [])) out.push(l);
+    return out;
+  }
+  function lineIndexAtTime(t) {         // 시각 t 가 속한 줄(그 줄 시작 <= t < 다음 줄 시작)
+    if (!LINES.length) return -1;
+    t = Number(t) || 0;
+    if (t <= LINES[0].tStart) return 0;
+    const last = LINES.length - 1;
+    if (t >= LINES[last].tStart) return last;
+    let lo = 0, hi = last;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1;
+      if (LINES[mid].tStart <= t) lo = mid; else hi = mid;
+    }
+    return lo;
+  }
+  function lineIndexAtS(s) {            // 쪽눈금 s 가 걸친 줄(읽기선에 보이는 줄)
+    if (!LINES.length) return -1;
+    s = clamp(Number(s) || 0, 0, END_S);
+    if (s <= LINES[0].topS) return 0;
+    const last = LINES.length - 1;
+    if (s >= LINES[last].topS) return last;
+    let lo = 0, hi = last;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1;
+      if (LINES[mid].topS <= s) lo = mid; else hi = mid;
+    }
+    return lo;
+  }
 
   function sectionOfPage(p) {
     let cur = SECTIONS[0];
@@ -82,10 +149,13 @@
   }
 
   // ---------- 개인 전용 암호화 음원 ----------
+  /* 개인 전용 암호화 음원 — 이 폴더(audio/sanjo-master.m4a.enc)에서 읽는다. #k= 키는 주소에 남기지 않는다 */
   const AUDIO_ENC = 'audio/sanjo-master.m4a.enc';
   const AUDIO_MIME = 'audio/mp4';
   const KEY_STORE = 'sanjo.yonggu.audioKey';
   const LINK_KEY = 'sanjo.yonggu.linked';
+  const SMOOTH_KEY = 'sanjo.yonggu.smooth';       // '↕ 부드럽게' 설정 (2026-12-23 누락 보완)
+  const DOCK_FOLD_KEY = 'sanjo.yonggu.dockFold';   // S6 모바일 도크 간단 모드(접기)
   const au = {
     el: null, keyB64: null, loading: false, ready: false, linked: true,
     error: null, blobUrl: null, wantPlay: false, raf: 0, lastFrame: 0, lastPaint: 0
@@ -176,7 +246,9 @@
     }
   }
 
-  // ---------- 장단 시작 시각 & 임의 앵커 싱크 ----------
+  // ---------- 장단 시작 시각 & 임의 앵커 · 줄 탭 앵커 싱크 ----------
+  /* 2026-12-23 베타 기능을 안정 버전으로 승격 — 저장 키는 기존 안정 버전 그대로(sanjo.yonggu.sync)다.
+     예전 앵커({p,f,t})는 그대로 읽고, 줄 탭 앵커는 k:'tap'·li(줄 번호)를 덧붙여 저장한다. */
   const SYNC_KEY = 'sanjo.yonggu.sync';
   const syncStore = { starts: [null, null, null, null], anchors: [] };
   try {
@@ -194,7 +266,10 @@
           const p = clamp(Math.round(Number(a && a.p) || 1), 1, PAGES);
           const f = clamp(Number(a && a.f) || 0, 0, 1);
           const t = Number(a && a.t);
-          return isFinite(t) ? { p: p, f: Math.round(f * 1000) / 1000, t: Math.round(clamp(t, 0, 36000) * 10) / 10 } : null;
+          if (!isFinite(t)) return null;
+          const o2 = { p: p, f: Math.round(f * 100000) / 100000, t: Math.round(clamp(t, 0, 36000) * 10) / 10 };
+          if (a && a.k === 'tap' && a.li != null && LINES[Number(a.li)]) { o2.k = 'tap'; o2.li = Number(a.li); }
+          return o2;
         }).filter(Boolean);
       }
     }
@@ -227,7 +302,10 @@
     }
   }
   function cleanAnchors(starts) {
-    const sorted = syncStore.anchors.map((a) => ({ p: a.p, f: clamp(a.f || 0, 0, 1), t: Number(a.t), s: anchorS(a) }))
+    const sorted = syncStore.anchors.map((a) => ({
+      p: a.p, f: clamp(a.f || 0, 0, 1), t: Number(a.t), s: anchorS(a),
+      k: (a.k === 'tap' ? 'tap' : ''), li: (a.li != null ? Number(a.li) : undefined)
+    }))
       .filter((a) => isFinite(a.t))
       .sort((a, b) => a.s - b.s || a.t - b.t);
     const out = [];
@@ -247,61 +325,109 @@
       }
       out.push(a);
     }
-    return out.map((a) => ({ p: a.p, f: a.f, t: Math.round(a.t * 10) / 10 }));
+    return out.map((a) => {
+      const o = { p: a.p, f: a.f, t: Math.round(a.t * 10) / 10 };
+      if (a.k) o.k = a.k;
+      if (a.li != null) o.li = a.li;
+      return o;
+    });
   }
-  // 한 쪽 안에서 오선이 있는 세로 구간(쪽눈금 s 기준)
+  // 한 쪽 안에서 오선(줄)이 있는 세로 구간(쪽눈금 s 기준) — 검출한 줄들의 첫 줄 위 ~ 마지막 줄 아래
   function pageMusicSpan(p) {
+    const ls = linesByPage[p] || [];
+    if (ls.length) {
+      const top = ls[0].topS, bot = ls[ls.length - 1].botS;
+      return { top: top, bot: bot, len: Math.max(0.01, bot - top) };
+    }
     const top = (p - 1) + MUS_TOP_Y / IMG_H;
     const bot = (p - 1) + (MUS_END_Y[p] || MUS_BOT_Y) / IMG_H;
     return { top: top, bot: bot, len: Math.max(0.01, bot - top) };
   }
-  /* 장단 하나의 기본 곡선(쪽눈금 s → 시각 t) knot 목록.
-     장단 길이(secStart~secEnd)를 오선이 있는 길이(len)에 비례해 나누고, 오선 밖 여백은 GAP_* 초만 준다.
-     이렇게 해야 오선 줄이 지나가는 속도(줄당 초)가 쪽과 상관없이 일정해지고,
-     장단 끝 쪽에 빈 오선이 있는 만큼(8쪽 8줄 등) 앞쪽 줄들이 실제 연주보다 빨리 지나가지 않는다. */
+  /* 장단 하나의 기본 곡선(쪽눈금 s → 시각 t) knot 목록 — 줄 단위 배분.
+     장단 길이(secStart~secEnd)를 그 장단에 속한 오선 줄들(403줄 실측)에 '오선 폭(x1-x0)' 비례로 나눈다.
+     각 줄은 [그 줄 위(topS) → 다음 줄 위(topS)] 구간을 차지한다(줄 사이 빈 여백도 그 줄에 포함).
+     진양 92줄 ≈ 11.6초/줄 · 중모리 103줄 ≈ 8.2초/줄 · 중중모리 100줄 ≈ 7.5초/줄 · 자진모리 108줄 ≈ 4.4초/줄. */
   function defaultSectionKnots(i) {
-    const first = SECTIONS[i].page;
-    const last = (i < 3 ? SECTIONS[i + 1].page - 1 : PAGES);
+    const s0 = SECTION_S[i];
+    const s1 = (i < 3 ? SECTION_S[i + 1] : END_S);
     const t0 = secStart[i], t1 = secEnd[i];
-    const n = last - first + 1;
-    const D = Math.max(1, t1 - t0);
-    const raw = [GAP_LEAD_SEC];
-    for (let k = 1; k < n; k++) raw.push(GAP_PAGE_SEC);
-    raw.push(GAP_TAIL_SEC);
-    const rawSum = raw.reduce((a, b) => a + b, 0);
-    const gapTotal = Math.min(rawSum, D * 0.35);      // 장단이 짧아도 여백이 35% 를 넘지 않게
-    const f = gapTotal / rawSum;
-    const musicTime = D - gapTotal;
-    const sp = [];
-    let lenSum = 0;
-    for (let p = first; p <= last; p++) { const m = pageMusicSpan(p); sp.push(m); lenSum += m.len; }
-    const out = [];
-    let t = t0 + raw[0] * f;
-    out.push({ s: sp[0].top, t: t, kind: 'content' });
-    for (let k = 0; k < n; k++) {
-      t += musicTime * sp[k].len / lenSum;
-      out.push({ s: sp[k].bot, t: t, kind: 'content' });
-      if (k < n - 1) {
-        t += raw[k + 1] * f;
-        out.push({ s: sp[k + 1].top, t: t, kind: 'content' });
-      }
+    const ls = linesInSection(i);
+    const out = [{ s: s0, t: t0, kind: 'sec', i: i }];
+    if (!ls.length) { out.push({ s: s1, t: t1, kind: 'end' }); return out; }
+    let wsum = 0;
+    for (const l of ls) wsum += l.weight;
+    const D = Math.max(0.001, t1 - t0);
+    let acc = 0;
+    for (const l of ls) {
+      out.push({ s: l.topS, t: t0 + D * acc / wsum, kind: 'line', li: l.idx });
+      acc += l.weight;
     }
+    out.push({ s: s1, t: t1, kind: 'end' });
     return out;
   }
+  function tAlongKnots(knots, s) {      // knot 목록 위 선형 보간(기본 곡선 값)
+    if (!knots.length) return 0;
+    if (s <= knots[0].s) return knots[0].t;
+    const last = knots[knots.length - 1];
+    if (s >= last.s) return last.t;
+    for (let k = 1; k < knots.length; k++) {
+      if (s <= knots[k].s) {
+        const a = knots[k - 1], b = knots[k];
+        const f = b.s > a.s ? (s - a.s) / (b.s - a.s) : 0;
+        return a.t + (b.t - a.t) * f;
+      }
+    }
+    return last.t;
+  }
+  /* 곡선 만들기 — 장단마다 기본(줄 단위) 곡선을 깔고, 그 장단 안에 찍힌 앵커(자유 앵커·줄 탭 앵커)가
+     있으면 앵커들을 고정점으로 두고 그 사이에서 기본 곡선의 모양(줄별 비율)을 선형으로 다시 늘였다 줄인다.
+     앵커가 없으면 기본 곡선 그대로, 있으면 앵커 앞뒤가 자연스럽게 이어지고 줄 배분 모양도 유지된다. */
   function buildCurve() {
     const cleaned = cleanAnchors(secStart);
     const pts = [];
-    for (let i = 0; i < 4; i++) pts.push({ s: SECTION_S[i], t: secStart[i], kind: 'sec', i: i });
-    pts.push({ s: END_S, t: SRC_DUR, kind: 'end' });
-    // 사용자가 그 장단 안에 앵커를 직접 찍었으면 그 장단은 앵커·장단 경계 사이 단순 선형(기존 방식)으로 둔다
-    const anchored = (i) => cleaned.some((a) => anchorS(a) > SECTION_S[i] + 1e-6 && anchorS(a) < (i < 3 ? SECTION_S[i + 1] : END_S) - 1e-6);
     for (let i = 0; i < 4; i++) {
-      if (anchored(i)) continue;
-      for (const k of defaultSectionKnots(i)) pts.push(k);
+      const s0 = SECTION_S[i];
+      const s1 = (i < 3 ? SECTION_S[i + 1] : END_S);
+      const def = defaultSectionKnots(i);
+      const A = cleaned.filter((a) => anchorS(a) > s0 + 1e-6 && anchorS(a) < s1 - 1e-6)
+        .map((a) => ({ s: anchorS(a), t: a.t, kind: 'anchor', a: a }))
+        .sort((x, y) => x.s - y.s);
+      if (!A.length) { for (const k of def) pts.push(k); continue; }
+      const fixed = [{ s: s0, t: secStart[i] }, ...A.map((x) => ({ s: x.s, t: x.t })), { s: s1, t: secEnd[i] }];
+      for (let j = 0; j < fixed.length - 1; j++) {
+        const a = fixed[j], b = fixed[j + 1];
+        const ta = tAlongKnots(def, a.s), tb = tAlongKnots(def, b.s);
+        const dspan = (tb - ta) || 1e-9;
+        if (j === 0) pts.push({ s: a.s, t: a.t, kind: 'sec', i: i });
+        else pts.push({ s: a.s, t: a.t, kind: 'anchor', a: A[j - 1].a });
+        for (const d of def) {
+          if (d.s > a.s + 1e-6 && d.s < b.s - 1e-6) {
+            const tt = a.t + ((d.t - ta) / dspan) * (b.t - a.t);
+            pts.push({ s: d.s, t: tt, kind: d.kind === 'line' ? 'line' : d.kind, li: d.li });
+          }
+        }
+        if (j === fixed.length - 2) pts.push({ s: b.s, t: b.t, kind: 'end' });
+        else pts.push({ s: b.s, t: b.t, kind: 'anchor', a: A[j].a });
+      }
     }
-    for (const a of cleaned) pts.push({ s: anchorS(a), t: a.t, kind: 'anchor', a: a });
-    pts.sort((a, b) => a.s - b.s);
-    curve = pts;
+    pts.sort((a, b) => a.s - b.s || a.t - b.t);
+    const dedup = [];
+    for (const p of pts) {
+      if (dedup.length && Math.abs(dedup[dedup.length - 1].s - p.s) < 1e-6) dedup[dedup.length - 1] = p;
+      else dedup.push(p);
+    }
+    /* 장단 경계 매끄러운 전환 — 내부 장단 경계(8·17·26쪽 위, s=8·17·26)의 'sec'/'end' knot 을 뺀다.
+       기본 곡선은 장단 끝 knot(s=8, t=secEnd)과 다음 장단 첫 줄 knot(s=8.109, t=secStart)을 같은 시각에
+       두기 때문에, 경계를 지나는 순간 스크롤 목표가 페이지 위 여백 약 0.1쪽(390px에서 60px · 1280px에서 181px)만큼
+       한 번에 뛰었다. 그 knot 을 빼면 마지막 줄 knot → 다음 장단 첫 줄 knot 이 빈 여백을 지나며
+       같은 시간 동안 연속으로 늘어나 목표 위치가 끊기지 않는다. 줄 시작 시각(LINES[].tStart)은
+       첫 줄 knot 의 시각(=secStart) 그대로라 장단 경계 시각은 바뀌지 않는다. */
+    const BOUND_S = SECTION_S.slice(1);
+    curve = dedup.filter((p) => {
+      if (p.s <= 1e-6 || p.s >= END_S - 1e-6) return true;
+      const atBoundary = BOUND_S.some((b) => Math.abs(p.s - b) < 1e-6);
+      return !(atBoundary && (p.kind === 'sec' || p.kind === 'end'));
+    });
   }
   function tAtS(s) {
     s = clamp(Number(s) || 0, 0, END_S);
@@ -511,10 +637,11 @@
     return s ? Math.max(0, s.scrollHeight - s.clientHeight)
              : Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
   }
+  const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   function scrollToY(y, smooth) {
     const t = Math.max(0, y);
     const s = scEl();
-    const behavior = smooth ? 'smooth' : 'auto';
+    const behavior = (smooth && !REDUCED_MOTION) ? 'smooth' : 'auto';
     if (s) s.scrollTo({ top: t, behavior: behavior });
     else window.scrollTo({ top: t, behavior: behavior });
   }
@@ -543,7 +670,7 @@
   // ---------- 쪽별 화면 높이 · 시각 표 ----------
   const pageTop = new Map();     // 쪽 → 문서 좌표
   const pageSpan = new Map();    // 쪽 → 다음 쪽까지의 화면 픽셀 길이
-  const K_READ = 0.5;            // 연주하는 자리를 가시 영역의 가운데(50%)에 둔다 — 중앙 유지 스크롤
+  const K_READ = 0.40;           // 읽기선을 뷰포트 위에서 40% 자리에 둔다 — 읽기선 유지 스크롤
   const pageStart = [];          // 1..PAGES+1 — 그 쪽이 시작하는 시각(초, 누적)
   const anchor = [];             // 1..PAGES+1 — 그 쪽 위쪽이 놓이는 스크롤 좌표 (참고용)
   let totalTime = SRC_DUR;       // 전체 연주 시간(1.00× 기준) — 음원 길이와 같다
@@ -570,9 +697,21 @@
     const dock = $('#dock');
     bandH = Math.max(120, scHeight() - head - (dock ? dock.offsetHeight : 0));
   }
-  function readLineY() { return headHeight() + bandH * K_READ; }   // 연주하는 자리(가운데 선)의 세로 위치
+  /* 읽기선(연주 중인 줄이 머무는 자리) — 뷰포트 위에서 40% (35~45% 범위).
+     헤더·도크를 뺀 보이는 악보 띠(bandH) 밖으로 나가지 않게 안쪽에서 자른다.
+     전체화면에서는 뷰포트가 곧 #score 라서 40% 가 그대로 쓰이고, 일반 화면에서는
+     390px 폰처럼 도크가 커도 헤더 아래·도크 위의 보이는 띠 안에 들어온다. */
+  function readLineY() {
+    const vh = scHeight();
+    const head = headHeight();
+    const band = Math.max(120, bandH);
+    const want = vh * K_READ;
+    const lo = head + Math.min(64, band * 0.2);
+    const hi = head + Math.max(band - 64, band * 0.8);
+    return Math.round(clamp(want, lo, hi));
+  }
   // 중앙 유지 스크롤에서는 마지막 쪽이 끝날 때 그 쪽 아래가 화면(도크 위) 아래에 닿으면 된다.
-  // 그래서 악보 아래에 따로 빈 자리를 두지 않는다(예전에는 끝줄이 가운데까지 올라오도록 47%만큼 비워 두었다).
+  // 그래서 악보 아래에 따로 빈 자리를 두지 않는다(예전에는 끝줄이 읽기선까지 올라오도록 47%만큼 비워 두었다).
   function sizeTail() {
     const tail = document.getElementById('tail');
     if (!tail) return;
@@ -582,12 +721,74 @@
   function buildTable() {
     buildTimeline();
     buildCurve();
+    for (let i = 0; i < LINES.length; i++) {
+      const l = LINES[i];
+      l.tStart = tAtS(l.topS);
+      l.tEnd = (i + 1 < LINES.length) ? tAtS(LINES[i + 1].topS) : SRC_DUR;
+    }
     for (let p = 1; p <= PAGES; p++) pageStart[p] = tAtS(p - 1);
     pageStart[PAGES + 1] = SRC_DUR;
     totalTime = SRC_DUR;
     const K = readLineY();
     for (let p = 1; p <= PAGES; p++) anchor[p] = (pageTop.get(p) || 0) - K;
     anchor[PAGES + 1] = anchor[PAGES] + (pageSpan.get(PAGES) || 0);
+  }
+
+  // ---------- 현재 줄 하이라이트 · 줄 터치 점프 (베타 핵심 1·2) ----------
+  let curLine = -1;
+  let curLineEl = null;
+  function setCurLine(li, opts) {
+    li = Math.round(Number(li));
+    if (!(li >= 0 && li < LINES.length)) return;
+    if (li === curLine && curLineEl === LINES[li].el) return;
+    if (curLineEl) curLineEl.classList.remove('on');
+    curLine = li;
+    curLineEl = LINES[li].el || null;
+    if (curLineEl) curLineEl.classList.add('on');
+    paintTapInfo();
+    if (typeof paintLineLoop === 'function') paintLineLoop();
+    if (opts && opts.announce) {
+      const l = LINES[li];
+      toast('지금 줄 · ' + l.page + '쪽 ' + l.no + '번째 줄');
+    }
+  }
+  function lineAtTime(t) { return lineIndexAtTime(t); }
+  function lineAtReadLine() { return lineIndexAtS(sAtScrollY(scTop()).s); }
+  function lineLabel(li) {
+    const l = LINES[li];
+    return l ? (l.page + '쪽 ' + l.no + '번째 줄') : '';
+  }
+  /* 줄 터치·클릭 → 그 줄 시작 시각으로 점프해 바로 재생(일시정지 상태여도 재생 시작).
+     음원 모드면 음원을 그 시각으로 옮기고 재생, 악보만 모드면 타이머를 그 시각부터 돌린다. */
+  function jumpToLine(li, opts) {
+    const l = LINES[clamp(Math.round(Number(li) || 0), 0, Math.max(0, LINES.length - 1))];
+    if (!l) return null;
+    measure();
+    const t = clamp(l.tStart, 0, totalTime);
+    autoT = t;
+    autoSec = sectionOfPage(l.page);
+    const y = scrollYAtS(l.topS);
+    ignoreManualUntil = now() + 600;
+    smoothY = y;
+    setScroll(y);
+    armHoldAt(y);
+    setCurPage(l.page, true);
+    setCurLine(l.idx);
+    const shouldPlay = !(opts && opts.play === false);
+    if (au.ready && au.linked && !au.error) {
+      seekAudio(t);
+      if (shouldPlay) {
+        if (audioPlayingNow()) { /* 계속 재생 중 — 위치만 옮김 */ }
+        else playAudio();
+      }
+    } else if (shouldPlay) {
+      if (!autoOn) { autoStart(); }
+      else { autoLast = 0; smoothY = scTop(); }
+    }
+    if (tapSyncOn) { tapNext = clamp(l.idx + 1, 0, Math.max(0, LINES.length - 1)); paintTapInfo(); }
+    paintClock(); paintTransport(); paintTapInfo();
+    toast(lineLabel(l.idx) + ' · ' + fmtClockLong(t) + (shouldPlay ? '부터 재생' : '로 이동'));
+    return l;
   }
   // 쪽 높이 ÷ 그 쪽의 연주 시간 = 기본 px/sec (화면 폭이 달라져도 시간은 같다)
   function pagePxPerSec(p) {
@@ -656,7 +857,7 @@
       if (!audioActive()) return;
       const t = clamp(autoT, 0, totalTime);
       if (Math.abs((au.el.currentTime || 0) - t) > 1.5) seekAudio(t);
-      armHoldForPlay();                     // 재생 위치가 가운데 선에 닿기 전까지는 화면을 그대로 둔다
+      armHoldForPlay();                     // 재생 위치가 읽기선에 닿기 전까지는 화면을 그대로 둔다
       au.wantPlay = true;
       let pr = null;
       try { pr = au.el.play(); } catch (e) { pr = null; au.wantPlay = false; }
@@ -730,25 +931,36 @@
     });
   }
 
-  // ---------- 음정(키) 조절 — 백대웅 채보와 같은 실시간 피치 시프터 ----------
+  // ---------- 음정(키) 조절 — 반음(−1/＋1)과 10센트(−10¢/＋10¢) 버튼식 조절 ----------
   /* 개인 음원(<audio id="realAudio">)을 AudioContext 그래프로 감싸고, 그 사이에 WSOLA 피치 시프터
      (assets/pitchshift.js — AudioWorklet, 안 되면 ScriptProcessor 폴백)를 끼운다.
-     · 음정은 반음 단위 −2 ~ +2 (반음 비율 2^(n/12)만큼 음높이만 옮김)
+     · 음정은 반음 버튼(−1 / ＋1)과 미세 버튼(−10¢ / ＋10¢)으로 −2 ~ +2 반음(−200¢ ~ +200¢) 안에서 조절
+     · 비율은 2^(센트/1200) — 연속값이라 10센트 단위도 그대로 시프터로 전달된다
      · 재생 속도는 <audio>.playbackRate 가 맡고(브라우저가 음높이를 보존) 시프터와 서로 간섭하지 않는다
-     · 설정값은 localStorage 에 저장, 키 없는(악보만) 브라우저에서는 버튼만 두고 음원 재생에만 적용된다 */
+     · 설정값은 localStorage 에 '반음' 단위 문자열(예: "1.3")로 저장 — 안정 버전과 같은 칸을 쓰되
+       안정 버전(정수 반올림)에서도 읽히도록 소수 둘째 자리까지 쓴다 */
   const PITCH_KEY = 'sanjo.yonggu.pitch';
-  const PITCH_MIN = -2, PITCH_MAX = 2;
-  let pitchSemis = 0;
+  const PITCH_MIN = -2, PITCH_MAX = 2;                       // 반음 (안정 버전과 같은 범위)
+  const PITCH_C_MIN = PITCH_MIN * 100, PITCH_C_MAX = PITCH_MAX * 100;   // 센트
+  const PITCH_SEMI_STEP = 100, PITCH_FINE_STEP = 10;        // 반음 버튼 100¢ · 미세 버튼 10¢
+  let pitchCents = 0;
   let audioCtx = null, mediaSrc = null, shiftNode = null, shiftKind = '', graphTried = false;
+  let shiftBroken = false, shiftFailMsg = '';
   try {
-    const sv = parseInt(localStorage.getItem(PITCH_KEY), 10);
-    if (isFinite(sv)) pitchSemis = clamp(sv, PITCH_MIN, PITCH_MAX);
+    const sv = parseFloat(localStorage.getItem(PITCH_KEY));
+    if (isFinite(sv)) pitchCents = clamp(Math.round(sv * 100), PITCH_C_MIN, PITCH_C_MAX);
   } catch (e) { /* 저장소를 못 쓰면 0 */ }
 
-  function pitchRatio() { return Math.round(Math.pow(2, pitchSemis / 12) * 1e5) / 1e5; }
-  function pitchLabel(v) {
-    if (!v) return '0 반음';
-    return (v > 0 ? '+' : '−') + Math.abs(v) + ' 반음';
+  function pitchSemis() { return pitchCents / 100; }
+  function pitchRatio() { return Math.round(Math.pow(2, pitchCents / 1200) * 1e5) / 1e5; }
+  function pitchLabel(c) {
+    c = Math.round(Number(c) || 0);
+    if (!c) return '0 반음 0¢';
+    const neg = c < 0, a = Math.abs(c);
+    const semi = Math.floor(a / 100), cent = a % 100;
+    const semiPart = (neg && semi ? '−' : (semi ? '+' : '')) + semi + ' 반음';
+    const centPart = cent ? (' ' + (neg ? '−' : '+') + cent + '¢') : ' 0¢';
+    return semiPart + centPart;
   }
   function applyShiftRatio() {
     const r = pitchRatio();
@@ -805,10 +1017,9 @@
     return audioCtx;
   }
   function shiftFail(msg) {
-    const bd = $('#btnPitchDown'), bu = $('#btnPitchUp'), br = $('#btnPitchReset');
-    [bd, bu, br].forEach((b) => { if (b) b.disabled = true; });
-    const hint = $('#pitchHint');
-    if (hint) hint.textContent = msg || '음정 조절을 켜지 못했습니다(원음 그대로 재생)';
+    shiftBroken = true;
+    shiftFailMsg = msg || '음정 조절을 켜지 못했습니다(원음 그대로 재생)';
+    paintPitch();
   }
   async function resumeAudio() {
     const ctx = await ensureAudioGraph();
@@ -817,25 +1028,59 @@
   }
   function paintPitch() {
     const out = $('#pitchOut');
-    if (out) { out.textContent = pitchLabel(pitchSemis); out.title = '원음 기준 ' + (pitchSemis > 0 ? '+' : '') + pitchSemis + ' 반음 (' + Math.round(pitchSemis * 100) + '센트)'; }
+    if (out) {
+      out.textContent = pitchLabel(pitchCents);
+      out.title = '원음 기준 ' + pitchLabel(pitchCents) + ' (' + (pitchCents > 0 ? '+' : '') + pitchCents + '¢)';
+    }
     const bd = $('#btnPitchDown'), bu = $('#btnPitchUp'), br = $('#btnPitchReset');
-    if (bd) bd.disabled = pitchSemis <= PITCH_MIN;
-    if (bu) bu.disabled = pitchSemis >= PITCH_MAX;
-    if (br) { br.disabled = pitchSemis === 0; br.classList.toggle('on', pitchSemis !== 0); }
+    const fd = $('#btnPitchFineDown'), fu = $('#btnPitchFineUp');
+    if (shiftBroken) {
+      [bd, bu, fd, fu, br].forEach((b) => { if (b) b.disabled = true; });
+    } else {
+      if (bd) bd.disabled = pitchCents <= PITCH_C_MIN;
+      if (bu) bu.disabled = pitchCents >= PITCH_C_MAX;
+      if (fd) fd.disabled = pitchCents <= PITCH_C_MIN;
+      if (fu) fu.disabled = pitchCents >= PITCH_C_MAX;
+      if (br) { br.disabled = pitchCents === 0; br.classList.toggle('on', pitchCents !== 0); }
+    }
     const hint = $('#pitchHint');
-    if (hint && shiftKind) hint.textContent = pitchSemis ? ('음원 ' + pitchLabel(pitchSemis)) : '±2반음 · 원음';
+    if (hint) {
+      if (shiftBroken) hint.textContent = shiftFailMsg;
+      else if (shiftKind) hint.textContent = pitchCents ? ('음원 ' + pitchLabel(pitchCents)) : '±2반음 · 10¢씩';
+    }
   }
-  function setPitch(v, opts) {
-    const n = clamp(Math.round(Number(v) || 0), PITCH_MIN, PITCH_MAX);
-    const changed = n !== pitchSemis;
-    pitchSemis = n;
-    try { localStorage.setItem(PITCH_KEY, String(pitchSemis)); } catch (e) { /* 무시 */ }
+  function setPitchCents(c, opts) {
+    const n = clamp(Math.round(Number(c) || 0), PITCH_C_MIN, PITCH_C_MAX);
+    const changed = n !== pitchCents;
+    pitchCents = n;
+    try { localStorage.setItem(PITCH_KEY, String(Math.round(pitchCents) / 100)); } catch (e) { /* 무시 */ }
     paintPitch();
     applyShiftRatio();
     if (changed && opts && opts.announce) {
-      toast(pitchSemis === 0 ? '음정 0 반음 · 원음대로'
-        : ('음정 ' + pitchLabel(pitchSemis) + (audioActive() ? '' : ' · 🎧 개인 음원 재생에 적용')));
+      toast(pitchCents === 0 ? '음정 0 반음 0¢ · 원음대로'
+        : ('음정 ' + pitchLabel(pitchCents) + (audioActive() ? '' : ' · 🎧 개인 음원 재생에 적용')));
     }
+  }
+  function setPitch(v, opts) { setPitchCents(Math.round((Number(v) || 0) * 100), opts); }
+  function nudgePitch(dc, opts) { setPitchCents(pitchCents + (Number(dc) || 0), opts); }
+  /* 시프터(AudioWorklet)가 지금 받아들인 비율(aTarget)을 진단용으로 읽어 온다 */
+  function probeShift() {
+    const req = pitchRatio();
+    if (shiftKind === 'worklet' && shiftNode && shiftNode.port) {
+      return new Promise((resolve) => {
+        const to = setTimeout(() => resolve({ ok: false, kind: 'worklet', timeout: true, requestedRatio: req }), 800);
+        shiftNode.port.onmessage = (e) => {
+          clearTimeout(to); shiftNode.port.onmessage = null;
+          resolve(Object.assign({ kind: 'worklet', requestedRatio: req }, (e && e.data) || {}));
+        };
+        try { shiftNode.port.postMessage({ probe: true }); } catch (x) { clearTimeout(to); resolve({ ok: false, kind: 'worklet', requestedRatio: req }); }
+      });
+    }
+    if (shiftKind === 'script' && shiftNode && shiftNode.core) {
+      const core = shiftNode.core;
+      return Promise.resolve({ ok: true, kind: 'script', a: core.a, aTarget: core.aTarget, requestedRatio: req, delay: core.delay, underruns: core.underruns });
+    }
+    return Promise.resolve({ ok: false, kind: shiftKind || 'none', requestedRatio: req });
   }
 
   // ---------- 상태 표시 ----------
@@ -919,7 +1164,7 @@
       const base = audioActive() ? '실제 음원' : (sec.name + ' ' + meta.tempo);
       out.textContent = fmtRate() + ' · ' + base;
       out.title = basis + ' · 1쪽 ' + fmtClock(perPage) + ' · 지금 ' + fmtClockLong(t) +
-        ' / ' + fmtClockLong(SRC_DUR) + ' · 쪽 평균 ' + px.toFixed(1) + 'px/s · 가운데(50%) 자리를 따라 흐름';
+        ' / ' + fmtClockLong(SRC_DUR) + ' · 쪽 평균 ' + px.toFixed(1) + 'px/s · 읽기선(40%) 자리를 따라 흐름';
     }
     const tempo = $('#tempo');
     if (tempo && Number(tempo.value) !== Math.round(rate * 100)) tempo.value = String(Math.round(rate * 100));
@@ -967,7 +1212,7 @@
     const yDoc = (pageTop.get(p) || 0) + (pageSpan.get(p) || 1) * f;
     return clamp(yDoc - readLineY(), 0, scMax());
   }
-  // 시각 t(초)에 있어야 할 스크롤 좌표 — 장단 경계·앵커 사이를 구간 선형 보간(가운데 선 기준)
+  // 시각 t(초)에 있어야 할 스크롤 좌표 — 장단 경계·앵커 사이를 구간 선형 보간(읽기선 기준)
   function scrollAtTime(t) {
     return scrollYAtS(sAtTime(t));
   }
@@ -976,10 +1221,10 @@
     return tAtS(sAtScrollY(y).s);
   }
 
-  // ---------- 중앙 유지 스크롤 (가운데에 닿기 전까지 고정 → 지나면 가운데 유지) ----------
+  // ---------- 읽기선 유지 스크롤 (읽기선에 닿기 전까지 고정 → 지나면 읽기선 유지) ----------
   /* 쪽 맨 위를 화면 위에 올려 두거나(쪽 이동·처음부터·처음 열 때) 손으로 멈춰 둔 자리에서 ▶를 누르면,
-     재생 위치가 아직 화면 가운데 선(50%)에 닿지 않았을 때는 화면을 건드리지 않는다(hold).
-     재생 위치가 가운데 선을 지나면 그때부터 재생 위치가 늘 가운데 선에 머물도록 악보를 따라 올린다.
+     재생 위치가 아직 읽기선(뷰포트 위에서 40%)에 닿지 않았을 때는 화면을 건드리지 않는다(hold).
+     재생 위치가 읽기선을 지나면 그때부터 재생 위치가 늘 읽기선에 머물도록 악보를 따라 올린다.
      hold 는 쪽눈금(holdUntilS)으로 기억하므로 전체화면·화면 폭이 바뀌어도 같은 자리를 지킨다. */
   let holdOn = false;
   let holdY = 0;           // hold 동안 유지하는 스크롤 좌표(px)
@@ -1006,8 +1251,8 @@
     return armHoldAt(pageBase(clamp(Number(p) || 1, 1, PAGES)));
   }
   /* ▶ 를 누를 때 hold 를 무장한다. 화면 맨 위(안내문만 보이는 자리)에서 시작하면
-     먼저 1쪽 맨 위를 화면 위에 올려 두고, 그 자리에서 재생 위치가 가운데 선에 닿을 때까지 기다린다.
-     다만 화면 가운데 선이 지금 재생 위치와 다른 쪽을 보고 있으면(멈춘 음원 모드에서 손으로 멀리 민 경우)
+     먼저 1쪽 맨 위를 화면 위에 올려 두고, 그 자리에서 재생 위치가 읽기선에 닿을 때까지 기다린다.
+     다만 읽기선이 지금 재생 위치와 다른 쪽을 보고 있으면(멈춘 음원 모드에서 손으로 멀리 민 경우)
      hold 를 걸지 않고 재생 위치 쪽으로 따라가게 둔다. */
   function armHoldForPlay() {
     let y = scTop();
@@ -1089,7 +1334,7 @@
     autoSec = sectionOfPage(pageAtTime(autoT));
     autoOn = true;
     autoLast = 0;
-    armHoldForPlay();                      // 재생 위치가 가운데 선에 닿기 전까지는 화면을 그대로 둔다
+    armHoldForPlay();                      // 재생 위치가 읽기선에 닿기 전까지는 화면을 그대로 둔다
     smoothY = scTop();
     expectedScroll = scTop();
     autoRaf = requestAnimationFrame(autoStep);
@@ -1115,6 +1360,105 @@
     return { a: a, b: b };
   }
 
+  // ---------- 한 줄 반복 · 줄 A–B 반복 (S5 · LINES[].tStart/tEnd 기반) ----------
+  //  쪽 단위(loopA~loopB)와 별개로 오선 403줄 실측 타임라인의 줄 경계로 반복 구간을 잡는다.
+  //  한 줄 = 그 줄 tStart ~ tEnd(다음 줄 tStart), 줄 A–B = A줄 tStart ~ B줄 tEnd. 켜져 있으면 쪽 반복보다 우선.
+  let lineLoopOn = false;
+  let lineLoopA = 0, lineLoopB = 0;
+  function lineLoopBounds() {
+    const n = LINES.length;
+    if (!n) return null;
+    const a = clamp(Math.round(Number(lineLoopA) || 0), 0, n - 1);
+    const b = clamp(Math.round(Number(lineLoopB) || 0), a, n - 1);
+    const la = LINES[a], lb = LINES[b];
+    if (!la || !lb) return null;
+    return { a: a, b: b, tA: la.tStart, tB: lb.tEnd };
+  }
+  function currentLineIdx() {
+    if (curLine >= 0 && LINES[curLine]) return curLine;
+    return Math.max(0, lineAtReadLine());
+  }
+  function paintLineLoop() {
+    const bl = $('#btnLineLoop'), bab = $('#btnLineAB'), ra = $('#lineLoopA'), rb = $('#lineLoopB'), info = $('#lineLoopInfo');
+    const lb = LINES.length ? lineLoopBounds() : null;
+    if (bl) {
+      const solo = lineLoopOn && lb && lb.a === lb.b;
+      bl.classList.toggle('on', !!solo);
+      bl.setAttribute('aria-pressed', solo ? 'true' : 'false');
+    }
+    if (bab) {
+      const abon = lineLoopOn && lb && lb.b > lb.a;
+      bab.classList.toggle('on', !!abon);
+      bab.setAttribute('aria-pressed', abon ? 'true' : 'false');
+    }
+    if (ra) ra.textContent = lb ? lineLabel(lb.a) : '—';
+    if (rb) rb.textContent = lb ? lineLabel(lb.b) : '—';
+    if (info) {
+      if (!lb) info.textContent = '';
+      else if (lineLoopOn) info.textContent = '🔁 ' + (lb.a === lb.b ? ('한 줄 ' + lineLabel(lb.a)) : (lineLabel(lb.a) + ' ~ ' + lineLabel(lb.b)));
+      else info.textContent = '지금 줄 ' + lineLabel(lb.a);
+    }
+  }
+  function disablePageLoop() {
+    loopOn = false;
+    const bl = $('#btnLoop');
+    if (bl) { bl.classList.remove('on'); bl.setAttribute('aria-pressed', 'false'); }
+  }
+  function setLineLoop(mode) {          // 'solo' 한 줄 · 'ab' 줄 A–B · 'off'
+    const cur = currentLineIdx();
+    if (mode === 'solo') {
+      if (lineLoopOn && lineLoopA === cur && lineLoopB === cur) lineLoopOn = false;
+      else { lineLoopA = cur; lineLoopB = cur; lineLoopOn = true; disablePageLoop(); }
+    } else if (mode === 'ab') {
+      if (lineLoopOn && lineLoopB > lineLoopA) lineLoopOn = false;
+      else {
+        if (lineLoopB < lineLoopA) lineLoopB = lineLoopA;
+        if (cur < lineLoopA) { lineLoopA = cur; lineLoopB = cur; }   // 지금 줄이 A 앞이면 지금 줄을 A로
+        else if (cur > lineLoopB) lineLoopB = cur;                    // 지금 줄이 B 뒤면 B를 지금 줄로
+        lineLoopOn = true; disablePageLoop();
+      }
+    } else lineLoopOn = false;
+    paintLineLoop();
+    const lb = lineLoopOn ? lineLoopBounds() : null;
+    if (lb) {
+      const tNow = scoreTimeNow();
+      if (tNow < lb.tA - 0.05 || tNow > lb.tB - 0.05) jumpToLine(lb.a);
+      toast(lb.a === lb.b ? ('🔁 한 줄 반복 · ' + lineLabel(lb.a) + ' (' + fmtClockLong(lb.tA) + '~' + fmtClockLong(lb.tB) + ')')
+        : ('🔁 줄 A–B 반복 · ' + lineLabel(lb.a) + ' ~ ' + lineLabel(lb.b)));
+    } else toast('줄 반복 꺼짐');
+  }
+  function setLineA() {
+    lineLoopA = currentLineIdx();
+    if (lineLoopB < lineLoopA) lineLoopB = lineLoopA;
+    lineLoopOn = false;
+    paintLineLoop();
+    toast('줄 A = ' + lineLabel(lineLoopA) + ' · 끝 줄로 간 뒤 [B←현재]를 누르세요');
+  }
+  function setLineB() {
+    const cur = currentLineIdx();
+    if (cur < lineLoopA) lineLoopA = cur;
+    lineLoopB = cur;
+    lineLoopOn = false;
+    paintLineLoop();
+    toast('줄 B = ' + lineLabel(lineLoopB) + ' · [줄 A–B 반복]을 누르면 ' +
+      (lineLoopB > lineLoopA ? (lineLabel(lineLoopA) + ' ~ ' + lineLabel(lineLoopB)) : '한 줄 반복으로 시작합니다'));
+  }
+  function lineLoopAt(t) {              // 재생 시각 t 가 줄 반복 끝을 넘었으면 시작 시각(초)을 돌려준다
+    if (!lineLoopOn || !LINES.length) return null;
+    const lb = lineLoopBounds();
+    if (!lb) return null;
+    return (t >= lb.tB - 0.03) ? lb : null;
+  }
+  function lineLoopJump(llb) {          // 반복 시작 줄로 되돌아가고 화면·하이라이트도 그 줄에 맞춘다
+    const l = LINES[llb.a];
+    const yy = scrollYAtS(l.topS);
+    autoT = llb.tA;
+    smoothY = yy; setScroll(yy); armHoldAt(yy);
+    setCurPage(l.page, true);
+    setCurLine(l.idx);
+    return llb.tA;
+  }
+
   function autoStep(ts) {
     if (!autoOn) return;
     if (!autoLast) autoLast = ts;
@@ -1131,12 +1475,16 @@
     if (!(dt > 0)) dt = 0;
     if (dt > 0.3) dt = 0.3;
     autoT += dt * rate;
-    if (loopOn) {
+    const llA = lineLoopAt(autoT);
+    if (llA) {
+      autoT = lineLoopJump(llA);
+    } else if (loopOn) {
       const lb = loopBounds();
       const endT = (pageStart[lb.b + 1] != null) ? pageStart[lb.b + 1] : totalTime;
       if (autoT >= endT) { autoT = pageStart[lb.a] || 0; armHoldPageTop(lb.a); }
     }
     if (autoT > totalTime) autoT = totalTime;
+    setCurLine(lineIndexAtTime(autoT));
     const sec = sectionOfPage(pageAtTime(autoT));
     if (sec !== autoSec) {
       autoSec = sec;
@@ -1166,7 +1514,7 @@
     if (!audioActive()) { if (ts - au.lastPaint > 250) { au.lastPaint = ts; paintClock(); } return; }
     const el = au.el;
     const playing = audioPlayingNow();
-    const t = clamp(el.currentTime || 0, 0, totalTime);
+    let t = clamp(el.currentTime || 0, 0, totalTime);
     const dt = au.lastFrame ? Math.min(0.35, (ts - au.lastFrame) / 1000) : 0;
     au.lastFrame = ts;
 
@@ -1174,13 +1522,19 @@
     if (!holdDrive && smoothY !== null && now() > ignoreManualUntil && Math.abs(scTop() - expectedScroll) > 2) startManualHold();
 
     if (playing) {
-      // 쪽 구간 반복 — 끝 쪽이 끝나는 시각에 시작 쪽 처음으로 돌아간다
-      if (loopOn) {
+      // 한 줄 / 줄 A–B 반복 (S5) — 쪽 반복보다 우선한다
+      const llC = lineLoopAt(t);
+      if (llC) {
+        seekAudio(llC.tA); resetShift();
+        t = lineLoopJump(llC);
+      } else if (loopOn) {
+        // 쪽 구간 반복 — 끝 쪽이 끝나는 시각에 시작 쪽 처음으로 돌아간다
         const lb = loopBounds();
         const endT = (pageStart[lb.b + 1] != null) ? pageStart[lb.b + 1] : totalTime;
-        if (t >= endT - 0.03) { seekAudio(pageStart[lb.a] || 0); autoT = pageStart[lb.a] || 0; resetShift(); armHoldPageTop(lb.a); }
+        if (t >= endT - 0.03) { seekAudio(pageStart[lb.a] || 0); t = pageStart[lb.a] || 0; resetShift(); armHoldPageTop(lb.a); }
       }
       autoT = t;
+      setCurLine(lineIndexAtTime(t));
       const sec = sectionOfPage(pageAtTime(t));
       if (sec !== autoSec) {
         autoSec = sec;
@@ -1233,6 +1587,7 @@
     if (audioActive()) seekAudio(0);
     smoothY = null;
     clearHold();
+    setCurLine(0);
     setCurPage(1, true);
     scrollToPage(1, { instant: true });
     paintClock();
@@ -1289,6 +1644,7 @@
     // 손으로 스크롤한 자리에서 이어 갈 때는 그 자리를 hold 로 잡고, 그 밖의 탐색은 새 자리를 따라간다
     if (opts && opts.keepHold) armHoldAt(scTop()); else clearHold();
     setCurPage(pageAtTime(t), true);
+    setCurLine(lineIndexAtTime(t));
     paintClock();
     return t;
   }
@@ -1305,11 +1661,60 @@
         (sec ? ' · ' + sec.name + ' 시작' : '') + '" ' +
         'width="1449" height="2048" loading="' + (p <= 3 ? 'eager' : 'lazy') + '" decoding="async" draggable="false">' +
         '<div class="badge' + (sec ? ' sec' : '') + '">' + (sec ? sec.name + ' · ' : '') + p + '쪽</div>' +
+        '<div class="lines"></div>' +
         '</figure>';
     }
     html += '<p class="copyright">이용구 채보 · 1989. 8. 19</p><div class="tail" id="tail" aria-hidden="true"></div>';
     wrap.innerHTML = html;
+    buildLineOverlays();
     $$('#score img').forEach((img) => { if (!img.complete) img.addEventListener('load', measure); });
+  }
+
+  /* 쪽 그림 위에 오선 줄 터치 영역(.sline)을 깐다 — 잡기 영역은 앞뒤 줄과의 빈 공간 절반까지 넓히고,
+     그 안의 .sline-hl 이 실제 오선(top~bottom) 위치를 나타낸다. 재생 중 하이라이트도 .sline.on(.sline-hl)으로 켠다. */
+  function buildLineOverlays() {
+    const PAD_TOP = 26, PAD_BOT = 26;
+    for (let p = 1; p <= PAGES; p++) {
+      const ls = linesByPage[p] || [];
+      const fig = document.getElementById('p' + p);
+      if (!fig) continue;
+      const holder = fig.querySelector('.lines');
+      if (!holder) continue;
+      holder.innerHTML = '';
+      for (let k = 0; k < ls.length; k++) {
+        const l = ls[k];
+        const prev = ls[k - 1], next = ls[k + 1];
+        const upRoom = prev ? Math.max(4, (l.top - prev.bottom) / 2) : PAD_TOP;
+        const dnRoom = next ? Math.max(4, (next.top - l.bottom) / 2) : PAD_BOT;
+        const hitTop = Math.max(0, l.top - upRoom);
+        const hitBot = Math.min(IMG_H, l.bottom + dnRoom);
+        const hitH = Math.max(1, hitBot - hitTop);
+        const el = document.createElement('div');
+        el.className = 'sline';
+        el.dataset.li = String(l.idx);
+        el.dataset.page = String(p);
+        el.dataset.no = String(l.no);
+        const padX = 22;
+        const left = Math.max(0, l.x0 - padX), right = Math.min(IMG_W, l.x1 + padX);
+        el.style.left = (left / IMG_W * 100) + '%';
+        el.style.top = (hitTop / IMG_H * 100) + '%';
+        el.style.width = ((right - left) / IMG_W * 100) + '%';
+        el.style.height = (hitH / IMG_H * 100) + '%';
+        el.setAttribute('role', 'button');
+        el.setAttribute('aria-label', p + '쪽 ' + l.no + '번째 줄로 이동해 재생');
+        el.title = p + '쪽 ' + l.no + '번째 줄';
+        const hl = document.createElement('span');
+        hl.className = 'sline-hl';
+        hl.style.left = ((l.x0 - left) / (right - left) * 100) + '%';
+        hl.style.width = ((l.x1 - l.x0) / (right - left) * 100) + '%';
+        hl.style.top = ((l.top - hitTop) / hitH * 100) + '%';
+        hl.style.height = ((l.bottom - l.top) / hitH * 100) + '%';
+        el.appendChild(hl);
+        holder.appendChild(el);
+        l.el = el;
+        l.hlEl = hl;
+      }
+    }
   }
 
   function scrollToPage(p, opts) {
@@ -1320,7 +1725,7 @@
     const playing = drivePlaying();
     if (playing && !instant) {
       // 재생 중 — 그 쪽 시작 시각으로 음원을 옮기고 화면은 그 쪽 맨 위로 미끄러져 간 뒤,
-      // 재생 위치가 가운데 선에 닿기 전까지 그 자리를 지킨다
+      // 재생 위치가 읽기선에 닿기 전까지 그 자리를 지킨다
       autoT = t;
       autoSec = sectionOfPage(p);
       if (audioActive()) seekAudio(t);
@@ -1370,7 +1775,7 @@
     requestAnimationFrame(() => {
       rafPending = false;
       const y = scTop();
-      const probe = scViewTop() + readLineY();     // 연주 자리(가운데 50%)에 걸린 쪽을 지금 쪽으로
+      const probe = scViewTop() + readLineY();     // 연주 자리(읽기선 · 화면 위 40%)에 걸린 쪽을 지금 쪽으로
       let best = 1;
       const figs = $$('#score .page');
       for (const f of figs) {
@@ -1379,6 +1784,7 @@
       }
       setCurPage(best, false);
       if ($('#syncPanel') && !$('#syncPanel').hidden) paintSyncHint();
+      if (!drivePlaying()) setCurLine(lineAtReadLine());
       if (audioActive()) {
         if (y === expectedScroll) return;
         if (now() < ignoreManualUntil) return;
@@ -1395,7 +1801,7 @@
         expectedScroll = y;
       } else {
         if (!autoOn && now() >= ignoreManualUntil && Math.abs(y - expectedScroll) > 8) {
-          // 멈춘 악보만 모드에서 손으로 민 자리 — 가운데 선에 걸린 자리를 ▶ 시작 자리로 잡아 둔다
+          // 멈춘 악보만 모드에서 손으로 민 자리 — 읽기선에 걸린 자리를 ▶ 시작 자리로 잡아 둔다
           autoT = timeAtScroll(y);
           autoSec = sectionOfPage(pageAtTime(autoT));
           paintClock();
@@ -1477,10 +1883,10 @@
     toastTimer = setTimeout(() => el.classList.remove('on'), 1900);
   }
 
-  // ---------- 탭으로 쪽 넘김 ----------
-  const TAP_MOVE = 14;      // 이보다 많이 움직이면 넘김 아님(스크롤·핀치)
-  const TAP_TIME = 700;     // 이보다 오래 누르고 있으면 넘김 아님(길게 누르기)
-  const LEFT_ZONE = 0.30;   // 화면 왼쪽 30% = 이전 쪽, 나머지 = 다음 쪽
+  // ---------- 탭으로 쪽 넘김 · 오선 줄 터치 점프 (베타) ----------
+  const TAP_MOVE = 14;      // 이보다 많이 움직이면 탭 아님(스크롤·핀치)
+  const TAP_TIME = 700;     // 이보다 오래 누르고 있으면 탭 아님(길게 누르기)
+  const LEFT_ZONE = 0.30;   // 줄 밖 여백 왼쪽 30% = 이전 쪽, 나머지 = 다음 쪽
   function bindTapTurn() {
     const zone = $('#score');
     const down = new Map();
@@ -1488,8 +1894,9 @@
     zone.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       down.set(e.pointerId, true);
-      if (down.size > 1) { tap = null; return; }        // 두 손가락(핀치) → 넘기지 않음
-      tap = { x: e.clientX, y: e.clientY, t: Date.now(), moved: 0 };
+      if (down.size > 1) { tap = null; return; }        // 두 손가락(핀치) → 탭 아님
+      const sl = e.target && e.target.closest ? e.target.closest('.sline') : null;
+      tap = { x: e.clientX, y: e.clientY, t: Date.now(), moved: 0, li: sl ? Number(sl.dataset.li) : null };
       resetIdle();
     });
     zone.addEventListener('pointermove', (e) => {
@@ -1504,7 +1911,8 @@
       tap = null;
       if (down.size > 0) return;
       const dist = Math.max(st.moved, Math.hypot(e.clientX - st.x, e.clientY - st.y));
-      if (dist > TAP_MOVE || Date.now() - st.t > TAP_TIME) return;
+      if (dist > TAP_MOVE || Date.now() - st.t > TAP_TIME) return;   // 끌었거나 오래 밀었으면 점프하지 않는다
+      if (st.li != null && isFinite(st.li)) { jumpToLine(st.li); return; }
       turnBy(st.x, zone.getBoundingClientRect());
     });
     zone.addEventListener('contextmenu', () => { tap = null; });
@@ -1528,6 +1936,10 @@
     if (!pt) return '';
     if (pt.kind === 'sec') return SECTIONS[pt.i].name + ' 시작(' + SECTIONS[pt.i].page + '쪽)';
     if (pt.kind === 'end') return '마지막 쪽 끝';
+    if (pt.a && pt.a.k === 'tap' && pt.a.li != null && LINES[pt.a.li]) {
+      const l = LINES[pt.a.li];
+      return l.page + '쪽 ' + l.no + '번째 줄'; 
+    }
     return pt.a.p + '쪽 ' + Math.round(pt.a.f * 100) + '% 앵커';
   }
   function anchorPointsForValidation(ignoreAnchor) {
@@ -1605,19 +2017,21 @@
           '<button type="button" class="sync-s go" data-sec="' + i + '" data-dd="0">지금＝시작</button>' +
           '</div>';
       }).join('');
-      html += '<div class="sync-sec-head">지금 이 자리 앵커 <span>' + anchors.length + '개 · 화면 가운데 선(50%) 기준</span></div>';
+      html += '<div class="sync-sec-head">지금 이 자리 앵커 <span>' + anchors.length + '개 · 읽기선(화면 위 40%) 기준 · 줄 탭 앵커 포함</span></div>';
       if (anchors.length) {
         html += anchors.map((x, idx) => {
           const a = x.a;
+          const isTap = a.k === 'tap' && a.li != null && LINES[a.li];
+          const name = isTap ? (LINES[a.li].page + '쪽 ' + LINES[a.li].no + '번째 줄') : (a.p + '쪽 ' + Math.round(a.f * 100) + '%');
           return '<div class="sync-item anchor">' +
-            '<b>' + a.p + '쪽 ' + Math.round(a.f * 100) + '%</b>' +
+            '<b>' + name + (isTap ? ' <em class="tap-mark">탭</em>' : '') + '</b>' +
             '<span class="sync-t">↔ ' + fmtClockLong(a.t) + '</span>' +
             '<span class="sync-page">쪽눈금 ' + x.s.toFixed(2) + '</span>' +
-            '<button type="button" class="sync-s del" data-ai="' + idx + '" aria-label="' + a.p + '쪽 ' + Math.round(a.f * 100) + '% 앵커 삭제">삭제</button>' +
+            '<button type="button" class="sync-s del" data-ai="' + idx + '" aria-label="' + name + ' 앵커 삭제">삭제</button>' +
             '</div>';
         }).join('');
       } else {
-        html += '<div class="sync-empty">아직 찍은 앵커가 없습니다. 화면에서 음원과 맞는 자리를 가운데 선(50%)에 두고 📍 지금 이 자리 맞춤을 누르세요.</div>';
+        html += '<div class="sync-empty">아직 찍은 앵커가 없습니다. 화면에서 음원과 맞는 자리를 읽기선(화면 위 40%)에 두고 📍 지금 이 자리 맞춤을 누르세요.</div>';
       }
       list.innerHTML = html;
     }
@@ -1651,6 +2065,7 @@
       setTimeout(() => { expectedScroll = scTop(); }, 620);
     }
     paintClock();
+    paintLineLoop();
   }
   function captureAnchor() {
     if (!au.ready || !au.el) {
@@ -1671,7 +2086,7 @@
     const same = cleanAnchors(secStart).find((a) => Math.abs(anchorS(a) - s) < 0.02) || null;
     const v = validateAnchor(s, t, same);
     if (!v.ok) { toast(v.msg); return; }
-    const fresh = { p: loc.p, f: Math.round(loc.f * 1000) / 1000, t: t };
+    const fresh = { p: loc.p, f: Math.round(loc.f * 100000) / 100000, t: t };
     syncStore.anchors = cleanAnchors(secStart).filter((a) => Math.abs(anchorS(a) - s) >= 0.02);
     syncStore.anchors.push(fresh);
     syncStore.anchors.sort((a, b) => anchorS(a) - anchorS(b));
@@ -1684,7 +2099,9 @@
     const a = anchors[idx];
     syncStore.anchors = anchors.filter((_, i) => i !== idx);
     applySync();
-    toast(a.p + '쪽 ' + Math.round(a.f * 100) + '% 앵커를 삭제했습니다');
+    toast((a.k === 'tap' && a.li != null && LINES[a.li]
+      ? (LINES[a.li].page + '쪽 ' + LINES[a.li].no + '번째 줄')
+      : (a.p + '쪽 ' + Math.round(a.f * 100) + '%')) + ' 앵커를 삭제했습니다');
   }
   function calibrateSection(i) {
     if (!au.ready || !au.el || au.error) { toast('음원을 먼저 틀어 주세요'); return; }
@@ -1706,25 +2123,43 @@
   function syncReset() {
     syncStore.starts = [null, null, null, null];
     syncStore.anchors = [];
+    tapStack = [];
+    tapNext = 0;
     applySync();
-    toast('싱크를 처음 장단 배분으로 되돌렸습니다');
+    paintTapInfo();
+    toast('싱크를 처음 상태(음반 장단 길이·오선 줄 배분)로 되돌렸습니다');
   }
   function syncJsonObject() {
     const ps = {};
     for (let p = 1; p <= PAGES + 1; p++) ps[String(p)] = Math.round(pageStart[p] * 10) / 10;
     const sectionStarts = {};
     for (let i = 0; i < 4; i++) sectionStarts[SECTIONS[i].name] = Math.round(secStart[i] * 10) / 10;
+    const lineStarts = {};          // 쪽 → 그 쪽 오선 줄들의 시작 시각(초) — 코드에 그대로 붙여넣기 좋은 형식
+    for (let p = 1; p <= PAGES; p++) {
+      lineStarts[String(p)] = (linesByPage[p] || []).map((l) => Math.round(l.tStart * 10) / 10);
+    }
+    const lines = LINES.map((l, i) => ({
+      n: i + 1, page: l.page, line: l.no,
+      top: Math.round(l.top * 10) / 10, bottom: Math.round(l.bottom * 10) / 10,
+      time: Math.round(l.tStart * 10) / 10
+    }));
     return {
       totalTime: Math.round(SRC_DUR * 100) / 100,
       sectionStarts: sectionStarts,
-      anchors: cleanAnchors(secStart).map((a) => ({
-        page: a.p,
-        fraction: a.f,
-        percent: Math.round(a.f * 1000) / 10,
-        s: Math.round(anchorS(a) * 1000) / 1000,
-        time: Math.round(a.t * 10) / 10
-      })),
-      pageStart: ps
+      anchors: cleanAnchors(secStart).map((a) => {
+        const o = {
+          page: a.p,
+          fraction: a.f,
+          percent: Math.round(a.f * 1000) / 10,
+          s: Math.round(anchorS(a) * 1000) / 1000,
+          time: Math.round(a.t * 10) / 10
+        };
+        if (a.k === 'tap' && a.li != null) { o.kind = 'lineTap'; o.line = a.li + 1; }
+        return o;
+      }),
+      pageStart: ps,
+      lineStarts: lineStarts,
+      lines: lines
     };
   }
   function copySyncTable() {
@@ -1743,6 +2178,107 @@
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(txt).then(() => toast('📋 싱크표를 클립보드에 복사했습니다')).catch(fallback);
     } else fallback();
+  }
+
+  // ---------- 🎯 간편 탭 싱크 (베타 핵심 3) ----------
+  /* 모드를 켜고 다음 줄로 넘어갈 때마다 큰 [다음 줄 찍기](Space)를 한 번씩 탭하면
+     지금 재생 시각(음원 currentTime 또는 악보만 타이머 autoT)이 다음 줄(top)의 시작 시각 앵커로 기록된다.
+     앵커는 기존 싱크 저장소(syncStore.anchors)에 k:'tap' 으로 들어가고, 즉시 곡선·줄 타임라인·하이라이트·
+     줄 터치 점프에 반영된다. 실행취소로 마지막 기록을 지우고 그 줄을 다시 찍게 한다. */
+  let tapSyncOn = false;
+  let tapNext = 0;
+  let tapStack = [];
+  function tapAnchorCount() { return cleanAnchors(secStart).filter((a) => a.k === 'tap').length; }
+  function paintTapInfo() {
+    const info = $('#tsInfo');
+    if (!info) return;
+    if (!tapSyncOn) return;
+    const l = LINES[tapNext];
+    const n = tapAnchorCount();
+    info.textContent = (l ? ('다음 줄: ' + l.page + '쪽 ' + l.no + '번째 줄') : '모든 줄 기록됨') + (n ? ' · 기록 ' + n + '줄' : '');
+    const btn = $('#tsTap'); if (btn) btn.disabled = !l;
+    const undo = $('#tsUndo'); if (undo) undo.disabled = !n;
+  }
+  function setTapSync(on) {
+    tapSyncOn = !!on;
+    const bar = $('#tapSync');
+    if (bar) bar.hidden = !tapSyncOn;
+    const b = $('#btnTapSync');
+    if (b) { b.classList.toggle('on', tapSyncOn); b.setAttribute('aria-pressed', String(tapSyncOn)); }
+    const f = $('#fsTap');
+    if (f) { f.classList.toggle('on', tapSyncOn); f.setAttribute('aria-pressed', String(tapSyncOn)); f.setAttribute('aria-label', tapSyncOn ? '간편 탭 싱크 끄기' : '간편 탭 싱크 켜기'); }
+    document.body.classList.toggle('tap-on', tapSyncOn);
+    if (tapSyncOn) {
+      const li = drivePlaying() || audioActive() || autoOn ? lineIndexAtTime(scoreTimeNow()) : lineAtReadLine();
+      tapNext = clamp(li + 1, 0, Math.max(0, LINES.length - 1));
+      toast('🎯 간편 탭 싱크 켜짐 · 다음 줄로 넘어갈 때마다 [다음 줄 찍기] 또는 Space');
+    }
+    paintTapInfo();
+  }
+  function recordTap() {
+    if (!tapSyncOn) return;
+    if (!LINES.length) return;
+    const tNow = scoreTimeNow();
+    if (!drivePlaying() && !(tNow > 0.05)) {
+      toast('먼저 ▶ 재생을 눌러 음원(또는 악보 타이머)을 흘려 보내 주세요');
+      return;
+    }
+    const l = LINES[tapNext];
+    if (!l) { toast('마지막 줄까지 기록했습니다 · [↩ 실행취소]로 되돌릴 수 있습니다'); return; }
+    const s = l.topS;
+    const t = round1(clamp(tNow, 0, SRC_DUR));
+    const same = cleanAnchors(secStart).find((a) => Math.abs(anchorS(a) - s) < 0.02) || null;
+    const v = validateAnchor(s, t, same);
+    if (!v.ok) { toast('⚠ ' + v.msg); return; }
+    const fresh = { p: l.page, f: Math.round((l.top / IMG_H) * 100000) / 100000, t: t, k: 'tap', li: l.idx };
+    syncStore.anchors = cleanAnchors(secStart).filter((a) => Math.abs(anchorS(a) - s) >= 0.02);
+    syncStore.anchors.push(fresh);
+    syncStore.anchors.sort((a, b) => anchorS(a) - anchorS(b));
+    tapStack.push({ li: l.idx, t: t });
+    const prevIdx = l.idx;
+    tapNext = clamp(l.idx + 1, 0, LINES.length - 1);
+    applySync();
+    setCurLine(prevIdx);
+    const nx = LINES[tapNext];
+    toast('✅ ' + lineLabel(prevIdx) + ' = ' + fmtClockLong(t) + (nx && tapNext > prevIdx ? ' · 다음 ' + lineLabel(tapNext) : ' · 마지막 줄'));
+    paintTapInfo();
+  }
+  function undoTap() {
+    const taps = cleanAnchors(secStart).filter((a) => a.k === 'tap');
+    if (!taps.length) { toast('되돌릴 탭 기록이 없습니다'); return; }
+    let last = tapStack.length ? tapStack.pop() : null;
+    if (!last) {
+      const sorted = taps.slice().sort((a, b) => (Number(a.li) || 0) - (Number(b.li) || 0));
+      const a = sorted[sorted.length - 1];
+      last = { li: Number(a.li), t: a.t };
+    }
+    const li = clamp(Number(last.li) || 0, 0, LINES.length - 1);
+    syncStore.anchors = syncStore.anchors.filter((a) => !(a.k === 'tap' && Number(a.li) === li));
+    tapNext = li;
+    applySync();
+    paintTapInfo();
+    toast('↩ ' + lineLabel(li) + ' 기록을 지웠습니다 · 다시 ' + lineLabel(li) + ' 차례');
+  }
+
+  // ---------- S6 모바일 도크 간단 모드(접기/펼치기) ----------
+  let dockFolded = false;
+  function paintDockFold() {
+    document.body.classList.toggle('dock-folded', dockFolded);
+    const b = $('#btnDockFold');
+    if (b) {
+      b.textContent = dockFolded ? '▴ 도구 펼치기' : '▾ 도크 접기';
+      b.setAttribute('aria-expanded', dockFolded ? 'false' : 'true');
+      b.setAttribute('aria-label', dockFolded ? '연습 도구 도크 펼치기' : '연습 도구 도크 접기');
+    }
+  }
+  function setDockFold(on, remember) {
+    on = !!on;
+    if (dockFolded === on) return;
+    dockFolded = on;
+    if (remember !== false) { try { localStorage.setItem(DOCK_FOLD_KEY, dockFolded ? '1' : '0'); } catch (e) { /* 무시 */ } }
+    paintDockFold();
+    reanchorLayout();
+    paintLineLoop();
   }
 
   // ---------- 시작 ----------
@@ -1829,10 +2365,13 @@
     const btnTempoReset = $('#btnTempoReset');
     if (btnTempoReset) btnTempoReset.addEventListener('click', () => { if (tempo) tempo.value = '100'; setRate(1, { announce: true }); });
 
-    // 음정(키) 조절 — 반음 단위 − / ＋ / 0 초기화
-    $('#btnPitchDown').addEventListener('click', () => setPitch(pitchSemis - 1, { announce: true }));
-    $('#btnPitchUp').addEventListener('click', () => setPitch(pitchSemis + 1, { announce: true }));
-    $('#btnPitchReset').addEventListener('click', () => setPitch(0, { announce: true }));
+    // 음정(키) 조절 — 반음 −1 / ＋1 · 미세 −10¢ / ＋10¢ · 0 초기화
+    const bindPitch = (id, fn) => { const b = $(id); if (b) b.addEventListener('click', fn); };
+    bindPitch('#btnPitchDown', () => nudgePitch(-PITCH_SEMI_STEP, { announce: true }));
+    bindPitch('#btnPitchUp', () => nudgePitch(PITCH_SEMI_STEP, { announce: true }));
+    bindPitch('#btnPitchFineDown', () => nudgePitch(-PITCH_FINE_STEP, { announce: true }));
+    bindPitch('#btnPitchFineUp', () => nudgePitch(PITCH_FINE_STEP, { announce: true }));
+    bindPitch('#btnPitchReset', () => setPitchCents(0, { announce: true }));
     paintPitch();
 
     // 싱크 맞춤
@@ -1892,13 +2431,24 @@
       e.currentTarget.setAttribute('aria-pressed', followPage ? 'true' : 'false');
     });
 
-    // 구간 반복 (쪽 시작~끝)
+    // 구간 반복 (쪽 시작~끝) — 켜면 줄 반복은 꺼진다
     $('#btnLoop').addEventListener('click', () => {
       loopOn = !loopOn;
+      if (loopOn) { lineLoopOn = false; }
       $('#btnLoop').classList.toggle('on', loopOn);
       $('#btnLoop').setAttribute('aria-pressed', String(loopOn));
+      paintLineLoop();
       toast(loopOn ? ('구간 반복 ' + loopBounds().a + '~' + loopBounds().b + '쪽') : '구간 반복 꺼짐');
     });
+    // 한 줄 반복 · 줄 A–B 반복 (S5)
+    const btnLineLoop = $('#btnLineLoop');
+    if (btnLineLoop) btnLineLoop.addEventListener('click', () => setLineLoop('solo'));
+    const btnLineAB = $('#btnLineAB');
+    if (btnLineAB) btnLineAB.addEventListener('click', () => setLineLoop('ab'));
+    const btnLineA = $('#lineAHere');
+    if (btnLineA) btnLineA.addEventListener('click', setLineA);
+    const btnLineB = $('#lineBHere');
+    if (btnLineB) btnLineB.addEventListener('click', setLineB);
     [$('#loopA'), $('#loopB')].forEach((inp) => inp.addEventListener('change', () => {
       const lb = loopBounds();
       $('#loopA').value = lb.a; $('#loopB').value = lb.b;
@@ -1910,6 +2460,25 @@
 
     bindTapTurn();
     bindManualScroll();
+
+    // 🎯 간편 탭 싱크 바
+    const btnTapSync = $('#btnTapSync');
+    if (btnTapSync) btnTapSync.addEventListener('click', () => setTapSync(!tapSyncOn));
+    const fsTap = $('#fsTap');
+    if (fsTap) fsTap.addEventListener('click', () => setTapSync(!tapSyncOn));
+    const tsTap = $('#tsTap');
+    if (tsTap) tsTap.addEventListener('click', (e) => { recordTap(); if (e.currentTarget && e.currentTarget.blur) e.currentTarget.blur(); });
+    const tsUndo = $('#tsUndo');
+    if (tsUndo) tsUndo.addEventListener('click', (e) => { undoTap(); if (e.currentTarget && e.currentTarget.blur) e.currentTarget.blur(); });
+    const tsDone = $('#tsDone');
+    if (tsDone) tsDone.addEventListener('click', () => setTapSync(false));
+    const tsCopy = $('#tsCopy');
+    if (tsCopy) tsCopy.addEventListener('click', copySyncTable);
+    const tsPrev = $('#tsPrev');
+    if (tsPrev) tsPrev.addEventListener('click', () => { tapNext = clamp(tapNext - 1, 0, Math.max(0, LINES.length - 1)); paintTapInfo(); });
+    const tsNextB = $('#tsNext');
+    if (tsNextB) tsNextB.addEventListener('click', () => { tapNext = clamp(tapNext + 1, 0, Math.max(0, LINES.length - 1)); paintTapInfo(); });
+
     applySection(SECTIONS[0], false);
     window.addEventListener('scroll', onScroll, { passive: true });
     scoreEl.addEventListener('scroll', onScroll, { passive: true });
@@ -1922,10 +2491,12 @@
     });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { syncHeights(); measure(); });
 
-    // 키보드: ←/→ 쪽 넘김, Space 재생/정지, Esc 전체화면
+    // 키보드: ←/→ 쪽 넘김, Space 재생/정지(간편 탭 싱크 중에는 다음 줄 찍기), Esc 전체화면, Backspace 실행취소
     document.addEventListener('keydown', (e) => {
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (tapSyncOn && (e.key === ' ' || e.key === 'Spacebar')) { recordTap(); e.preventDefault(); return; }
+      if (tapSyncOn && e.key === 'Backspace') { undoTap(); e.preventDefault(); return; }
       if (e.key === 'ArrowRight') { scrollToPage(curPage + 1); e.preventDefault(); }
       else if (e.key === 'ArrowLeft') { scrollToPage(curPage - 1); e.preventDefault(); }
       else if (e.key === ' ' || e.key === 'Spacebar') { playToggle(); e.preventDefault(); }
@@ -1933,11 +2504,20 @@
     });
 
     try { if (localStorage.getItem(SMOOTH_KEY) === '0') smoothOn = false; } catch (e) { /* 무시 */ }
+    /* S6 — 작은 화면(폴드 접힘 등 ≤520px)은 저장값이 없으면 간단 모드로 시작한다 */
+    try { const sfv = localStorage.getItem(DOCK_FOLD_KEY); dockFolded = (sfv === '1') ? true : (sfv === '0') ? false : (window.innerWidth <= 520); } catch (e) { dockFolded = window.innerWidth <= 520; }
+    const btnDockFold = $('#btnDockFold');
+    if (btnDockFold) btnDockFold.addEventListener('click', () => setDockFold(!dockFolded));
+    paintDockFold();
     paintSmooth();
     paintSync();
     paintTransport();
     syncHeights();
-    requestAnimationFrame(() => { syncHeights(); measure(); paintSync(); paintSpeed(); paintClock(); paintTransport(); });
+    requestAnimationFrame(() => {
+      syncHeights(); measure(); paintSync(); paintSpeed(); paintClock(); paintTransport();
+      setCurLine(lineAtReadLine());
+      paintLineLoop();
+    });
     onScroll();
     paintClock();
     if (au.keyB64) loadAudio();
@@ -1968,6 +2548,26 @@
     get bandH() { return bandH; },
     get readLine() { return readLineY(); },
     pageBaseFor(p) { measure(); return pageBase(p); },
+    // 베타 — 오선 줄 · 현재 줄 하이라이트 · 간편 탭 싱크
+    LINES,
+    linesByPage,
+    get lineCount() { return LINES.length; },
+    get curLine() { return curLine; },
+    get curLineInfo() { return curLine >= 0 && LINES[curLine] ? { idx: curLine, page: LINES[curLine].page, no: LINES[curLine].no } : null; },
+    lineAtTime, lineAtReadLine, lineLabel, jumpToLine, setCurLine,
+    get tapSyncOn() { return tapSyncOn; },
+    get tapNext() { return tapNext; },
+    setTapSync, recordTap, undoTap, paintTapInfo,
+    get tapAnchorCount() { return tapAnchorCount(); },
+    // S5 한 줄 · 줄 A–B 반복
+    get lineLoopOn() { return lineLoopOn; },
+    get lineLoop() { return lineLoopOn ? lineLoopBounds() : null; },
+    setLineLoop, setLineA, setLineB, lineLoopBounds, lineLoopAt,
+    get lineLoopA() { return lineLoopA; },
+    get lineLoopB() { return lineLoopB; },
+    // S6 도크 접기
+    get dockFolded() { return dockFolded; },
+    setDockFold,
     // 개인 전용 음원
     audio: au,
     get audioReady() { return au.ready; },
@@ -1978,17 +2578,19 @@
     get hasKey() { return hasKey(); },
     playToggle, setLinked, seekScore, seekAudio, loadAudio, playAudio, pauseAudio,
     // 음정(키)
-    get pitch() { return pitchSemis; },
+    get pitch() { return pitchSemis(); },
+    get pitchCents() { return pitchCents; },
     get pitchRatio() { return pitchRatio(); },
     get shiftKind() { return shiftKind; },
     get pitchRange() { return [PITCH_MIN, PITCH_MAX]; },
-    setPitch, ensureAudioGraph, resumeAudio, applyShiftRatio,
+    get pitchCentsRange() { return [PITCH_C_MIN, PITCH_C_MAX]; },
+    setPitch, setPitchCents, nudgePitch, probeShift, ensureAudioGraph, resumeAudio, applyShiftRatio,
     // 스크롤(중앙 유지)
     get hold() { return holdOn ? { y: holdY, untilS: holdUntilS } : null; },
     followScrollAt, armHoldAt, clearHold,
     // 싱크
     get syncStarts() { return syncStore.starts.slice(); },
-    get anchors() { return cleanAnchors(secStart).map((a) => ({ p: a.p, f: a.f, t: a.t, s: anchorS(a) })); },
+    get anchors() { return cleanAnchors(secStart).map((a) => ({ p: a.p, f: a.f, t: a.t, s: anchorS(a), k: a.k || '', li: a.li })); },
     get curvePoints() { return curve.map((c) => ({ s: c.s, t: c.t, kind: c.kind })); },
     captureAnchor, removeAnchor, calibrateSection, nudgeSection, applySync, syncReset, syncJson: syncJsonObject,
     scrollToTime(t) { measure(); clearHold(); const y = scrollAtTime(clamp(t, 0, totalTime)); setScroll(y); return y; },

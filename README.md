@@ -29,6 +29,21 @@
 - **활 기호(내림활·올림활) 0건** — 대금은 관악기이므로 활 대신 숨·악센트·테누토·스타카토·다이내믹으로 표현한다.
 - 악보 PNG(2093×2986, A4 세로 비율) + 인쇄용 PDF(A4 세로 1장)
 
+## 2026-12-23 — 2단계 1차 묶음 (S3 PWA · S1 통합 검색·딥링크 · S2 학습 노트 · S4/S5/S6/S7 이용구 산조)
+
+`downloads/1222-대금명인라운지-2단계-발전보고.md` 추천 순서 가운데 단기 1차 묶음을 반영했습니다. 악보 원본·`score.json`·`data/pieces.js`·`data/practice.js`·기존 데이터는 무변경입니다.
+
+- **S3 PWA — `manifest.json` + `sw.js`**
+  - `manifest.json`(start_url `./`, standalone, 테마 `#f7f3ea`) · 아이콘 `assets/icons/icon-192.png`·`icon-512.png`·`apple-touch-icon.png`(🎋) · `index.html` head 에 `manifest`·`apple-touch-icon`·apple-mobile-web-app 메타, 하단에 서비스 워커 등록(https·localhost 에서만).
+  - `sw.js`: 앱 셸(CSS·JS·데이터·피아노 샘플) 미리 받기 → **동적 JSON(`office/*.json` 등)은 network-first**, CSS·JS 는 stale-while-revalidate, **악보 이미지·쪽 이미지·피아노 샘플은 cache-first(미디어 캐시 300개 상한)**. 내비게이션은 network-first 후 오프라인 캐시/앱 셸 fallback.
+  - **`#k=` 키·개인 암호화 음원(`*.enc`)은 캐시·로그에 남지 않습니다** — SW 는 `.enc`·`k=` 쿼리·Range 요청을 아예 가로채지 않습니다(해시 조각은 서버로 전송되지 않고 앱이 `history.replaceState` 로 지웁니다).
+  - `leeyonggu-sanjo/index.html` 에서도 `../sw.js`(scope `/daegeum-lounge/`)를 등록하고 `../manifest.json`·favicon 을 연결합니다.
+- **S1 통합 검색 + 딥링크** — 상단 `#qbar` 검색 창 하나로 **초견 460곡(번호·곡명·조표·박자) · 실전·모의고사 250곡(코드·별점·단계) · 창작음악 28 · 정악 24 · 산조 5 · 악보함 7**을 찾습니다. `E♭`/`Eb` 별칭, `5/8` 같은 박자, `P001`·`M201` 코드, 곡명 부분 일치, 키보드 `↑↓`·`Enter`·`/` 단축키. 결과를 누르면 해당 탭의 필터를 풀고 그 곡을 열며 주소에 **`#piece-132`**(초견) · **`#piece-P001`**(실전·모의고사) 딥링크가 붙습니다. 첫 방문부터 `#piece-132` 로 오면 바로 그 곡이 열리고, 뒤로가기 한 번에 모달이 닫힙니다. 모달에서 이전/다음 곡을 옮기면 해시도 같이 바뀝니다.
+- **S2 학습 노트 대시보드 + 통합 백업** — 새 탭 **`🧮 학습 노트`(`#study`)**: 완료율(초견 460 · 실전·모의고사 250, 난이도·구분별 진행 바), ★ 다시 볼 곡, 자가진단 요약, **약점 조표·박자**(자가진단 `리듬 흔들림`·`음정·역취 아쉬움` 기준), **연속 학습일**, 최근 연습 8건(누르면 그 곡으로 이동).
+  - **통합 JSON(`version:3`)**: `prog`(기존 `dg_prog_v2`) + `prefs`(`dg_cursor`·`dg_breath`·`dg_a4`) + `sanjo`(`sanjo.yonggu.sync`·`sanjo.yonggu.beta.sync`·`sanjo.autoRate`·`sanjo.yonggu.pitch`·`sanjo.yonggu.smooth`·`sanjo.yonggu.linked`·`sanjo.yonggu.dockFold`). **`sanjo.yonggu.audioKey`(개인 음원 암호 키)는 담지 않고, 가져오기도 허용 목록 키만 옮깁니다.** v2(prog만) 파일도 그대로 읽습니다. `실전·모의고사` 탭의 기존 내보내기/가져오기 버튼도 같은 통합 백업을 씁니다.
+- **S4·S5·S6·S7 — `leeyonggu-sanjo/` 안정 버전 승격** — 베타의 **줄 터치 점프 · 실시간 줄 하이라이트 · 간편 탭 싱크 · ±10¢ 미세 음정 · 40% 읽기선 · 장단 전환 연속 스크롤**을 안정 버전에 반영(`assets/lines.js` 추가, `app.js?v=42`, `style.css?v=22`)하고 **한 줄 / 줄 A–B 반복**(403줄 `LINES[].tStart~tEnd`), **모바일 도크 간단 모드(접기/펼치기, ≤520px 첫 방문 접힘)**, 터치 타깃 44px·`prefers-reduced-motion`·고대비를 보강했습니다. 자세한 내용은 `leeyonggu-sanjo/README.md`. `leeyonggu-sanjo-beta/` 와 `audio/`·`scores/`는 무변경입니다.
+- 캐시 갱신: 메인 `assets/style.css?v=48` · `assets/app.js?v=48`.
+
 ## 2026-12-19 — 창작음악에서 「대금 독주 (2022)」 제거 · 28곡으로 정리
 
 - 사용자 요청으로 창작음악(`#pieces`) 탭에서 **「대금 독주 (2022)」** 카드를 뺐습니다. `daegeum-2022/` 뷰어(`index.html` · `pages/p1~p3.webp` · `pdf/daegeum-2022.pdf`)와 썸네일 `assets/thumbs/pieces/daegeum-2022.webp`를 저장소에서 삭제했습니다. 같은 독주곡인 **「대금 독주」**(`daegeum-solo/`)는 그대로 둡니다.

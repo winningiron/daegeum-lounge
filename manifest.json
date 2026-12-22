@@ -1,0 +1,17 @@
+{
+  "name": "대금 명인 라운지",
+  "short_name": "대금 명인",
+  "description": "초견 460곡 · 실전·모의고사 250곡 · 창작 28 · 정악 24 · 산조 4종 — 대금 연주를 위한 모든 악보.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f3ea",
+  "theme_color": "#f7f3ea",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -12,8 +12,15 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://winningiron.github.io/daegeum-lounge/">
 <meta name="twitter:card" content="summary">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="대금 명인">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎋</text></svg>">
-<link rel="stylesheet" href="assets/style.css?v=47">
+<link rel="stylesheet" href="assets/style.css?v=48">
 </head>
 <body>
 <header class="hero">
@@ -31,7 +38,19 @@
   <button class="vtab" data-view="sanjo">산조 <span class="vtab-n">4</span></button>
   <button class="vtab" data-view="sheet">악보함 <span class="vtab-n">7</span></button>
   <button class="vtab" data-view="docs">자료실</button>
+  <button class="vtab" data-view="study">학습 노트</button>
 </nav>
+
+<section class="qbar" id="qbar" aria-label="통합 검색">
+  <div class="qbar-in">
+    <span class="q-ic" aria-hidden="true">🔍</span>
+    <input id="qInput" type="search" inputmode="search" enterkeyhint="search" autocomplete="off"
+      placeholder="번호 · 곡명 · 조표 · 박자 통합 검색 (예: 132, E♭, 5/8)" aria-label="번호·곡명·조표·박자 통합 검색">
+    <button type="button" class="q-clear" id="qClear" hidden aria-label="검색어 지우기">✕</button>
+    <button type="button" class="q-go" id="qGo">찾기</button>
+  </div>
+  <div class="q-panel" id="qPanel" hidden role="region" aria-label="검색 결과"></div>
+</section>
 
 <main id="viewPractice" class="mock is-hidden">
   <section class="mock-head">
@@ -525,7 +544,7 @@
 <main id="viewSanjo" class="pieces is-hidden">
   <section class="pieces-head">
     <h2>산조</h2>
-    <p><b>이생강류 대금산조</b> 네 가지 채보를 한곳에 모았습니다. <b>악보 열기</b>로 곡별 연습 페이지를 열고, <b>PDF 저장</b>으로 각 산조 악보를 한 파일로 내려받으며, <b>링크 복사</b>로 이 곡 페이지 주소를 복사해 보낼 수 있습니다. 새로 더한 <b>이공호 채보</b>는 <b>정간보</b> 스캔 악보로, 정악 탭처럼 <b>오른쪽에서 왼쪽으로</b> 읽는 터치식 뷰어(왼쪽 화면 탭 = 다음 쪽)입니다. 맨 아래 <b>🧪 베타</b> 카드는 <b>이용구 채보</b>의 새 기능(오선 줄 터치 점프 · 실시간 줄 하이라이트 · 간편 탭 싱크)을 안정 버전과 별도 페이지에서 먼저 써 보는 곳입니다.</p>
+    <p><b>이생강류 대금산조</b> 네 가지 채보를 한곳에 모았습니다. <b>악보 열기</b>로 곡별 연습 페이지를 열고, <b>PDF 저장</b>으로 각 산조 악보를 한 파일로 내려받으며, <b>링크 복사</b>로 이 곡 페이지 주소를 복사해 보낼 수 있습니다. 새로 더한 <b>이공호 채보</b>는 <b>정간보</b> 스캔 악보로, 정악 탭처럼 <b>오른쪽에서 왼쪽으로</b> 읽는 터치식 뷰어(왼쪽 화면 탭 = 다음 쪽)입니다. <b>이용구 채보</b> 안정 버전(`leeyonggu-sanjo/`)에는 오선 줄 <b>터치 점프 · 실시간 줄 하이라이트 · 간편 탭 싱크</b>와 <b>±10¢ 미세 음정 · 40% 읽기선 · 한 줄 반복 / 줄 A–B 반복</b>이 들어갔습니다. 맨 아래 <b>🧪 베타</b> 카드는 그 기능을 먼저 써 보던 베타 화면 그대로 남겨 두었습니다.</p>
   </section>
 
   <section class="sanjo-grid" aria-label="산조 4곡">
@@ -544,7 +563,7 @@
       <div class="pcard-top"><span class="pcard-tag">산조</span><span class="pcard-play">손사보 35쪽 · 전체화면 · 자동 스크롤</span></div>
       <h3><a href="leeyonggu-sanjo/">이생강류 대금산조 (이용구 채보)</a></h3>
       <p class="pcard-meta">이생강 연주 · 이용구 채보 (1989. 8. 19)</p>
-      <p class="pcard-nums">손사보 35쪽 · 진양~자진모리 · 장단별 자동 스크롤·메트로놈 · PDF 35쪽</p>
+      <p class="pcard-nums">손사보 35쪽 · 진양~자진모리 · 장단별 자동 스크롤·메트로놈 · 줄 터치 점프·실시간 줄 하이라이트·간편 탭 싱크 · ±10¢ 미세 음정 · 한 줄 / 줄 A–B 반복 · PDF 35쪽</p>
       <div class="sc-acts">
         <a class="sc-btn main" href="leeyonggu-sanjo/">악보 열기</a>
         <a class="sc-btn" href="sanjo-pdfs/leeyonggu-sanjo.pdf" download="이생강류 대금산조 (이용구 채보).pdf">⬇ PDF 저장</a>
@@ -574,10 +593,10 @@
       </div>
     </article>
     <article class="pcard sanjo-card beta-card">
-      <div class="pcard-top"><span class="pcard-tag beta">🧪 베타 · 줄 터치·하이라이트·간편싱크</span><span class="pcard-play">이용구 채보 새 기능 미리보기</span></div>
+      <div class="pcard-top"><span class="pcard-tag beta">🧪 베타 · 먼저 써 보던 화면</span><span class="pcard-play">이용구 채보 새 기능 미리보기</span></div>
       <h3><a href="leeyonggu-sanjo-beta/">이생강류 대금산조 (이용구 채보) · 베타</a></h3>
       <p class="pcard-meta">이생강 연주 · 이용구 채보 (1989. 8. 19) · 안정 버전과 별도 페이지</p>
-      <p class="pcard-nums">오선 줄 403개 실측 좌표로 <b>줄 터치 점프</b> · 재생 중 <b>실시간 줄 하이라이트</b> · 다음 줄마다 한 번씩 찍는 <b>간편 탭 싱크</b>(Space · ↩ 실행취소 · 싱크표 복사) · 안정 버전 leeyonggu-sanjo/는 그대로</p>
+      <p class="pcard-nums">오선 줄 403개 실측 좌표로 <b>줄 터치 점프</b> · 재생 중 <b>실시간 줄 하이라이트</b> · <b>간편 탭 싱크</b> · 이제 안정 버전 <b>leeyonggu-sanjo/</b>에 같은 기능과 <b>한 줄 / 줄 A–B 반복</b>이 들어갔습니다</p>
       <div class="sc-acts">
         <a class="sc-btn main" href="leeyonggu-sanjo-beta/">베타 열기</a>
         <a class="sc-btn" href="leeyonggu-sanjo/">안정 버전 열기</a>
@@ -1023,6 +1042,29 @@
   </article>
 </main>
 
+<main id="viewStudy" class="study is-hidden">
+  <section class="study-head">
+    <h2>학습 노트</h2>
+    <p>이 기기에 쌓인 <b>초견연습·실전·모의고사 기록</b>을 한 화면에 모았습니다. 완료율·약점·연속일을 보고, JSON으로 통째로 백업하거나 새 기기로 옮길 수 있습니다.</p>
+  </section>
+  <section class="st-kpis" id="stKpis" aria-live="polite"></section>
+  <section class="st-grid">
+    <article class="st-card"><h3>초견연습 460곡</h3><div id="stPieces"></div></article>
+    <article class="st-card"><h3>실전·모의고사 250곡</h3><div id="stPractice"></div></article>
+    <article class="st-card"><h3>약점 — 조표 · 박자</h3><div id="stWeak"></div></article>
+    <article class="st-card"><h3>최근 연습</h3><div id="stRecent"></div></article>
+    <article class="st-card wide"><h3>통합 백업 · 기록 이동</h3>
+      <div class="st-backup">
+        <button type="button" class="btn primary" id="stExport">JSON 내보내기 (통합)</button>
+        <button type="button" class="btn" id="stImportBtn">JSON 가져오기 (통합)</button>
+        <input type="file" id="stImport" accept="application/json,.json" hidden>
+        <span class="st-msg" id="stBackupMsg" aria-live="polite"></span>
+      </div>
+      <p class="st-note">내보내기 파일에는 초견·실전 기록(완료·복습·자가진단 이력)과 연주 설정(호흡·마디 표시·조율·이용구 산조 싱크)이 담깁니다. <b>개인 음원 암호 키는 담지 않습니다.</b> 가져오기는 기존 기록에 겹치지 않게 합칩니다.</p>
+    </article>
+  </section>
+</main>
+
 <section class="prog" id="progScores" aria-live="polite"></section>
 
 <nav class="tabs" id="tabs" aria-label="난이도 선택">
@@ -1311,6 +1353,14 @@
 <script src="data/pieces.js?v=42"></script>
 <script src="data/practice.js?v=11"></script>
 <script src="assets/player.js?v=24"></script>
-<script src="assets/app.js?v=47"></script>
+<script src="assets/app.js?v=48"></script>
+<script>
+/* S3 PWA — 서비스 워커 등록 (https·localhost 에서만) */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* 오프라인 기능 없이도 라운지는 그대로 동작 */ });
+  });
+}
+</script>
 </body>
 </html>

@@ -5,6 +5,13 @@
 
 > 2026-12-21 UI 정리 — 하단 도크에서 **쪽 선택/이동 줄**·**속도 슬라이더 줄**·**메트로놈 줄**을 제거했습니다. 장단 칩·탭 넘김·키보드 ←/→ 이동은 유지하며, `assets/app.js`는 해당 요소가 없어도 오류 없이 동작합니다(메트로놈은 기본 꺼짐, `빠르기` 줄만 남음). `app.js?v=40` · `style.css?v=21`.
 
+> **2026-12-23 — 베타 기능을 안정 버전으로 승격 (S4) + 한 줄/A–B 반복 (S5) + 도크 접기 (S6) + 접근성 (S7)**
+> - **S4 승격** — `leeyonggu-sanjo-beta/`에 먼저 넣었던 **오선 줄 터치 점프 · 실시간 줄 하이라이트 · 간편 탭 싱크 · ±10¢ 피치 미세 음정(±2반음/±200¢) · 40% 읽기선 · 장단 전환 연속 스크롤**을 이 안정 페이지로 그대로 옮겼습니다. `assets/lines.js`(35쪽 403줄 실측 좌표) 추가, `assets/app.js?v=42` · `style.css?v=22`. 저장 키는 기존 `sanjo.yonggu.sync` 그대로——예전 앵커(`{p,f,t}`)는 그대로 읽고, 줄 탭 앵커만 `k:'tap'`·`li`를 덧붙입니다. 베타 페이지는 그대로 둠(별도 저장 키 `sanjo.yonggu.beta.sync`).
+> - **S5 한 줄 / 줄 A–B 반복** — 도크 `줄 반복` 줄: `🔁 한 줄 반복`(지금 하이라이트된 줄 하나) · `A←현재` · `B←현재` · `줄 A–B 반복`. 403줄 타임라인(`LINES[].tStart~tEnd`, 음원/타이머 모듬)의 경계로 반복하며 켜져 있으면 쪽 반복보다 우선합니다(쪽 반복을 켜면 줄 반복은 꺼짐). 반복 시 그 줄로 돌아가고 읽기선 유지(hold)·하이라이트도 함께 맞춥니다.
+> - **S6 모바일 도크 간단 모드** — 도크 머리줄 `▾ 도크 접기 / ▴ 도구 펼치기`. 접으면 **재생·장단·음정** 세 줄만 남기고(src·빠르기·구간 반복·줄 반복·싱크 줄을 숨김) 머리줄에 지금 줄/반복 안내만 보입니다. 520px 이하는 저장값이 없으면 접힌 상태로 시작(`sanjo.yonggu.dockFold`).
+> - **S7 접근성** — 터치 타깃(주요 버튼 44px · 알약 칩 40px), `prefers-reduced-motion`(부드러운 스크롤·전환 생략), `prefers-contrast: more`·`forced-colors` 보강. `↕ 부드럽게` 설정 키(`sanjo.yonggu.smooth`) 정의 누박 보완.
+> - 악보 원본(`scores/p01~p35.png`)·암호화 음원(`audio/sanjo-master.m4a.enc`)·`pitchshift.js`는 **무변경**입니다.
+
 - 주소: `https://winningiron.github.io/daegeum-lounge/leeyonggu-sanjo/`
 - 원본 악보: `downloads/이용구_채보_이생강류_대금산조.pdf` (35쪽, 쪽마다 1449×2048 그림 1장인 스캔 PDF)
 - 개인 전용 음원: 《이생강류 대금산조 긴산조》 `.m4a` (약 49MB, **3130.9초 = 52분 10.9초**, AAC 44.1kHz 스테레오)
@@ -104,7 +111,8 @@ leeyonggu-sanjo/
   assets/
     style.css
     pitchshift.js       WSOLA 실시간 피치 시프터 (AudioWorklet + ScriptProcessor 폴백, isaenggang-sanjo 와 같은 파일)
-    app.js              AES-GCM 복호화 · <audio> 재생/탐색/배속 동기화 · 음정(키) 시프터 연결 · 쪽 넘김 · 전체화면 · 중앙 유지 스크롤(오선 줄 배분) · 메트로놈
+    lines.js            35쪽 403개 오선 줄 실측 좌표(top/bottom/x0/x1) — 줄 터치·하이라이트·줄 반복 타임라인
+    app.js              AES-GCM 복호화 · <audio> 재생/탐색/배속 동기화 · 음정(키) 시프터 연결 · 쪽 넘김 · 전체화면 · 읽기선(40%) 유지 스크롤 · 줄 터치/하이라이트/간편 탭 싱크 · 한 줄/A–B 반복 · 도크 접기 · 메트로놈
   audio/
     sanjo-master.m4a.enc   개인 전용 음원 암호문 (AES-256-GCM, 12B IV + 암호문 + 16B 태그 · 키 없음)
   scores/p01.png ~ p35.png   보정한 손사보 35쪽

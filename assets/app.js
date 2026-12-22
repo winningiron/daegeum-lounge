@@ -509,9 +509,12 @@
     modal.classList.add('is-open');
     modal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    // S1 딥링크 — 지금 연 곡을 주소에 남긴다 (#piece-132 · #piece-P001). 뒤로가기 한 번이면 모달이 닫힌다.
+    const linkHash = pieceLinkHash(p);
     if (!wasOpen && history.pushState) {
-      // 뒤로가기 한 번이면 악보 화면을 닫고 보던 탭으로 돌아온다
-      history.pushState({ view: currentViewName(), modal: true }, '', '#' + currentViewName());
+      history.pushState({ view: currentViewName(), modal: true, piece: codeOf(p) }, '', linkHash);
+    } else if (wasOpen && history.replaceState && history.state && history.state.modal) {
+      history.replaceState({ view: currentViewName(), modal: true, piece: codeOf(p) }, '', linkHash);
     }
     if (window.LoungePlayer) window.LoungePlayer.open(p);
   }
@@ -807,7 +810,8 @@
   /* ---------------- 보기 전환 (악보 / 창작음악 / 산조 / 자료) ---------------- */
   const views = { scores: $('#viewScores'), practice: $('#viewPractice'),
                   pieces: $('#viewPieces'), jeongak: $('#viewJeongak'),
-                  sanjo: $('#viewSanjo'), sheet: $('#viewSheet'), docs: $('#viewDocs') };
+                  sanjo: $('#viewSanjo'), sheet: $('#viewSheet'), docs: $('#viewDocs'),
+                  study: $('#viewStudy') };
   const levelTabs = $('#tabs');
 
   function showView(name, opts) {
@@ -825,8 +829,12 @@
     if (examRow) examRow.classList.toggle('is-hidden', name !== 'scores');
     $$('.vtab').forEach(t => t.classList.toggle('is-active', t.dataset.view === name));
     document.body.dataset.view = name;
+    const progTop = $('#progScores');
+    if (progTop) progTop.classList.toggle('is-hidden', name === 'study');
     if (name === 'scores') render();
     if (name === 'practice') renderPractice();
+    if (name === 'study') renderStudy();
+    if (typeof closeSearch === 'function') closeSearch();
     window.scrollTo({ top: 0, behavior: opts.fromHistory ? 'auto' : 'smooth' });
     const hash = name === 'scores' ? '#scores' : '#' + name;
     if (history.pushState) {
@@ -902,13 +910,15 @@
   });
   // 예전에 나눈 링크(#mock·#real)는 통합한 실전·모의고사 화면으로 보낸다
   const LEGACY_HASH = { mock: 'practice', real: 'practice' };
-  const VIEWS = ['scores', 'practice', 'pieces', 'jeongak', 'sanjo', 'sheet', 'docs'];
+  const VIEWS = ['scores', 'practice', 'pieces', 'jeongak', 'sanjo', 'sheet', 'docs', 'study'];
   function viewFromHash() {
     const h = location.hash.replace('#', '');
     return LEGACY_HASH[h] || (VIEWS.indexOf(h) >= 0 ? h : 'scores');
   }
   window.addEventListener('hashchange', () => {
     const raw = location.hash.replace('#', '');
+    const pk = parsePieceHash(location.hash);
+    if (pk) { openPieceLink(pk); return; }
     const v = viewFromHash();
     if (v !== currentViewName()) showView(v, { fromHistory: true });
     if (v === 'practice') applyLegacyKind(raw);
@@ -917,6 +927,8 @@
   window.addEventListener('popstate', () => {
     if (suppressPop) { suppressPop = false; return; }
     if (modal.classList.contains('is-open')) { closeModal(true); return; }
+    const pk = parsePieceHash(location.hash);
+    if (pk) { openPieceLink(pk); return; }
     const raw = location.hash.replace('#', '');
     const v = viewFromHash();
     showView(v, { fromHistory: true });
@@ -1396,9 +1408,25 @@
     btn._t = setTimeout(() => { btn.textContent = old; }, 2600);
   }
 
-  const expBtn = $('#progExport');
-  if (expBtn) expBtn.addEventListener('click', () => {
-    const payload = { app: 'daegeum-lounge', version: 2, exported: new Date().toISOString(), prog: PROG };
+  /* ---------------- 학습 기록 통합 백업 (JSON v3) ----------------
+     v2(prog만)와 호환: 내보내기에는 prog + prefs(연주 설정) + sanjo(이용구 산조 싱크·설정)가 함께 담긴다.
+     개인 음원 암호 키(sanjo.yonggu.audioKey)는 절대 담지 않는다 — 허용한 키만 옮긴다. */
+  const PREF_KEYS = ['dg_cursor', 'dg_breath', 'dg_a4'];
+  const SANJO_KEYS = ['sanjo.yonggu.sync', 'sanjo.yonggu.beta.sync', 'sanjo.autoRate', 'sanjo.yonggu.pitch',
+    'sanjo.yonggu.smooth', 'sanjo.yonggu.linked', 'sanjo.yonggu.dockFold'];
+  const BACKUP_KEYS = PREF_KEYS.concat(SANJO_KEYS);
+
+  function collectBackup() {
+    const read = (keys) => {
+      const out = {};
+      keys.forEach((k) => { try { const v = localStorage.getItem(k); if (v != null) out[k] = v; } catch (e) { /* 무시 */ } });
+      return out;
+    };
+    return { app: 'daegeum-lounge', version: 3, exported: new Date().toISOString(), prog: PROG, prefs: read(PREF_KEYS), sanjo: read(SANJO_KEYS) };
+  }
+
+  function exportBackup(btn) {
+    const payload = collectBackup();
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1408,37 +1436,62 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
-    flashBtn(expBtn, '내보냈습니다');
-  });
-
-  const impBtn = $('#progImportBtn');
-  const impFile = $('#progImport');
-  if (impBtn && impFile) {
-    impBtn.addEventListener('click', () => impFile.click());
-    impFile.addEventListener('change', () => {
-      const f = impFile.files && impFile.files[0];
-      if (!f) return;
-      const rd = new FileReader();
-      rd.onload = () => {
-        try {
-          const data = JSON.parse(String(rd.result));
-          const src = data && data.prog && typeof data.prog === 'object' ? data.prog : data;
-          if (!src || typeof src !== 'object' || (!src.done && !src.star && !src.assess && !src.assessHistory)) {
-            throw new Error('shape');
-          }
-          mergeProg(src);
-          saveProg();
-          render();
-          renderPractice();
-          flashBtn(impBtn, '가져왔습니다 · 완료 ' + Object.keys(PROG.done).length + '곡');
-        } catch (err) {
-          flashBtn(impBtn, '형식이 맞지 않습니다');
-        }
-        impFile.value = '';
-      };
-      rd.readAsText(f);
-    });
+    flashBtn(btn, '내보냈습니다');
+    const msg = $('#stBackupMsg');
+    if (msg) msg.textContent = '학습 기록과 설정을 내려받았습니다 · ' + todayStr();
   }
+
+  function importBackupText(text, btn) {
+    try {
+      const data = JSON.parse(String(text));
+      const src = data && data.prog && typeof data.prog === 'object' ? data.prog : data;
+      if (!src || typeof src !== 'object' || (!src.done && !src.star && !src.assess && !src.assessHistory)) throw new Error('shape');
+      mergeProg(src);
+      saveProg();
+      let prefN = 0;
+      const applyMap = (obj) => {
+        if (!obj || typeof obj !== 'object') return;
+        Object.keys(obj).forEach((k) => {
+          if (BACKUP_KEYS.indexOf(k) < 0) return;          // 허용한 키만 — 암호 키 등은 절대 옮기지 않는다
+          const v = obj[k];
+          if (typeof v !== 'string' && typeof v !== 'number') return;
+          try { localStorage.setItem(k, String(v)); prefN++; } catch (e) { /* 무시 */ }
+        });
+      };
+      applyMap(data && data.prefs);
+      applyMap(data && data.sanjo);
+      render();
+      renderPractice();
+      renderStudy();
+      flashBtn(btn, '가져왔습니다 · 완료 ' + Object.keys(PROG.done).length + '곡');
+      const msg = $('#stBackupMsg');
+      if (msg) msg.textContent = '가져왔습니다 · 완료 ' + Object.keys(PROG.done).length + '곡' + (prefN ? ' · 설정 ' + prefN + '개' : '');
+      return true;
+    } catch (err) {
+      flashBtn(btn, '형식이 맞지 않습니다');
+      const msg = $('#stBackupMsg');
+      if (msg) msg.textContent = '형식이 맞지 않습니다 · 이 라운지에서 내보낸 JSON을 골라 주세요';
+      return false;
+    }
+  }
+
+  function wireBackup(exportSel, importBtnSel, importFileSel) {
+    const eb = $(exportSel);
+    if (eb) eb.addEventListener('click', () => exportBackup(eb));
+    const ib = $(importBtnSel), inf = $(importFileSel);
+    if (ib && inf) {
+      ib.addEventListener('click', () => inf.click());
+      inf.addEventListener('change', () => {
+        const f = inf.files && inf.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => { importBackupText(rd.result, ib); inf.value = ''; };
+        rd.readAsText(f);
+      });
+    }
+  }
+  wireBackup('#progExport', '#progImportBtn', '#progImport');
+  wireBackup('#stExport', '#stImportBtn', '#stImport');
 
   /* 초견연습 탭 ★ 다시 보기 필터 */
   const fReview = $('#fReview');
@@ -1446,6 +1499,317 @@
     state.reviewOnly = !state.reviewOnly;
     render();
   });
+
+  /* ---------------- S1 통합 검색 + 딥링크 (#piece-132 · #piece-P001) ---------------- */
+  function pieceLinkHash(p) { return '#piece-' + (p && p.code ? p.code : p.no); }
+  function parsePieceHash(h) {
+    const m = /^#?(?:piece|practice)-(.+)$/i.exec(String(h || ''));
+    if (!m) return null;
+    try { return decodeURIComponent(m[1]).trim(); } catch (e) { return m[1].trim(); }
+  }
+  function hq(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+  function normQ(s) {
+    return String(s || '').toLowerCase().replace(/♭/g, 'b').replace(/♯/g, '#').replace(/\s+/g, ' ').trim();
+  }
+  let pageIndex = null;
+  function buildPageIndex() {
+    if (pageIndex) return pageIndex;
+    pageIndex = [];
+    const maps = [
+      ['viewPieces', '창작음악'], ['viewJeongak', '정악'], ['viewSanjo', '산조'], ['viewSheet', '악보함']
+    ];
+    maps.forEach(([vid, cat]) => {
+      const root = document.getElementById(vid);
+      if (!root) return;
+      $$('.pcard', root).forEach((card) => {
+        const a = card.querySelector('h3 a') || card.querySelector('a.sc-btn.main') || card.querySelector('a[href]');
+        if (!a) return;
+        const h3 = card.querySelector('h3, h2');
+        const title = h3 ? h3.textContent.replace(/\s+/g, ' ').trim() : '';
+        if (!title) return;
+        const meta = [
+          card.querySelector('.pcard-meta') ? card.querySelector('.pcard-meta').textContent : '',
+          card.querySelector('.pcard-nums') ? card.querySelector('.pcard-nums').textContent : '',
+          card.querySelector('.pcard-play') ? card.querySelector('.pcard-play').textContent : '',
+          cat
+        ].join(' ').replace(/\s+/g, ' ').trim();
+        pageIndex.push({ type: 'page', view: vid, href: a.getAttribute('href') || '', title, meta, cat });
+      });
+    });
+    return pageIndex;
+  }
+
+  function searchEntries(q) {
+    const raw = String(q || '').trim();
+    if (!raw) return [];
+    const toks = normQ(raw).split(' ').filter(Boolean);   // ♭→b 로 맞춘다 (E♭·Eb → eb)
+    if (!toks.length) return [];
+    const first = toks[0];
+    const hits = [];
+    pieces.forEach((p) => {
+      const hay = normQ([p.no, p.title, p.key, (p.meters || []).join(' '), p.level, p.focus, (p.tags || []).join(' ')].join(' '));
+      if (!toks.every((t) => hay.indexOf(t) >= 0)) return;
+      let pri = 5;
+      if (String(p.no) === first) pri = 0;
+      else if (normQ(p.title).indexOf(first) >= 0) pri = 1;
+      else if (/^\d+$/.test(first) && String(p.no).indexOf(first) === 0) pri = 2;
+      else if (normQ(p.key) === first) pri = 3;
+      else if ((p.meters || []).some((m) => normQ(m) === first)) pri = 3;
+      hits.push({ type: 'piece', item: p, pri });
+    });
+    PRACTICE.forEach((p) => {
+      const hay = normQ([p.code, p.no, p.title, p.key, p.meterTxt || (p.meters || []).join(' '), p.stageName,
+        p.kind === 'real' ? '실전 연습' : '모의고사', p.evaluation, p.point].join(' '));
+      if (!toks.every((t) => hay.indexOf(t) >= 0)) return;
+      let pri = 5;
+      if (normQ(p.code) === first) pri = 0;
+      else if (normQ(p.title).indexOf(first) >= 0) pri = 1;
+      else if (normQ(p.key) === first) pri = 3;
+      else if (p.meterTxt && normQ(p.meterTxt).indexOf(first) >= 0) pri = 4;
+      hits.push({ type: 'practice', item: p, pri });
+    });
+    buildPageIndex().forEach((pg) => {
+      const hay = normQ([pg.title, pg.meta, pg.cat].join(' '));
+      if (!toks.every((t) => hay.indexOf(t) >= 0)) return;
+      hits.push({ type: 'page', item: pg, pri: normQ(pg.title).indexOf(first) >= 0 ? 2 : 4 });
+    });
+    hits.sort((a, b) => a.pri - b.pri);      // 같은 pri 면 넣은 순서(안정 정렬)
+    return hits;
+  }
+
+  function qItemHTML(r, i) {
+    if (r.type === 'piece') {
+      const p = r.item;
+      const sub = [p.level, p.key, meterText(p), tempoText(p)].filter(Boolean).join(' · ');
+      return `<button type="button" class="q-item" role="option" data-qi="${i}" aria-selected="false">`
+        + `<span class="q-no">${p.no}</span><span class="q-txt"><b>${hq(p.title)}</b><i>${hq(sub)}</i></span><span class="q-tag">초견</span></button>`;
+    }
+    if (r.type === 'practice') {
+      const p = r.item;
+      const sub = [p.kind === 'real' ? '실전 연습' : '모의고사', p.stageName, p.key, p.meterTxt || meterText(p), '★' + p.stars.toFixed(1)].filter(Boolean).join(' · ');
+      return `<button type="button" class="q-item" role="option" data-qi="${i}" aria-selected="false">`
+        + `<span class="q-no code">${hq(p.code)}</span><span class="q-txt"><b>${hq(p.title)}</b><i>${hq(sub)}</i></span><span class="q-tag prac">실전·모의</span></button>`;
+    }
+    const pg = r.item;
+    return `<button type="button" class="q-item" role="option" data-qi="${i}" aria-selected="false">`
+      + `<span class="q-txt"><b>${hq(pg.title)}</b><i>${hq(pg.meta)}</i></span><span class="q-tag page">${hq(pg.cat)}</span></button>`;
+  }
+
+  const qInput = $('#qInput'), qPanel = $('#qPanel'), qClear = $('#qClear');
+  let qHits = [], qActive = -1;
+  function closeSearch() {
+    if (!qPanel) return;
+    qPanel.hidden = true; qPanel.innerHTML = ''; qHits = []; qActive = -1;
+  }
+  function paintSearch(q) {
+    if (!qPanel) return;
+    const raw = String(q || '').trim();
+    if (qClear) qClear.hidden = !raw;
+    if (!raw) { closeSearch(); return; }
+    const all = searchEntries(raw);
+    qHits = all.slice(0, 40);
+    qActive = -1;
+    qPanel.hidden = false;
+    if (!qHits.length) {
+      qPanel.innerHTML = '<div class="q-empty">맞는 곡이 없습니다 — 번호(132 · P001) · 곡명 · 조표(E♭) · 박자(5/8)로 찾아보세요</div>';
+      return;
+    }
+    const more = all.length > qHits.length ? `<div class="q-more">… ${all.length - qHits.length}곡 더 있습니다 — 검색어를 좁혀 보세요</div>` : '';
+    qPanel.innerHTML = `<div class="q-count">${all.length}개 결과 · 누르면 바로 엽니다</div>` + qHits.map(qItemHTML).join('') + more;
+  }
+  function paintQActive() {
+    if (!qPanel) return;
+    $$('.q-item', qPanel).forEach((b, i) => {
+      const on = i === qActive;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (on && b.scrollIntoView) b.scrollIntoView({ block: 'nearest' });
+    });
+  }
+  function openNoDeep(no) {
+    if (pieces.some((p) => p.no === no)) return openPieceDeep(no);
+    const pp = PRACTICE.find((x) => x.no === no);
+    return pp ? openPracticeDeep(pp.code) : false;
+  }
+  function openPieceDeep(no) {
+    const p = pieces.find((x) => x.no === no);
+    if (!p) return false;
+    if (currentViewName() !== 'scores') showView('scores');
+    if (state.filters.key !== '전체' && !matchFilter(p, 'key', state.filters.key)) state.filters.key = '전체';
+    if (state.filters.meter !== '전체' && !matchFilter(p, 'meter', state.filters.meter)) state.filters.meter = '전체';
+    state.reviewOnly = false;
+    if (state.level !== '전체' && p.level !== state.level) {
+      state.level = p.level;
+      $$('.tab').forEach((t) => t.classList.toggle('is-active', t.dataset.level === p.level));
+    }
+    render(); syncExamNote();
+    const i = state.list.findIndex((x) => x.no === no);
+    if (i < 0) return false;
+    openModal(i, 'main');
+    return true;
+  }
+  function openPracticeDeep(codeOrNo) {
+    const p = typeof codeOrNo === 'number'
+      ? PRACTICE.find((x) => x.no === codeOrNo)
+      : PRACTICE.find((x) => String(x.code).toLowerCase() === String(codeOrNo).toLowerCase());
+    if (!p) return false;
+    if (currentViewName() !== 'practice') showView('practice');
+    if (state.pKind !== 'all' && p.kind !== state.pKind) state.pKind = 'all';
+    if (state.pType !== 'all' && p.cats.indexOf(state.pType) < 0) state.pType = 'all';
+    if (state.pStars !== 'all' && p.band !== state.pStars) state.pStars = 'all';
+    state.pReview = false;
+    renderPractice();
+    state.practice = pFiltered();
+    const i = state.practice.findIndex((x) => x.no === p.no);
+    if (i < 0) return false;
+    openModal(i, 'practice');
+    return true;
+  }
+  function openPieceLink(key) {
+    if (!key) return false;
+    const k = String(key).trim();
+    if (/^\d+$/.test(k)) {
+      const n = Number(k);
+      if (pieces.some((p) => p.no === n)) return openPieceDeep(n);
+      const pp = PRACTICE.find((x) => x.no === n);
+      return pp ? openPracticeDeep(pp.code) : false;
+    }
+    const code = k.toUpperCase();
+    if (PRACTICE.some((x) => String(x.code).toUpperCase() === code)) return openPracticeDeep(code);
+    return false;
+  }
+  function openHit(i) {
+    const r = qHits[i];
+    if (!r) return;
+    closeSearch();
+    if (qInput && qInput.blur) qInput.blur();
+    if (r.type === 'piece') openPieceDeep(r.item.no);
+    else if (r.type === 'practice') openPracticeDeep(r.item.code);
+    else if (r.href) location.href = r.href;
+  }
+  if (qInput) {
+    qInput.addEventListener('input', () => paintSearch(qInput.value));
+    qInput.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' && qHits.length) { qActive = (qActive + 1) % qHits.length; paintQActive(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp' && qHits.length) { qActive = (qActive - 1 + qHits.length) % qHits.length; paintQActive(); e.preventDefault(); }
+      else if (e.key === 'Enter') { e.preventDefault(); openHit(qActive >= 0 ? qActive : 0); }
+      else if (e.key === 'Escape') { qInput.value = ''; paintSearch(''); }
+    });
+  }
+  if (qClear) qClear.addEventListener('click', () => { if (qInput) { qInput.value = ''; qInput.focus(); } paintSearch(''); });
+  const qGo = $('#qGo');
+  if (qGo) qGo.addEventListener('click', () => { if (qHits.length) openHit(qActive >= 0 ? qActive : 0); else if (qInput) qInput.focus(); });
+  if (qPanel) qPanel.addEventListener('click', (e) => {
+    const b = e.target.closest('.q-item');
+    if (b) openHit(Number(b.dataset.qi));
+  });
+  document.addEventListener('click', (e) => {
+    if (qPanel && !qPanel.hidden && !e.target.closest('#qbar')) closeSearch();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (modal.classList.contains('is-open')) return;
+    if (qInput) { e.preventDefault(); qInput.focus(); if (qInput.select) qInput.select(); }
+  });
+
+  /* ---------------- S2 학습 노트 대시보드 ---------------- */
+  function dateShift(d, n) {
+    const t = new Date(d + 'T12:00:00');
+    t.setDate(t.getDate() + n);
+    return todayStr(t);
+  }
+  function pct1(a, b) { return b ? Math.round((a / b) * 1000) / 10 : 0; }
+  function studyStreak(dates) {
+    const set = new Set((dates || []).filter(Boolean));
+    let cur = 0, d = todayStr();
+    if (!set.has(d)) d = dateShift(d, -1);
+    while (set.has(d)) { cur++; d = dateShift(d, -1); }
+    const all = Array.from(set).sort();
+    return { cur, total: all.length, last: all.length ? all[all.length - 1] : '' };
+  }
+  function renderStudy() {
+    const boxK = $('#stKpis');
+    if (!boxK) return;
+    const pDone = pieces.filter((p) => isDone(p.no)).length;
+    const pStar = pieces.filter((p) => isStar(p.no)).length;
+    const prDone = PRACTICE.filter((p) => isDone(p.no)).length;
+    const prStar = PRACTICE.filter((p) => isStar(p.no)).length;
+    const H = PROG.assessHistory || [];
+    const hf = H.filter((x) => x.result === 'perfect').length;
+    const hr = H.filter((x) => x.result === 'rhythm').length;
+    const hp = H.filter((x) => x.result === 'pitch').length;
+    const dates = [];
+    Object.keys(PROG.done).forEach((no) => { if (PROG.done[no]) dates.push(PROG.done[no]); });
+    H.forEach((x) => { if (x && x.date) dates.push(x.date); });
+    const st = studyStreak(dates);
+
+    boxK.innerHTML = [
+      [pct1(pDone, pieces.length) + '%', '초견연습 완료', pDone + ' / ' + pieces.length + '곡'],
+      [pct1(prDone, PRACTICE.length) + '%', '실전·모의고사 완료', prDone + ' / ' + PRACTICE.length + '곡'],
+      [String(pStar + prStar), '★ 다시 볼 곡', '초견 ' + pStar + ' · 실전 ' + prStar],
+      [st.cur + '일', '연속 학습', st.total ? ('기록 ' + st.total + '일 · 마지막 ' + st.last) : '아직 기록이 없습니다']
+    ].map(([v, k, s]) => `<div class="st-kpi"><b>${v}</b><span>${k}</span><i>${s}</i></div>`).join('');
+
+    const elP = $('#stPieces');
+    if (elP) {
+      elP.innerHTML = ['초급', '중급', '고급'].map((name) => {
+        const list = pieces.filter((p) => p.level === name);
+        const done = list.filter((p) => isDone(p.no)).length;
+        return `<div class="st-row"><span class="st-lb">${name}</span><span class="st-bar"><i style="width:${pct1(done, list.length)}%"></i></span><span class="st-num">${done} / ${list.length}</span></div>`;
+      }).join('') + `<p class="st-sub">완료 ${pDone}곡 · ★ 다시 보기 ${pStar}곡 · 남은 곡 ${pieces.length - pDone}곡</p>`;
+    }
+
+    const elPr = $('#stPractice');
+    if (elPr) {
+      elPr.innerHTML = [['real', '실전 연습 100곡'], ['mock', '모의고사 150곡']].map(([k, label]) => {
+        const list = PRACTICE.filter((p) => p.kind === k);
+        const done = list.filter((p) => isDone(p.no)).length;
+        return `<div class="st-row"><span class="st-lb">${label}</span><span class="st-bar"><i style="width:${pct1(done, list.length)}%"></i></span><span class="st-num">${done} / ${list.length}</span></div>`;
+      }).join('') + `<p class="st-sub">완료 ${prDone}곡 · ★ 다시 보기 ${prStar}곡 · 자가진단 ${H.length}회 (완벽 ${hf} · 리듬 ${hr} · 음정 ${hp})</p>`;
+    }
+
+    const elW = $('#stWeak');
+    if (elW) {
+      const tally = (arr) => {
+        const m = {};
+        arr.forEach((k) => { if (k) m[k] = (m[k] || 0) + 1; });
+        return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      };
+      const bad = H.filter((x) => x.result && x.result !== 'perfect');
+      const byKey = tally(bad.map((x) => x.key));
+      const meterOf = (no) => {
+        const q = pieces.find((p) => p.no === no) || PRACTICE.find((p) => p.no === no);
+        if (!q) return '';
+        return (q.meters && q.meters.length ? q.meters[0] : '') || String(q.meterTxt || '').split('·')[0].split(' ')[0];
+      };
+      const byMeter = tally(bad.map((x) => meterOf(x.no)));
+      const pills = (pairs, cls) => pairs.length
+        ? pairs.map(([k, v]) => `<span class="st-pill ${cls}">${hq(k)} <i>${v}회</i></span>`).join('')
+        : '<span class="st-none">아직 없습니다</span>';
+      elW.innerHTML = `<div class="st-wrow"><span class="st-wlb">조표</span><div class="st-pills">${pills(byKey, 'key')}</div></div>`
+        + `<div class="st-wrow"><span class="st-wlb">박자</span><div class="st-pills">${pills(byMeter, 'meter')}</div></div>`
+        + `<p class="st-sub">자가진단에서 ‘리듬 흔들림’·‘음정·역취 아쉬움’으로 남긴 곡 기준입니다.</p>`;
+    }
+
+    const elR = $('#stRecent');
+    if (elR) {
+      const rows = H.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 8);
+      if (!rows.length) {
+        elR.innerHTML = '<p class="st-none">아직 자가진단 기록이 없습니다. 곡을 열어 실전 테스트를 마치면 여기에 쌓입니다.</p>';
+      } else {
+        elR.innerHTML = '<ul class="st-list">' + rows.map((x) => {
+          const nm = x.code && /^[PM]/.test(x.code) ? x.code : (x.no + '번');
+          const label = ASSESS_LABEL[x.result] || x.result;
+          return `<li><span class="st-date">${hq(x.date)}</span><button type="button" class="st-link" data-open-no="${x.no}">${hq(nm)}</button><span class="st-res ${hq(x.result)}">${hq(label)}</span>${x.key ? `<span class="st-key">${hq(x.key)}</span>` : ''}</li>`;
+        }).join('') + '</ul>';
+        $$('.st-link', elR).forEach((b) => b.addEventListener('click', () => openNoDeep(Number(b.dataset.openNo))));
+      }
+    }
+  }
 
   /* 다른 화면·도구에서 쓰는 최소 인터페이스 */
   window.LoungeApp = {
@@ -1458,7 +1822,10 @@
     mockPool: () => pFiltered().map((p) => p.no),
     // 악보 모달에서 '실전 테스트'를 누를 때 실전·모의고사 탭의 준비 시간·시작 방식을 따른다
     examPrefs: () => (state.src === 'practice' ? { prep: pPrep(), mode: pMode() } : null),
-    setPracticeKind: (kind) => { state.pKind = kind; renderPractice(); }
+    setPracticeKind: (kind) => { state.pKind = kind; renderPractice(); },
+    // S1·S2 (2026-12-23)
+    searchEntries, openPieceLink, openPieceDeep, openPracticeDeep, openNoDeep,
+    renderStudy, collectBackup, importBackupText
   };
 
   render();
@@ -1478,9 +1845,16 @@
     }
     renderPractice();
   }
-  // 첫 화면이 #mock·#real·#pieces·#jeongak·#sanjo·#docs 로 열렸으면 초기화가 끝난 뒤 그 화면을 보여 준다
-  const h0 = viewFromHash();
-  const rawHash = location.hash.replace('#', '');
-  if (h0 !== 'scores') showView(h0, { fromHistory: true });
-  if (h0 === 'practice') applyLegacyKind(rawHash);
+  renderStudy();
+  // 첫 화면 해시 — 딥링크(#piece-132 · #piece-P001)가 먼저, 그 밖에는 보기(#study·#sanjo…)를 연다
+  const pk0 = parsePieceHash(location.hash);
+  if (pk0) {
+    if (history.replaceState) history.replaceState({ view: currentViewName() }, '', '#' + currentViewName());
+    openPieceLink(pk0);
+  } else {
+    const h0 = viewFromHash();
+    const rawHash = location.hash.replace('#', '');
+    if (h0 !== 'scores') showView(h0, { fromHistory: true });
+    if (h0 === 'practice') applyLegacyKind(rawHash);
+  }
 })();

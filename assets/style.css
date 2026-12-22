@@ -1164,3 +1164,95 @@ details.mock-legend summary{
 @media (max-width:640px){
   .sanjo-card.beta-card .pcard-nums{font-size:11.5px;line-height:1.5}
 }
+
+/* ========== 2026-12-23 · 2단계 1차 묶음 (S1 통합 검색 · S2 학습 노트 · S7 접근성) ========== */
+
+/* ---------- S1 통합 검색 바 ---------- */
+.qbar{position:relative;max-width:760px;margin:10px auto 0;padding:0 14px;z-index:25}
+.qbar-in{display:flex;align-items:center;gap:6px;background:#fffdf8;border:1px solid #d9cfbb;border-radius:999px;padding:4px 6px 4px 14px;box-shadow:0 4px 14px rgba(28,26,23,.06)}
+.q-ic{font-size:14px;flex:none}
+#qInput{flex:1 1 auto;min-width:0;border:0;background:transparent;font:inherit;font-size:14px;color:var(--ink);padding:8px 2px;outline:none}
+#qInput::placeholder{color:var(--ink-3);font-size:13px}
+#qInput::-webkit-search-cancel-button{display:none}
+.q-clear{flex:none;width:30px;height:30px;border-radius:50%;border:0;background:rgba(28,26,23,.07);color:var(--ink-2);font-size:12px;cursor:pointer}
+.q-go{flex:none;height:34px;padding:0 14px;border-radius:999px;border:0;background:var(--ink);color:#fff;font-size:13px;font-weight:700;cursor:pointer}
+.q-panel{position:absolute;left:14px;right:14px;top:calc(100% + 4px);background:#fffdf8;border:1px solid #d9cfbb;border-radius:14px;box-shadow:0 16px 40px rgba(28,26,23,.18);max-height:min(62vh,460px);overflow:auto;padding:6px}
+.q-count,.q-more,.q-empty{padding:6px 10px;font-size:11.5px;color:var(--ink-3)}
+.q-empty{padding:14px 10px;font-size:13px;color:var(--ink-2)}
+.q-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:transparent;padding:8px 8px;border-radius:10px;cursor:pointer;font:inherit}
+.q-item:hover,.q-item.is-active{background:rgba(156,61,46,.08)}
+.q-no{flex:none;min-width:42px;text-align:center;font-size:12px;font-weight:800;color:#8a3527;background:rgba(156,61,46,.1);border-radius:8px;padding:4px 6px;font-variant-numeric:tabular-nums}
+.q-no.code{min-width:48px;font-size:11px}
+.q-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.q-txt b{font-size:13.5px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-txt i{font-style:normal;font-size:11.5px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-tag{flex:none;font-size:10.5px;font-weight:800;color:var(--ink-2);background:rgba(28,26,23,.06);border-radius:999px;padding:3px 8px;white-space:nowrap}
+.q-tag.prac{color:#2f5d62;background:rgba(47,93,98,.1)}
+.q-tag.page{color:#7b5a12;background:rgba(185,138,47,.14)}
+@media(max-width:480px){
+  .qbar{padding:0 10px;margin-top:8px}
+  .q-go{padding:0 11px;font-size:12px}
+  #qInput{font-size:13px}
+  #qInput::placeholder{font-size:11.5px}
+  .q-panel{left:10px;right:10px}
+}
+
+/* ---------- S2 학습 노트 ---------- */
+main.study{max-width:1180px;margin:0 auto;padding:22px 22px 42px}
+.study-head h2{margin:6px 0 4px;font-size:22px;letter-spacing:-.02em}
+.study-head p{margin:0 0 14px;color:var(--ink-2);font-size:14px;max-width:74ch}
+.st-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.st-kpi{background:#fffdf8;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.st-kpi b{font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--accent);font-variant-numeric:tabular-nums}
+.st-kpi span{font-size:12.5px;font-weight:700;color:var(--ink-2)}
+.st-kpi i{font-style:normal;font-size:11px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis}
+.st-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.st-card{background:#fffdf8;border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0;box-shadow:0 1px 0 rgba(28,26,23,.02)}
+.st-card.wide{grid-column:1 / -1}
+.st-card h3{margin:0 0 10px;font-size:14.5px;letter-spacing:-.01em}
+.st-row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:12px}
+.st-lb{flex:0 0 86px;color:var(--ink-2);font-weight:600}
+.st-bar{flex:1 1 auto;height:8px;border-radius:999px;background:rgba(28,26,23,.08);overflow:hidden}
+.st-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#b45a3d,#9c3d2e)}
+.st-num{flex:0 0 auto;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;min-width:70px;text-align:right}
+.st-sub{margin:8px 0 0;font-size:11.5px;color:var(--ink-3)}
+.st-wrow{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.st-wlb{flex:0 0 34px;font-size:12px;font-weight:700;color:var(--ink-2);padding-top:4px}
+.st-pills{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+.st-pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;background:rgba(156,61,46,.09);color:#8a3527}
+.st-pill.meter{background:rgba(47,93,98,.1);color:#2f5d62}
+.st-pill i{font-style:normal;font-size:10.5px;font-weight:600;opacity:.75}
+.st-none{font-size:12px;color:var(--ink-3)}
+.st-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.st-list li{display:flex;align-items:center;gap:7px;font-size:12px;min-width:0}
+.st-date{color:var(--ink-3);font-variant-numeric:tabular-nums;flex:none}
+.st-link{border:0;background:rgba(28,26,23,.06);border-radius:7px;padding:2px 7px;font:inherit;font-size:11.5px;font-weight:700;color:var(--ink);cursor:pointer}
+.st-link:hover{background:rgba(156,61,46,.12)}
+.st-res{font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;background:rgba(47,93,98,.1);color:#2f5d62;white-space:nowrap}
+.st-res.rhythm{background:rgba(185,138,47,.16);color:#7b5a12}
+.st-res.pitch{background:rgba(156,61,46,.12);color:#8a3527}
+.st-res.perfect{background:rgba(47,93,98,.12);color:#2f5d62}
+.st-key{margin-left:auto;font-size:11px;color:var(--ink-3)}
+.st-backup{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.st-msg{font-size:12px;color:var(--accent-2);font-weight:600}
+.st-note{margin:10px 0 0;font-size:12px;color:var(--ink-3);line-height:1.6}
+@media(max-width:760px){
+  main.study{padding:16px 14px 36px}
+  .st-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .st-grid{grid-template-columns:1fr}
+  .st-kpi b{font-size:21px}
+  .st-lb{flex-basis:72px}
+}
+
+/* ---------- S7 접근성: 모션 줄이기 · 고대비 ---------- */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+@media (prefers-contrast: more){
+  body{background:#fff}
+  .vtab, .qbar-in, .st-card, .st-kpi, .pcard, .card { border-color:#1c1a17; }
+  .q-txt i, .st-sub, .st-none, .st-date, .pcard-meta, .pcard-nums { color:#3a362f; }
+  .chip{color:#f5efe2;border-color:#a89d8b}
+  .st-bar{background:#d9d2c3}
+}
+.st-backup .btn{flex:0 0 auto;padding:9px 14px;white-space:nowrap}

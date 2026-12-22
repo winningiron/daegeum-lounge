@@ -274,24 +274,40 @@ input[type="range"]::-moz-range-thumb {
 }
 .row.mbpm .val { min-width: 96px; }
 
-/* 음정(키) 조절 줄 — 반음 단위 − / ＋ / 0 초기화 */
-.row.pitch { gap: 8px; }
+/* 음정(키) 조절 줄 — 미세(−10¢ / ＋10¢) · 반음(−1 / ＋1) · 현재 값 · 0 초기화 */
+.row.pitch { gap: 5px; }
 .row.pitch .step {
-  width: 32px; height: 32px;
+  width: 30px; height: 32px;
   padding: 0;
   border-radius: 8px;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1;
   flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.row.pitch .step.fine {
+  width: 40px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 .row.pitch .pitch-val {
-  min-width: 68px;
+  min-width: 92px;
+  padding: 0 2px;
   text-align: center;
-  font-weight: 600;
+  font-weight: 700;
+  font-size: 11.5px;
   color: var(--ink);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
-.row.pitch #btnPitchReset { padding: 6px 10px; white-space: nowrap; }
+.row.pitch #btnPitchReset { padding: 6px 7px; white-space: nowrap; font-size: 11.5px; }
 .row.pitch .srchint { white-space: nowrap; }
+@media (max-width: 480px) {
+  /* 좁은 화면 — 음정 줄 안내 글자는 다음 줄로 넘기지 않고 숨겨 한 줄을 유지 */
+  .row.pitch { gap: 4px; }
+  .row.pitch .srchint { display: none; }
+}
 
 .row.syncer { gap: 6px; }
 .row.syncer .chip { font-size: 12px; padding: 6px 10px; white-space: nowrap; }
@@ -533,7 +549,263 @@ body.fs-score .toast.on { transform: translateX(-50%) translateY(0); }
   .row.syncer .chip { font-size: 11.5px; padding: 6px 8px; }
 }
 
-@media (max-width: 400px) {
-  /* 아주 좀은 화면(360px대) — 음정 줄의 안내 글자는 다음 줄로 넣지 않고 숨겨 한 줄로 유지 */
-  .row.pitch .srchint { display: none; }
+
+/* ========== 베타: 오선 줄 터치·실시간 하이라이트·간편 탭 싱크 ========== */
+.beta-tag {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  vertical-align: 2px;
+  margin-left: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(135deg, #8a6d3b, #b8863b);
+  white-space: nowrap;
+}
+
+/* 쪽 그림 위 오선 줄 터치 영역 — .sline 은 앞뒤 줄과의 빈 공간 절반까지 잡기 영역,
+   .sline-hl 이 실제 오선(top~bottom) 자리. .sline.on 이 지금 재생 중인 줄 하이라이트 */
+.page .lines { position: absolute; inset: 0; z-index: 2; }
+.sline {
+  position: absolute;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: pan-y;
+}
+.sline .sline-hl {
+  position: absolute;
+  border-radius: 5px;
+  pointer-events: none;
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+.sline:hover .sline-hl { background: rgba(196, 160, 90, 0.10); }
+.sline.on .sline-hl {
+  background: rgba(196, 160, 90, 0.22);
+  box-shadow: inset 0 0 0 2px rgba(138, 109, 59, 0.55), 0 0 0 4px rgba(196, 160, 90, 0.16);
+}
+.sline.on .sline-hl::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 18%;
+  bottom: 18%;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 6px rgba(138, 109, 59, 0.55);
+}
+
+/* 도크: 🎯 간편 탭 싱크 토글 버튼 */
+.row.syncer .chip.tap-toggle {
+  font-weight: 700;
+  border-color: rgba(138, 109, 59, 0.45);
+  color: #6d5427;
+  background: rgba(196, 160, 90, 0.14);
+}
+.row.syncer .chip.tap-toggle.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* 🎯 간편 탭 싱크 바 — 도크 위(전체화면에서는 화면 아래)에 뜨는 큰 버튼 바 */
+.tapbar {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: calc(var(--dock-h, 300px) + 10px);
+  z-index: 65;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 8px 10px 10px;
+  background: #fffdf8;
+  border: 1px solid rgba(138, 109, 59, 0.45);
+  border-radius: 14px;
+  box-shadow: 0 12px 34px rgba(20, 18, 12, 0.28);
+  font-size: 12px;
+}
+.tapbar[hidden] { display: none; }
+.tapbar-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 0 2px 6px;
+}
+.tapbar-top b { font-size: 13px; color: var(--accent); white-space: nowrap; }
+.ts-info { flex: 1 1 140px; min-width: 0; font-size: 12px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ts-step {
+  flex: none;
+  width: 28px; height: 28px;
+  padding: 0;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--ink-2);
+}
+.ts-big {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  box-shadow: 0 3px 0 rgba(90, 68, 28, 0.55);
+}
+.ts-big:active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(90, 68, 28, 0.55); background: #7a5f31; }
+.ts-big:disabled { opacity: 0.45; box-shadow: none; }
+.ts-big kbd {
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+.tapbar-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 7px;
+}
+.ts-side {
+  flex: 1 1 0;
+  min-height: 36px;
+  padding: 7px 8px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+body.fs-score .tapbar {
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  top: auto;
+}
+/* 탭 싱크 바가 떠 있을 때는 토스트를 그 위에 띄운다 */
+body.tap-on .toast { bottom: calc(var(--dock-h, 300px) + 196px); }
+body.fs-score.tap-on .toast { top: calc(64px + env(safe-area-inset-top)); bottom: auto; }
+
+/* 싱크 패널: 줄 탭 앵커 표시 */
+.tap-mark {
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--accent);
+  border-radius: 999px;
+  padding: 1px 5px;
+  margin-left: 3px;
+  vertical-align: 1px;
+}
+
+@media (max-width: 430px) {
+  .row.syncer .chip.tap-toggle { font-size: 12px; padding: 6px 10px; }
+  .ts-big { font-size: 16px; min-height: 54px; }
+  .ts-side { font-size: 11.5px; }
+}
+@media (min-width: 820px) {
+  body.tap-on .toast { bottom: calc(var(--dock-h, 330px) + 196px); }
+}
+
+/* 전체화면 전용 🎯 탭 싱크 토글 (도크가 숨는 전체화면에서도 간편 탭 싱크를 켤 수 있게) */
+.fs-tap {
+  display: none;
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 70;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: rgba(18, 17, 14, 0.62);
+  color: #fff;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  white-space: nowrap;
+}
+body.fs-score .fs-tap { display: inline-flex; align-items: center; gap: 4px; }
+.fs-tap.on { background: rgba(200, 160, 90, 0.92); border-color: #e2bd7f; color: #1a1610; }
+
+/* ========== 2026-12-23 · 안정 버전 승격(S4) + 한 줄/A–B 반복(S5) + 도크 접기(S6) + 접근성(S7) ========== */
+
+/* ---------- 도크 머리줄: 접기 토글 + 지금 줄/반복 안내 ---------- */
+.row.dockhead { min-height: 30px; justify-content: space-between; gap: 6px; }
+.dock-fold { font-size: 12px; padding: 5px 10px; font-weight: 700; }
+.dockhead .llinfo { margin-left: auto; font-size: 11.5px; color: var(--ink-3); text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- 줄 반복 줄 ---------- */
+.row.lineloop { gap: 6px; }
+.row.lineloop .lab { min-width: 0; }
+.row.lineloop .chip { font-size: 12px; padding: 6px 10px; white-space: nowrap; }
+.row.lineloop .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.row.lineloop .ll-names { margin-left: auto; font-size: 11px; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.row.lineloop .ll-names b { font-weight: 700; color: var(--ink-2); }
+
+/* ---------- S6 도크 간단 모드(접기) — 재생·장단·음정만 남긴다 ---------- */
+body.dock-folded .dock .row.src,
+body.dock-folded .dock .row.mbpm,
+body.dock-folded .dock .row.loop,
+body.dock-folded .dock .row.lineloop,
+body.dock-folded .dock .row.syncer { display: none; }
+body.dock-folded .dock { padding-top: 4px; }
+
+/* ---------- S7 터치 타깃 보강 · 모션 줄이기 · 고대비 ---------- */
+@media (pointer: coarse), (max-width: 520px) {
+  /* 주요 버튼은 44px 터치 타깃, 알약 칩은 40px — 도크가 화면을 너무 먹지 않게 한 줄을 지킨다 */
+  .dock button, .dock select, .dock input[type="number"] { min-height: 44px; }
+  .dock .chip { min-height: 40px; padding: 7px 10px; }
+  .dock .step { min-width: 44px; min-height: 44px; }
+  .row.pitch .step.fine { min-width: 46px; font-size: 11px; }
+  .fs-btn { min-height: 44px; padding: 8px 12px; }
+  .sync-s, .sync-btn, .fs-play, .fs-exit, .fs-tap { min-height: 44px; }
+  .ts-step { width: 44px; height: 44px; }
+  .ts-side { min-height: 44px; }
+  .dockhead .llinfo { font-size: 12px; }
+  .dockhead .dock-fold { min-height: 32px; padding: 4px 9px; font-size: 11.5px; }
+  /* 좁은 화면 — 라벨 글자를 아껴 줄 줄임 (aria-label·aria-labelledby 는 그대로) */
+  .row.secs .lab, .row.pitch .lab, .row.lineloop .lab { display: none; }
+  .row.mbpm .lab { display: none; }
+  .row.mbpm .val { min-width: 74px; }
+  .row.mbpm input[type="range"] { flex: 1 1 56px; min-width: 56px; }
+}
+@media (max-width: 430px) {
+  .row.pitch { gap: 4px; }
+  .row.pitch .pitch-val { min-width: 78px; font-size: 11px; }
+  .row.pitch .step.fine { min-width: 46px; }
+  .row.lineloop .ll-names { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (prefers-contrast: more) {
+  :root { --ink-3: #4a463f; --line: #8a8378; --ink-2: #2e2b27; }
+  .dock, .top { background: #fff; }
+  .chip, button { border-color: #4a463f; }
+  .chip.on { background: var(--accent); color: #fff; }
+  .sline-hl { outline: 1px solid rgba(60, 50, 30, 0.5); }
+  .sline.on .sline-hl { background: rgba(196, 160, 90, 0.32); box-shadow: inset 0 0 0 3px #5a4214; }
+}
+@media (forced-colors: active) {
+  .sline.on .sline-hl { outline: 3px solid Highlight; }
+  button, .chip { border: 1px solid ButtonText; }
 }
