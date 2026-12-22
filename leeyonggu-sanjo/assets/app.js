@@ -1396,7 +1396,7 @@
     if (info) {
       if (!lb) info.textContent = '';
       else if (lineLoopOn) info.textContent = '🔁 ' + (lb.a === lb.b ? ('한 줄 ' + lineLabel(lb.a)) : (lineLabel(lb.a) + ' ~ ' + lineLabel(lb.b)));
-      else info.textContent = '지금 줄 ' + lineLabel(lb.a);
+      else info.textContent = '지금 줄 ' + lineLabel(currentLineIdx());
     }
   }
   function disablePageLoop() {
