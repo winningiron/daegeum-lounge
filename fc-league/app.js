@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.7.7'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.7.8'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -3747,12 +3747,10 @@
 
   // ─────────────────────────── 업데이트 안내
   var UPDATE_NOTES = {
-    version: '1.7.7',
-    date: '2026-12-22',
+    version: '1.7.8',
+    date: '2026-12-23',
     items: [
-      { icon: '📊', title: '순위표에 득점·실점 열', text: '리그 탭 실시간 순위, 기록 탭의 과거 리그·친선경기 순위표, 시상식 최종 순위표, 순위표 저장 이미지·결과 복사까지 순위표가 나오는 모든 곳에 득점과 실점을 표시합니다. 넓은 화면은 득점·실점, 좁은 390px 폰은 득·실 머리글로 깔끔하게 들어갑니다. 이미 저장된 과거 리그(9차 리그 등)도 경기 스코어에서 득점·실점을 자동 집계해 바로 보입니다.' },
-      { icon: '⚖️', title: '동률 시 다득점 우선 안내', text: '승점과 득실차가 같은데 순위가 갈리면 표 아래에 “동률 시 다득점 우선 — 승철 10득 > 석주 8득”처럼 구체적인 안내를 띄우고, 해당 선수에게 다득점 우위 배지를 붙입니다. 정렬 기준은 승점 → 득실차 → 다득점 → 승자승 그대로입니다.' },
-      { icon: '🔎', title: '경기 스코어 상세에도 안내', text: '기록 카드의 [🔎 상세 보기]를 펼치면 경기 스코어 아래에 득점·실점 자동 집계 안내가 함께 나옵니다.' }
+      { icon: '🧹', title: '‘방금 지운’ 배너가 오래 남지 않습니다', text: '지우기 되돌리기 배너는 지운 지 1시간 안에만 보입니다. 예전에 지운 ‘3차 리그’처럼 며칠 지난 배너가 첫 화면 상단에 계속 떠 있던 일을 막았습니다. Firebase에 저장된 기록과 순위표·득점/실점·다득점 안내는 그대로입니다.' }
     ]
   };
 
@@ -4559,12 +4557,19 @@
   }
 
   // ─────────────────────────── 지우기 되돌리기 (실수 대비)
+  // v1.7.8 — '방금 지운' 되돌리기 배너는 지운 지 1시간 안에만 보여 준다.
+  //  12/16 에 지운 '3차 리그'처럼 Firebase(state.trash)에 남은 오래된 기록이 첫 화면 상단에
+  //  계속 뜨던 문제를 막는다. Firebase 데이터는 그대로 두고 화면에만 표시할지 정한다.
+  var TRASH_TTL_MS = 60 * 60 * 1000;
+  function trashAlive(t) {
+    return !!(t && t.at && (Date.now() - t.at) < TRASH_TTL_MS);
+  }
   function stashTrash(kind, label, data) {
     state.trash = { kind: kind, label: label, at: Date.now(), by: editorName(), data: JSON.parse(JSON.stringify(data)) };
   }
   function trashBannerHTML() {
     var t = state.trash;
-    if (!t) return '';
+    if (!trashAlive(t)) return '';
     return '<div class="trash-bar">🗑️ 방금 지운 <b>' + esc(t.label || '') + '</b>' +
       (t.by ? ' <span class="muted small">(' + esc(t.by) + ' · ' + timeLabel(t.at) + ')</span>' : '') +
       '<span class="trash-acts">' +
@@ -4574,13 +4579,14 @@
   }
   function renderTrash() {
     var t = state.trash;
+    var alive = trashAlive(t);
     var elL = $('#trashLeague'), elE = $('#trashEvent');
-    if (elL) elL.innerHTML = (t && t.kind === 'league') ? trashBannerHTML() : '';
-    if (elE) elE.innerHTML = (t && t.kind !== 'league') ? trashBannerHTML() : '';
+    if (elL) elL.innerHTML = (alive && t.kind === 'league') ? trashBannerHTML() : '';
+    if (elE) elE.innerHTML = (alive && t.kind !== 'league') ? trashBannerHTML() : '';
   }
   function restoreTrash() {
     var t = state.trash;
-    if (!t) return;
+    if (!trashAlive(t)) return;
     var apply = function () {
       if (t.kind === 'league') state.league = t.data;
       else if (t.kind === 'event') state.event = migrateEvent(JSON.parse(JSON.stringify(t.data)));
@@ -4597,7 +4603,7 @@
     } else apply();
   }
   function dismissTrash() {
-    if (!state.trash) return;
+    if (!trashAlive(state.trash)) return;
     state.trash = null;
     persist(); renderAll();
     toast('지운 것을 그대로 둡니다');
@@ -6465,7 +6471,7 @@
         !$('#standingsTie') ||
         !verMeta || verMeta.getAttribute('content') !== APP_VERSION ||
         !gmSel || !gmSel.querySelector('option[value="gemini-3.5-flash-lite"]')) {
-      var RK = 'fcleague.reload.v177';
+      var RK = 'fcleague.reload.v178';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {

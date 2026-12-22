@@ -8,6 +8,14 @@
 <meta name="theme-color" content="#f7f3ea">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎼</text></svg>">
 <link rel="stylesheet" href="../sheet/assets/viewer.css?v=1">
+<style>
+/* 악보 정보 카드 기본 접힘 (경량 정리) */
+details.about-card > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+details.about-card > summary::-webkit-details-marker { display: none; }
+details.about-card > summary::after { content: "펼치기 ▾"; margin-left: auto; font-size: 12px; font-weight: 600; color: #8c857a; }
+details.about-card[open] > summary::after { content: "접기 ▴"; }
+details.about-card[open] > summary { margin-bottom: 10px; }
+</style>
 </head>
 <body>
 
@@ -18,7 +26,6 @@
       <h1>대금독주곡 새</h1>
       <p>김기범 작곡 · 대금 독주</p>
     </div>
-    <div class="byline" aria-label="만든 사람 LEE SEUNG CHUL (with AI)"><b>LEE SEUNG CHUL</b>(with AI)</div>
   </div>
 </header>
 
@@ -35,6 +42,7 @@
   </div>
   <div class="grp acts">
     <button class="tbtn share" type="button" id="btnShare" aria-label="공유 또는 보내기">📤 공유 / 보내기</button>
+    <button class="tbtn" type="button" id="btnCopy" aria-label="링크 복사">🔗 링크 복사</button>
     <a class="tbtn" id="pdfOpen" href="pdf/daegeum-sae.pdf" target="_blank" rel="noopener">📖 PDF 열기</a>
     <a class="tbtn" id="pdfSave" href="pdf/daegeum-sae.pdf" download="대금독주곡 새 (김기범).pdf">⬇ PDF 저장</a>
     <button class="tbtn" type="button" id="btnFs" aria-expanded="false">⛶ 전체화면</button>
@@ -55,8 +63,8 @@
   </section>
 
   <section class="about" aria-label="악보 정보">
-    <div class="about-card">
-      <h2>악보 정보</h2>
+    <details class="about-card">
+      <summary>악보 정보</summary>
       <dl class="facts">
         <dt>분류</dt><dd>창작 · 대금 독주</dd>
         <dt>작곡·채보</dt><dd>김기범 작곡</dd>
@@ -65,18 +73,10 @@
         <dt>빠르기·박자</dt><dd>♩=65~70(기본 68)</dd>
         <dt>원본 PDF</dt><dd><a href="pdf/daegeum-sae.pdf" target="_blank" rel="noopener">📖 PDF 열기</a> · <a href="pdf/daegeum-sae.pdf" download="대금독주곡 새 (김기범).pdf">⬇ PDF 저장</a></dd>
       </dl>
-      <p class="note"><b>원본 악보로 전환</b> — 예전의 AI 채보·MusicXML·재생 음원을 빼고, 원본 악보(PDF→쪽 이미지)만 올렸습니다. 보기·전체화면·메트로놈·자동 스크롤·공유(PDF 저장)를 씁니다.</p>
-      <div class="about-acts">
-        <button class="tbtn share" type="button" id="btnShare2">📤 공유 / 보내기</button>
-        <button class="tbtn" type="button" id="btnCopy">🔗 링크 복사</button>
-        <a class="tbtn" href="pdf/daegeum-sae.pdf" target="_blank" rel="noopener">📖 PDF 열기</a>
-        <a class="tbtn" href="pdf/daegeum-sae.pdf" download="대금독주곡 새 (김기범).pdf">⬇ PDF 저장</a>
-      </div>
-    </div>
+    </details>
   </section>
 
   <footer class="site-foot">
-    <div>LEE SEUNG CHUL (with AI)</div>
     <div>무단 복제 및 배포를 절대 금합니다. · 대금독주곡 새</div>
   </footer>
 </main>
