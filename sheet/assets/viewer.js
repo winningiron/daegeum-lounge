@@ -1,4 +1,4 @@
-/* 대금 라운지 — 원본 악보 뷰어 (공용)
+/* 대금 명인 라운지 — 원본 악보 뷰어 (공용)
    · 보기: 쪽 이미지 이어보기(WebP) · 쪽 넘김 · 확대(화면 폭/125/150/200/300%) · 전체화면
    · 연습: ▶ 스크롤 시작(속도) · 메트로놈(BPM −/＋ · 박자) · Screen Wake Lock
    · 보내기: 📤 공유 / 보내기(Web Share → 안 되면 링크 복사) · 🔗 링크 복사 · 📖 PDF 열기 · ⬇ PDF 저장
@@ -59,7 +59,7 @@
   }
   function doShare() {
     var url = pageUrl();
-    var title = (P.title ? P.title + " · " : "") + "대금 악보";
+    var title = (P.title ? P.title + " · " : "") + "대금 명인 라운지";
     if (navigator.share) {
       try {
         var r = navigator.share({ title: title, text: title, url: url });

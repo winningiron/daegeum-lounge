@@ -1,4 +1,4 @@
-/* 대금 초견 라운지 */
+/* 대금 명인 라운지 */
 (function () {
   const LEVELS = {
     '전체': {
@@ -310,28 +310,6 @@
   }
 
   /* ---------------- render ---------------- */
-  function renderStats() {
-    const bars = pieces.map(p => p.bars).filter(Boolean);
-    const staggers = pieces.map(p => (p.lines ? p.lines.length : 0)).filter(Boolean);
-    const barText = bars.length
-      ? (Math.min(...bars) === Math.max(...bars) ? `${Math.min(...bars)}` : `${Math.min(...bars)}~${Math.max(...bars)}`)
-      : '35~56';
-    const sysText = staggers.length
-      ? (Math.min(...staggers) === Math.max(...staggers) ? `${Math.min(...staggers)}` : `${Math.min(...staggers)}~${Math.max(...staggers)}`)
-      : '7';
-    const keyOrder = ['B♭', 'E♭', 'F', 'A♭', 'C', 'D♭', 'G', 'D'];
-    const kc = {};
-    pieces.forEach(p => { if (p.key) kc[p.key] = (kc[p.key] || 0) + 1; });
-    const keyText = keyOrder.filter(k => kc[k]).map(k => `${k} ${kc[k]}`).join(' · ') || 'B♭·E♭·F·A♭·C·D♭·G·D';
-    $('#heroStats').innerHTML = [
-      `<span class="stat">초견연습 <b>${pieces.length}</b>곡</span>`,
-      `<span class="stat">실전·모의고사 <b>${PRACTICE.length}</b>곡 · E♭ <b>${PR_META.eb}</b></span>`,
-      `<span class="stat">초견연습 <b>${barText}</b>마디 · <b>${sysText}</b>단</span>`,
-      `<span class="stat">음역 <b>B♭3~F6</b></span>`,
-      `<span class="stat">조표 <b>${keyText}</b></span>`
-    ].join('');
-  }
-
   function render() {
     const lv = LEVELS[state.level] || LEVELS['전체'];
     $('#levelTitle').textContent = state.level;
@@ -1483,7 +1461,6 @@
     setPracticeKind: (kind) => { state.pKind = kind; renderPractice(); }
   };
 
-  renderStats();
   render();
   renderRoadmap();
   if (PRACTICE.length) {
