@@ -5,7 +5,7 @@
    · 개인 전용 암호화 음원(*.enc)과 주소에 키(k=)가 붙은 요청은 캐시하지 않는다.
      (#k= 키는 브라우저가 서버로 보내지 않고 주소 조각에서도 지워지지만 한 번 더 막는다)
    · 같은 출처(https://winningiron.github.io)의 /daegeum-lounge/ 아래만 다룬다. */
-const VERSION = 'dl-pwa-v1-20261223';
+const VERSION = 'dl-pwa-v2-20261223';
 const SHELL = 'dl-shell-' + VERSION;     // 내비게이션(HTML) 오프라인 대체
 const STATIC = 'dl-static-' + VERSION;   // CSS·JS·데이터·동적 JSON
 const MEDIA = 'dl-media-' + VERSION;     // 악보 이미지·쪽 이미지·피아노 샘플 (개수 상한)
@@ -24,9 +24,14 @@ const PRECACHE = [
   './assets/wakelock.js?v=1',
   './data/pieces.js?v=42',
   './data/practice.js?v=11',
-  './assets/icons/icon-192.png',
-  './assets/icons/icon-512.png',
-  './assets/icons/apple-touch-icon.png',
+  './favicon.ico?v=2',
+  './assets/icons/icon-192.png?v=2',
+  './assets/icons/icon-512.png?v=2',
+  './assets/icons/icon-192-maskable.png?v=2',
+  './assets/icons/icon-512-maskable.png?v=2',
+  './assets/icons/apple-touch-icon.png?v=2',
+  './assets/icons/favicon-32x32.png?v=2',
+  './assets/icons/favicon-16x16.png?v=2',
   './assets/piano/A3.mp3',
   './assets/piano/A4.mp3',
   './assets/piano/A5.mp3',
