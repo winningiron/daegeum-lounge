@@ -382,8 +382,8 @@
   /* 곡선 만들기 — 장단마다 기본(줄 단위) 곡선을 깔고, 그 장단 안에 찍힌 앵커(자유 앵커·줄 탭 앵커)가
      있으면 앵커들을 고정점으로 두고 그 사이에서 기본 곡선의 모양(줄별 비율)을 선형으로 다시 늘였다 줄인다.
      앵커가 없으면 기본 곡선 그대로, 있으면 앵커 앞뒤가 자연스럽게 이어지고 줄 배분 모양도 유지된다. */
-  function buildCurve() {
-    const cleaned = cleanAnchors(secStart);
+  function buildCurve(cleanedIn) {
+    const cleaned = cleanedIn || cleanAnchors(secStart);
     const pts = [];
     for (let i = 0; i < 4; i++) {
       const s0 = SECTION_S[i];
@@ -428,6 +428,69 @@
       const atBoundary = BOUND_S.some((b) => Math.abs(p.s - b) < 1e-6);
       return !(atBoundary && (p.kind === 'sec' || p.kind === 'end'));
     });
+  }
+  /* 줄 간격 무너짐 검사 — 앵커가 잘못 찍히면(예: 탭 싱크에서 한 줄 어긋나게 찍힘) 그 구간 줄들이
+     0.4초 간격으로 뭉개져 "1·2번째 줄을 눌러도 3번째 줄로 간다"가 된다(2026-12-23 사고).
+     기본 줄 간격의 35% 미만으로 줄어든 줄이 있으면 그 앞 줄 index 를 돌려준다. */
+  const LINE_MIN_RATIO = 0.35;
+  function defaultLineStarts() {
+    const out = new Array(LINES.length);
+    for (let i = 0; i < 4; i++) {
+      const def = defaultSectionKnots(i);
+      for (const l of linesInSection(i)) out[l.idx] = tAlongKnots(def, l.topS);
+    }
+    return out;
+  }
+  function findCollapsedLine(cleaned) {
+    buildCurve(cleaned);
+    const base = defaultLineStarts();
+    for (let i = 0; i + 1 < LINES.length; i++) {
+      const d = tAtS(LINES[i + 1].topS) - tAtS(LINES[i].topS);
+      const dd = base[i + 1] - base[i];
+      if (dd > 0.5 && d < dd * LINE_MIN_RATIO) return i;
+    }
+    return -1;
+  }
+  /* 저장된 탭 싱크 앵커 중 줄 간격을 무너뜨리는 것을 찾아 지운다. 무너지는 줄 i 를 만나면
+     그 줄 시작에 찍힌 탭 앵커(너무 늦게 찍힘) 또는 그 뒤에 오는 가장 가까운 탭 앵커(그 앞 줄들을
+     한꺼번에 압축시킴)를 지운다. 예전 자유 앵커({p,f,t} · 줄 탭 앵커가 아닌 것)는 건드리지 않는다. */
+  function sanitizeStoredAnchors() {
+    if (!syncStore.anchors.length || !LINES.length) return 0;
+    buildTimeline();
+    let cur = cleanAnchors(secStart);
+    let removed = 0;
+    for (let pass = 0; pass < 64; pass++) {
+      const bad = findCollapsedLine(cur);
+      if (bad < 0) break;
+      const s0 = LINES[bad].topS;
+      const si = SECTIONS.indexOf(sectionOfPage(LINES[bad].page));
+      const secEndS = (si >= 0 && si < 3) ? SECTION_S[si + 1] : END_S;   // 이 줄이 속한 장단의 끝 쪽눈금
+      let ki = -1;
+      // ① 이 줄 시작에 찍힌 탭 앵커
+      for (let k = 0; k < cur.length; k++) {
+        if (cur[k].k === 'tap' && Math.abs(anchorS(cur[k]) - s0) < 0.02) { ki = k; break; }
+      }
+      // ② 없으면 이 줄 뒤 · 같은 장단 안의 가장 가까운 탭 앵커
+      if (ki < 0) {
+        for (let k = 0; k < cur.length; k++) {
+          if (cur[k].k !== 'tap') continue;
+          const s = anchorS(cur[k]);
+          if (s > s0 + 0.02 && s < secEndS) { ki = k; break; }
+        }
+      }
+      if (ki < 0) break;
+      cur = cur.filter((_, k) => k !== ki); removed++;
+    }
+    buildCurve();
+    if (!removed) return 0;
+    syncStore.anchors = cur.map((a) => {
+      const o = { p: a.p, f: a.f, t: a.t };
+      if (a.k) o.k = a.k;
+      if (a.li != null) o.li = a.li;
+      return o;
+    });
+    saveSync();
+    return removed;
   }
   function tAtS(s) {
     s = clamp(Number(s) || 0, 0, END_S);
@@ -785,7 +848,9 @@
       if (!autoOn) { autoStart(); }
       else { autoLast = 0; smoothY = scTop(); }
     }
-    if (tapSyncOn) { tapNext = clamp(l.idx + 1, 0, Math.max(0, LINES.length - 1)); paintTapInfo(); }
+    /* 탭 싱크 중에 줄을 누르면 그 줄이 '찍을 줄'이 된다 — 누른 줄은 지금 시작되므로,
+       이어서 [줄 시작 찍기]를 누르면 그 줄의 시작 시각이 기록된다(다음 줄로 넘기지 않는다). */
+    if (tapSyncOn) { tapNext = clamp(l.idx, 0, Math.max(0, LINES.length - 1)); paintTapInfo(); }
     paintClock(); paintTransport(); paintTapInfo();
     toast(lineLabel(l.idx) + ' · ' + fmtClockLong(t) + (shouldPlay ? '부터 재생' : '로 이동'));
     return l;
@@ -2195,7 +2260,7 @@
     if (!tapSyncOn) return;
     const l = LINES[tapNext];
     const n = tapAnchorCount();
-    info.textContent = (l ? ('다음 줄: ' + l.page + '쪽 ' + l.no + '번째 줄') : '모든 줄 기록됨') + (n ? ' · 기록 ' + n + '줄' : '');
+    info.textContent = (l ? ('찍을 줄: ' + l.page + '쪽 ' + l.no + '번째 줄') : '모든 줄 기록됨') + (n ? ' · 기록 ' + n + '줄' : '');
     const btn = $('#tsTap'); if (btn) btn.disabled = !l;
     const undo = $('#tsUndo'); if (undo) undo.disabled = !n;
   }
@@ -2209,9 +2274,11 @@
     if (f) { f.classList.toggle('on', tapSyncOn); f.setAttribute('aria-pressed', String(tapSyncOn)); f.setAttribute('aria-label', tapSyncOn ? '간편 탭 싱크 끄기' : '간편 탭 싱크 켜기'); }
     document.body.classList.toggle('tap-on', tapSyncOn);
     if (tapSyncOn) {
-      const li = drivePlaying() || audioActive() || autoOn ? lineIndexAtTime(scoreTimeNow()) : lineAtReadLine();
-      tapNext = clamp(li + 1, 0, Math.max(0, LINES.length - 1));
-      toast('🎯 간편 탭 싱크 켜짐 · 다음 줄로 넘어갈 때마다 [다음 줄 찍기] 또는 Space');
+      const playing = drivePlaying();
+      /* 재생 중이면 '다음 줄'부터, 멈춰 있으면 지금 보고 있는(하이라이트된) 줄부터 찍을 줄로 잡는다 */
+      const li = playing ? lineIndexAtTime(scoreTimeNow()) : (curLine >= 0 ? curLine : lineAtReadLine());
+      tapNext = clamp(playing ? li + 1 : li, 0, Math.max(0, LINES.length - 1));
+      toast('🎯 간편 탭 싱크 켜짐 · 줄이 바뀌는 순간 [줄 시작 찍기] 또는 Space · 줄을 누르면 그 줄이 찍을 줄');
     }
     paintTapInfo();
   }
@@ -2230,7 +2297,22 @@
     const same = cleanAnchors(secStart).find((a) => Math.abs(anchorS(a) - s) < 0.02) || null;
     const v = validateAnchor(s, t, same);
     if (!v.ok) { toast('⚠ ' + v.msg); return; }
-    const fresh = { p: l.page, f: Math.round((l.top / IMG_H) * 100000) / 100000, t: t, k: 'tap', li: l.idx };
+    const fFrac = Math.round((l.top / IMG_H) * 100000) / 100000;
+    /* 이 앵커를 찍으면 앞뒤 줄 간격이 무너지는지 미리 시험해 본다(한 줄 어긋나게 찍힌 기록 차단) */
+    const trial = cleanAnchors(secStart)
+      .filter((a) => Math.abs(anchorS(a) - s) >= 0.02)
+      .map((a) => ({ p: a.p, f: a.f, t: a.t, s: anchorS(a), k: a.k, li: a.li }));
+    trial.push({ p: l.page, f: fFrac, t: t, s: s, k: 'tap', li: l.idx });
+    trial.sort((a, b) => a.s - b.s);
+    const collapsed = findCollapsedLine(trial);
+    buildCurve();
+    if (collapsed >= 0) {
+      const nowLi = lineIndexAtTime(t);
+      toast('⚠ ' + lineLabel(l.idx) + '을 ' + fmtClockLong(t) + '에 찍으면 ' + lineLabel(collapsed) +
+        ' 줄 간격이 무너집니다' + (nowLi !== l.idx ? ' · 지금 재생 중인 줄은 ' + lineLabel(nowLi) + '입니다 — 그 줄을 누르면 찍을 줄이 됩니다' : ' · 시각을 다시 확인해 주세요'));
+      return;
+    }
+    const fresh = { p: l.page, f: fFrac, t: t, k: 'tap', li: l.idx };
     syncStore.anchors = cleanAnchors(secStart).filter((a) => Math.abs(anchorS(a) - s) >= 0.02);
     syncStore.anchors.push(fresh);
     syncStore.anchors.sort((a, b) => anchorS(a) - anchorS(b));
@@ -2240,7 +2322,7 @@
     applySync();
     setCurLine(prevIdx);
     const nx = LINES[tapNext];
-    toast('✅ ' + lineLabel(prevIdx) + ' = ' + fmtClockLong(t) + (nx && tapNext > prevIdx ? ' · 다음 ' + lineLabel(tapNext) : ' · 마지막 줄'));
+    toast('✅ ' + lineLabel(prevIdx) + ' = ' + fmtClockLong(t) + (nx && tapNext > prevIdx ? ' · 다음 찍을 줄 ' + lineLabel(tapNext) : ' · 마지막 줄'));
     paintTapInfo();
   }
   function undoTap() {
@@ -2480,6 +2562,8 @@
     if (tsNextB) tsNextB.addEventListener('click', () => { tapNext = clamp(tapNext + 1, 0, Math.max(0, LINES.length - 1)); paintTapInfo(); });
 
     applySection(SECTIONS[0], false);
+    /* 저장된 탭 싱크 앵커가 줄 배분을 무너뜨리고 있으면(한 줄 어긋나게 찍힌 기록) 그 기록을 지운다 */
+    const removedAnchors = sanitizeStoredAnchors();
     window.addEventListener('scroll', onScroll, { passive: true });
     scoreEl.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', () => {
@@ -2517,6 +2601,7 @@
       syncHeights(); measure(); paintSync(); paintSpeed(); paintClock(); paintTransport();
       setCurLine(lineAtReadLine());
       paintLineLoop();
+      if (removedAnchors) toast('⚠ 잘못 찍힌 탭 싱크 기록 ' + removedAnchors + '개를 지우고 줄 배분을 되돌렸습니다');
     });
     onScroll();
     paintClock();
