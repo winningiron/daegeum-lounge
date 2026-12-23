@@ -1049,7 +1049,7 @@
     const el = au.el || $('#realAudio');
     if (!el) return null;
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) { shiftFail('이 브라우저는 음정 조절을 지원하지 않습니다 · 원음 그대로 재생됩니다'); return null; }
+    if (!AC) { shiftFail('이 브라우저는 음높이 조절을 지원하지 않습니다 · 원음 그대로 재생됩니다'); return null; }
     try {
       audioCtx = new AC();
       mediaSrc = audioCtx.createMediaElementSource(el);
@@ -1075,7 +1075,7 @@
     }
     if (!shiftNode) {
       try { mediaSrc.connect(audioCtx.destination); } catch (e) { /* 무시 */ }
-      shiftFail('음정 조절을 켜지 못했습니다 · 원음 그대로 재생됩니다');
+      shiftFail('음높이 조절을 켜지 못했습니다 · 원음 그대로 재생됩니다');
     }
     applyShiftRatio();
     paintPitch();
@@ -1083,7 +1083,7 @@
   }
   function shiftFail(msg) {
     shiftBroken = true;
-    shiftFailMsg = msg || '음정 조절을 켜지 못했습니다(원음 그대로 재생)';
+    shiftFailMsg = msg || '음높이 조절을 켜지 못했습니다(원음 그대로 재생)';
     paintPitch();
   }
   async function resumeAudio() {
@@ -1122,8 +1122,8 @@
     paintPitch();
     applyShiftRatio();
     if (changed && opts && opts.announce) {
-      toast(pitchCents === 0 ? '음정 0 반음 0¢ · 원음대로'
-        : ('음정 ' + pitchLabel(pitchCents) + (audioActive() ? '' : ' · 🎧 개인 음원 재생에 적용')));
+      toast(pitchCents === 0 ? '음높이 0 반음 0¢ · 원음대로'
+        : ('음높이 ' + pitchLabel(pitchCents) + (audioActive() ? '' : ' · 🎧 개인 음원 재생에 적용')));
     }
   }
   function setPitch(v, opts) { setPitchCents(Math.round((Number(v) || 0) * 100), opts); }
