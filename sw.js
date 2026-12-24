@@ -4,8 +4,10 @@
      office/status.json·settok-feed.json 같은 동적 JSON 은 네트워크 우선.
    · 개인 전용 암호화 음원(*.enc)과 주소에 키(k=)가 붙은 요청은 캐시하지 않는다.
      (#k= 키는 브라우저가 서버로 보내지 않고 주소 조각에서도 지워지지만 한 번 더 막는다)
-   · 같은 출처(https://winningiron.github.io)의 /daegeum-lounge/ 아래만 다룬다. */
-const VERSION = 'dl-pwa-v2-20261223';
+   · 같은 출처(https://winningiron.github.io)의 /daegeum-lounge/ 아래만 다룬다.
+     단, 하위 독립 PWA(/daegeum-lounge/office/ · /daegeum-lounge/fc-league/)는 각자의
+     Service Worker 가 다루므로 루트 SW 는 그 경로를 가로채지 않는다. */
+const VERSION = 'dl-pwa-v3-20261224';
 const SHELL = 'dl-shell-' + VERSION;     // 내비게이션(HTML) 오프라인 대체
 const STATIC = 'dl-static-' + VERSION;   // CSS·JS·데이터·동적 JSON
 const MEDIA = 'dl-media-' + VERSION;     // 악보 이미지·쪽 이미지·피아노 샘플 (개수 상한)
@@ -68,6 +70,10 @@ self.addEventListener('message', (event) => {
 function cacheable(url) {
   if (url.origin !== self.location.origin) return false;
   if (!url.pathname.startsWith(SCOPE_PATH)) return false;
+  // 하위 독립 PWA(/office/ · /fc-league/)는 각자의 Service Worker 가 다룬다 — 루트 SW 는 개입하지 않는다
+  const sub = url.pathname.slice(SCOPE_PATH.length);
+  if (sub === 'office' || sub.startsWith('office/')) return false;
+  if (sub === 'fc-league' || sub.startsWith('fc-league/')) return false;
   if (/\.enc$/i.test(url.pathname)) return false;        // 개인 전용 암호화 음원은 캐시하지 않는다
   if (url.searchParams.has('k')) return false;            // 키가 붙은 주소는 캐시하지 않는다
   return true;
