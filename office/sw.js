@@ -1,10 +1,10 @@
-/* 대금이 오피스 — Service Worker (2026-12-24 · v1)
+/* 대금이 오피스 — Service Worker (2026-12-24 · v2)
    scope: /daegeum-lounge/office/
    · HTML(내비게이션)과 status.json·settok-feed.json 등 JSON 은 반드시 네트워크 우선.
      (매일 06:30 갱신되는 현황 데이터가 캐시 때문에 막히지 않게)
    · CSS·JS·아이콘·이미지 같은 정적 자산은 캐시 우선 + 뒤에서 조용히 갱신.
    · 같은 출처의 /daegeum-lounge/office/ 아래만 다룬다. */
-const VERSION = 'daegeum-office-v1';
+const VERSION = 'daegeum-office-v2';
 const CACHE = VERSION;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;   // '/daegeum-lounge/office/'
 
@@ -12,18 +12,14 @@ const SCOPE_PATH = new URL(self.registration.scope).pathname;   // '/daegeum-lou
 const PRECACHE = [
   './',
   './index.html',
-  './manifest.json?v=2',
+  './manifest.json?v=3',
   './styles.css?v=5',
   './app.js?v=6',
   './assets/hero-santa.jpg?v=5',
   './assets/daegeumi-santa.jpg',
-  './assets/icons/icon-192.png?v=2',
-  './assets/icons/icon-512.png?v=2',
-  './assets/icons/icon-192-maskable.png?v=2',
-  './assets/icons/icon-512-maskable.png?v=2',
-  './assets/icons/apple-touch-icon.png?v=2',
-  './assets/icons/favicon-32x32.png?v=2',
-  './assets/icons/favicon-16x16.png?v=2'
+  './assets/icon-192-santa.png?v=3',
+  './assets/icon-512-santa.png?v=3',
+  './assets/apple-touch-icon-santa.png?v=3'
 ];
 
 self.addEventListener('install', (event) => {
