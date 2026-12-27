@@ -5,7 +5,7 @@
   'use strict';
 
   // ─────────────────────────── 상수
-  var APP_VERSION = '1.7.8'; // 화면 표기·검증용 단일 출처
+  var APP_VERSION = '1.7.9'; // 화면 표기·검증용 단일 출처
   var LS_STATE = 'fcleague.state.v1';
   var LS_DIRTY = 'fcleague.dirty.v1';
   var LS_FB = 'fcleague.fb.v1';
@@ -1996,6 +1996,8 @@
     { id: 'france', name: '프랑스', bg: '#1f3a93', fg: '#ffffff', mark: 'FRA', motif: 'stripes' },
     { id: 'england', name: '잉글랜드', bg: '#f7f8fa', fg: '#ce1124', mark: 'ENG', motif: 'cross', ink: '#1f3a93' },
     { id: 'portugal', name: '포르투갈', bg: '#046a38', fg: '#da291c', mark: 'POR', motif: 'band', ink: '#ffd700' },
+    { id: 'benfica', name: 'SL 벤피카', bg: '#e83030', fg: '#ffffff', mark: 'SLB', motif: 'split', ink: '#ffd432' },
+    { id: 'milan', name: 'AC 밀란', bg: '#111111', fg: '#fb090b', mark: 'ACM', motif: 'stripes' },
     { id: 'club', name: '기본 클럽', bg: '#475569', fg: '#94a3b8', mark: 'FC', motif: 'plain' }
   ];
   var TEAM_BY_ID = {};
@@ -2064,6 +2066,8 @@
       motif = '<path d="M12 8.4 18.2 14.9 12 21.4 5.8 14.9Z" fill="' + t.fg + '" opacity=".95"/>';
     } else if (t.motif === 'circle') {
       motif = '<circle cx="12" cy="15.2" r="5.2" fill="' + t.fg + '" opacity=".92"/>';
+    } else if (t.motif === 'split') {
+      motif = '<rect x="12" y="1.6" width="12" height="22.4" fill="' + t.fg + '"/>';
     }
     var markSize = t.mark.length >= 3 ? 7 : 8.6;
     var halo = isDarkHex(ink) ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.32)';
@@ -3747,10 +3751,10 @@
 
   // ─────────────────────────── 업데이트 안내
   var UPDATE_NOTES = {
-    version: '1.7.8',
-    date: '2026-12-23',
+    version: '1.7.9',
+    date: '2026-12-28',
     items: [
-      { icon: '🧹', title: '‘방금 지운’ 배너가 오래 남지 않습니다', text: '지우기 되돌리기 배너는 지운 지 1시간 안에만 보입니다. 예전에 지운 ‘3차 리그’처럼 며칠 지난 배너가 첫 화면 상단에 계속 떠 있던 일을 막았습니다. Firebase에 저장된 기록과 순위표·득점/실점·다득점 안내는 그대로입니다.' }
+      { icon: '🦅', title: '팀 엠블럼에 SL 벤피카 · AC 밀란 추가', text: '⚙️ 설정 → 👕 선수 · 팀 관리의 팀 목록과 엠블럼 칩에 SL 벤피카(빨강·흰색 반반 방패 · SLB)와 AC 밀란(검정·빨강 줄무늬 방패 · ACM)이 새로 들어왔습니다. 드롭다운이나 엠블럼으로 고르기에서 고르면 순위표·경기 카드·2:2 팀전에 바로 반영됩니다. Firebase에 저장된 기존 팀·리그 기록은 바뀌지 않습니다.' }
     ]
   };
 
@@ -6471,7 +6475,7 @@
         !$('#standingsTie') ||
         !verMeta || verMeta.getAttribute('content') !== APP_VERSION ||
         !gmSel || !gmSel.querySelector('option[value="gemini-3.5-flash-lite"]')) {
-      var RK = 'fcleague.reload.v178';
+      var RK = 'fcleague.reload.v179';
       var done = false;
       try { done = sessionStorage.getItem(RK) === '1'; } catch (e) {}
       if (!done) {
