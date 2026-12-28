@@ -14,7 +14,9 @@
    · 장단 시작 시각 / 임의 앵커 / 줄 탭 앵커 싱크 (localStorage · 베타 전용 키 sanjo.yonggu.beta.sync)
    · 장단별 메트로놈
    · [2026-12-28] 줄 단위 구간 반복 — 각 오선 줄 오른쪽 ↻ 두 번(시작 A → 끝 B, 같은 줄=1줄),
-     지금 줄 기준 원클릭 이 줄만/2줄/3줄, 반복 구간 초록 테두리·도크 배지, 시작~끝 줄 끝 시각 사이 정밀 루프 */
+     지금 줄 기준 원클릭 이 줄만/2줄/3줄, 반복 구간 초록 테두리·도크 배지, 시작~끝 줄 끝 시각 사이 정밀 루프
+   · [2026-12-28] 빈 오선지·여백 크롭 — 8·17·26쪽 아래 빈 오선과 위아래 여백을 잘라 낸 쪽 이미지(쪽마다 높이가 달라
+     lines.js heights[쪽] 를 오버레이 %·topS 계산의 분모로 쓴다). 크롭 전에 저장된 싱크 앵커는 불러올 때 새 좌표(geo 2)로 옮긴다. */
 (function () {
   'use strict';
   const $ = (s) => document.querySelector(s);
@@ -80,6 +82,22 @@
   // ---------- 오선 줄 데이터 (assets/lines.js — 35쪽 403줄 자동 검출) ----------
   const LINES_SRC = (window.SANJO_LINES && window.SANJO_LINES.pages) ? window.SANJO_LINES : { imgW: 1449, imgH: 2048, pages: {} };
   const IMG_W = Number(LINES_SRC.imgW) || 1449;
+  /* 2026-12-28 — 쪽마다 빈 오선지(8·17·26쪽 아래)·불필요한 위아래 여백을 잘라 낸 이미지.
+     쪽 이미지 너비는 1449 그대로, 높이만 쪽마다 다르다(lines.js heights[쪽]).
+     lines.js 의 오선 좌표(top·bottom)는 이미 잘라 낸 쪽 이미지 안 픽셀 좌표로 다시 계산되어 있고,
+     crops[쪽] = [자른 위 행, 자른 아래 행] (원본 2048 기준 · 크롭 전에 저장된 싱크 앵커를 옮길 때 쓴다). */
+  const PAGE_H = {};                   // 쪽 → 잘라 낸 쪽 이미지 높이(px)
+  const PAGE_CROP = {};                // 쪽 → [cropTop, cropBottom] 원본 2048 기준
+  (function initPageGeo() {
+    const hs = LINES_SRC.heights || {}, cs = LINES_SRC.crops || {};
+    for (let p = 1; p <= PAGES; p++) {
+      PAGE_H[p] = Number(hs[String(p)]) || IMG_H;
+      const c = cs[String(p)];
+      PAGE_CROP[p] = (Array.isArray(c) && c.length === 2) ? [Number(c[0]) || 0, Number(c[1]) || IMG_H] : [0, IMG_H];
+    }
+  })();
+  function imgH(p) { return PAGE_H[p] || IMG_H; }
+  const GEO = Number(LINES_SRC.geo) || 2;   // 좌표 세대 — 2 = 크롭한 쪽 이미지 기준
   const LINES = [];                    // 전역 줄 목록(쪽 순서 · 위→아래)
   const linesByPage = {};              // 쪽 → 그 쪽 줄 배열(1..PAGES)
   (function buildLineData() {
@@ -93,8 +111,8 @@
         const l = {
           idx: LINES.length, page: p, no: k + 1,
           top: top, bottom: bot, x0: x0, x1: x1,
-          topS: (p - 1) + top / IMG_H,
-          botS: (p - 1) + bot / IMG_H,
+          topS: (p - 1) + top / imgH(p),
+          botS: (p - 1) + bot / imgH(p),
           weight: Math.max(200, (isFinite(x1) && isFinite(x0)) ? (x1 - x0) : 1000),
           tStart: 0, tEnd: 0, el: null
         };
@@ -259,15 +277,27 @@
         }
       }
       if (Array.isArray(o.anchors)) {
+        /* 2026-12-28 쪽 이미지 크롭 이전(위→아래 2048 통짜 이미지 기준 f)에 저장된 앵커는
+           새 쪽 이미지 좌표로 옮긴다 — 탭 앵커는 줄 번호(li)로, 자유 앵커는 원본 픽셀 행으로 계산. */
+        const oldGeo = Number(o.geo) !== GEO;
         syncStore.anchors = o.anchors.map((a) => {
           const p = clamp(Math.round(Number(a && a.p) || 1), 1, PAGES);
-          const f = clamp(Number(a && a.f) || 0, 0, 1);
+          let pp = p, f = clamp(Number(a && a.f) || 0, 0, 1);
           const t = Number(a && a.t);
           if (!isFinite(t)) return null;
-          const o2 = { p: p, f: Math.round(f * 100000) / 100000, t: Math.round(clamp(t, 0, 36000) * 10) / 10 };
-          if (a && a.k === 'tap' && a.li != null && LINES[Number(a.li)]) { o2.k = 'tap'; o2.li = Number(a.li); }
+          const tapLine = (a && a.k === 'tap' && a.li != null && LINES[Number(a.li)]) ? LINES[Number(a.li)] : null;
+          if (oldGeo) {
+            if (tapLine) { pp = tapLine.page; f = tapLine.top / imgH(pp); }
+            else {
+              const y = f * IMG_H, c = PAGE_CROP[p];
+              f = clamp((y - c[0]) / Math.max(1, c[1] - c[0]), 0, 1);
+            }
+          }
+          const o2 = { p: pp, f: Math.round(f * 100000) / 100000, t: Math.round(clamp(t, 0, 36000) * 10) / 10 };
+          if (tapLine) { o2.k = 'tap'; o2.li = Number(a.li); }
           return o2;
         }).filter(Boolean);
+        if (oldGeo) { try { localStorage.setItem(SYNC_KEY, JSON.stringify({ geo: GEO, starts: syncStore.starts, anchors: syncStore.anchors })); } catch (e) { /* 무시 */ } }
       }
     }
   } catch (e) { /* 저장소를 못 쓰면 기본값 */ }
@@ -336,8 +366,8 @@
       const top = ls[0].topS, bot = ls[ls.length - 1].botS;
       return { top: top, bot: bot, len: Math.max(0.01, bot - top) };
     }
-    const top = (p - 1) + MUS_TOP_Y / IMG_H;
-    const bot = (p - 1) + (MUS_END_Y[p] || MUS_BOT_Y) / IMG_H;
+    const top = (p - 1) + Math.max(0, MUS_TOP_Y - PAGE_CROP[p][0]) / imgH(p);
+    const bot = (p - 1) + Math.min(imgH(p), Math.max(1, (MUS_END_Y[p] || MUS_BOT_Y) - PAGE_CROP[p][0])) / imgH(p);
     return { top: top, bot: bot, len: Math.max(0.01, bot - top) };
   }
   /* 장단 하나의 기본 곡선(쪽눈금 s → 시각 t) knot 목록 — 줄 단위 배분.
@@ -1839,9 +1869,9 @@
       const sec = SECTIONS.find((s) => s.page === p);
       const nn = String(p).padStart(2, '0');
       html += '<figure class="page" data-page="' + p + '" id="p' + p + '">' +
-        '<img src="scores/p' + nn + '.png" alt="이용구 채보 이생강류 대금산조 ' + p + '쪽' +
+        '<img src="scores/p' + nn + '.png?v=2" alt="이용구 채보 이생강류 대금산조 ' + p + '쪽' +
         (sec ? ' · ' + sec.name + ' 시작' : '') + '" ' +
-        'width="1449" height="2048" loading="' + (p <= 3 ? 'eager' : 'lazy') + '" decoding="async" draggable="false">' +
+        'width="1449" height="' + imgH(p) + '" loading="' + (p <= 3 ? 'eager' : 'lazy') + '" decoding="async" draggable="false">' +
         '<div class="badge' + (sec ? ' sec' : '') + '">' + (sec ? sec.name + ' · ' : '') + p + '쪽</div>' +
         '<div class="lines"></div>' +
         '</figure>';
@@ -1863,13 +1893,14 @@
       const holder = fig.querySelector('.lines');
       if (!holder) continue;
       holder.innerHTML = '';
+      const Hp = imgH(p);              // 이 쪽 이미지의 높이(크롭 후) — 오버레이 %의 분모
       for (let k = 0; k < ls.length; k++) {
         const l = ls[k];
         const prev = ls[k - 1], next = ls[k + 1];
         const upRoom = prev ? Math.max(4, (l.top - prev.bottom) / 2) : PAD_TOP;
         const dnRoom = next ? Math.max(4, (next.top - l.bottom) / 2) : PAD_BOT;
         const hitTop = Math.max(0, l.top - upRoom);
-        const hitBot = Math.min(IMG_H, l.bottom + dnRoom);
+        const hitBot = Math.min(Hp, l.bottom + dnRoom);
         const hitH = Math.max(1, hitBot - hitTop);
         const el = document.createElement('div');
         el.className = 'sline';
@@ -1879,9 +1910,9 @@
         const padX = 22;
         const left = Math.max(0, l.x0 - padX), right = Math.min(IMG_W, l.x1 + padX);
         el.style.left = (left / IMG_W * 100) + '%';
-        el.style.top = (hitTop / IMG_H * 100) + '%';
+        el.style.top = (hitTop / Hp * 100) + '%';
         el.style.width = ((right - left) / IMG_W * 100) + '%';
-        el.style.height = (hitH / IMG_H * 100) + '%';
+        el.style.height = (hitH / Hp * 100) + '%';
         el.setAttribute('role', 'button');
         el.setAttribute('aria-label', p + '쪽 ' + l.no + '번째 줄로 이동해 재생');
         el.title = p + '쪽 ' + l.no + '번째 줄';
@@ -1904,7 +1935,7 @@
         lbEl.textContent = '↻';
         const xPct = ((l.x1 + padX) / IMG_W * 100).toFixed(3);
         lbEl.style.left = 'min(calc(' + xPct + '% + 4px), calc(100% - var(--slw, 30px) - 2px))';
-        lbEl.style.top = ((((hitTop + hitBot) / 2) / IMG_H) * 100).toFixed(3) + '%';
+        lbEl.style.top = ((((hitTop + hitBot) / 2) / Hp) * 100).toFixed(3) + '%';
         lbEl.title = p + '쪽 ' + l.no + '번째 줄 반복 시작 줄로 지정';
         lbEl.setAttribute('aria-label', p + '쪽 ' + l.no + '번째 줄 반복 시작 줄로 지정');
         holder.appendChild(lbEl);
@@ -2139,7 +2170,7 @@
   // ---------- 싱크 맞춤 (장단 시작 + 지금 이 자리 앵커) ----------
   function saveSync() {
     try {
-      localStorage.setItem(SYNC_KEY, JSON.stringify({ starts: syncStore.starts, anchors: syncStore.anchors }));
+      localStorage.setItem(SYNC_KEY, JSON.stringify({ geo: GEO, starts: syncStore.starts, anchors: syncStore.anchors }));
     } catch (e) { /* 무시 */ }
   }
   function pointLabel(pt) {
@@ -2442,7 +2473,7 @@
     const same = cleanAnchors(secStart).find((a) => Math.abs(anchorS(a) - s) < 0.02) || null;
     const v = validateAnchor(s, t, same);
     if (!v.ok) { toast('⚠ ' + v.msg); return; }
-    const fFrac = Math.round((l.top / IMG_H) * 100000) / 100000;
+    const fFrac = Math.round((l.top / imgH(l.page)) * 100000) / 100000;
     /* 이 앵커를 찍으면 앞뒤 줄 간격이 무너지는지 미리 시험해 본다(한 줄 어긋나게 찍힌 기록 차단) */
     const trial = cleanAnchors(secStart)
       .filter((a) => Math.abs(anchorS(a) - s) >= 0.02)
