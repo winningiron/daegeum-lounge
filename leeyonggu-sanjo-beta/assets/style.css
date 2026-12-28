@@ -427,9 +427,9 @@ body.fs-score .fs-play { display: inline-flex; align-items: center; gap: 5px; }
 }
 .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
 body.fs-score .toast {
-  top: calc(64px + env(safe-area-inset-top));
-  bottom: auto;
-  transform: translateX(-50%) translateY(-6px);
+  top: auto;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(6px);
 }
 body.fs-score .toast.on { transform: translateX(-50%) translateY(0); }
 
@@ -697,7 +697,7 @@ body.fs-score .tapbar {
 }
 /* 탭 싱크 바가 떠 있을 때는 토스트를 그 위에 띄운다 */
 body.tap-on .toast { bottom: calc(var(--dock-h, 300px) + 196px); }
-body.fs-score.tap-on .toast { top: calc(64px + env(safe-area-inset-top)); bottom: auto; }
+body.fs-score.tap-on .toast { top: auto; bottom: calc(176px + env(safe-area-inset-bottom)); }   /* 전체화면 탭 싱크 바(약 151px) 위로 */
 
 /* 싱크 패널: 줄 탭 앵커 표시 */
 .tap-mark {
