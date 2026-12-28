@@ -12,7 +12,9 @@
      (끝줄에서는 마지막 쪽 아래가 화면 아래에 닿아 멈춘다)
    · 음정(키) — 반음 버튼 −1 / ＋1 과 미세 버튼 −10¢ / ＋10¢ (±200센트 범위) — WSOLA 피치 시프터(pitchshift.js · AudioWorklet)
    · 장단 시작 시각 / 임의 앵커 / 줄 탭 앵커 싱크 (localStorage · 베타 전용 키 sanjo.yonggu.beta.sync)
-   · 장단별 메트로놈 */
+   · 장단별 메트로놈
+   · [2026-12-28] 줄 단위 구간 반복 — 각 오선 줄 오른쪽 ↻ 두 번(시작 A → 끝 B, 같은 줄=1줄),
+     지금 줄 기준 원클릭 이 줄만/2줄/3줄, 반복 구간 초록 테두리·도크 배지, 시작~끝 줄 끝 시각 사이 정밀 루프 */
 (function () {
   'use strict';
   const $ = (s) => document.querySelector(s);
@@ -116,7 +118,7 @@
     let lo = 0, hi = last;
     while (lo + 1 < hi) {
       const mid = (lo + hi) >> 1;
-      if (LINES[mid].tStart <= t) lo = mid; else hi = mid;
+      if (LINES[mid].tStart <= t + 0.015) lo = mid; else hi = mid;   // 반복 시작으로 되돌린 직후의 미세한 탐색 오차·프레임 지연을 흔들림 없이
     }
     return lo;
   }
@@ -125,11 +127,11 @@
     s = clamp(Number(s) || 0, 0, END_S);
     if (s <= LINES[0].topS) return 0;
     const last = LINES.length - 1;
-    if (s >= LINES[last].topS) return last;
+    if (s >= LINES[last].topS - 0.0025) return last;
     let lo = 0, hi = last;
     while (lo + 1 < hi) {
       const mid = (lo + hi) >> 1;
-      if (LINES[mid].topS <= s) lo = mid; else hi = mid;
+      if (LINES[mid].topS <= s + 0.0025) lo = mid; else hi = mid;   // 스크롤 px 반올림(약 1px) 안에서도 시작 줄에 걸치게
     }
     return lo;
   }
@@ -527,7 +529,11 @@
   let curSec = SECTIONS[0];
   let followPage = true;
   let smoothOn = true;             // 부드러운 연속 스크롤(백대웅 채보와 같은 '↕ 부드럽게' 토글)
-  let loopOn = false;              // 쪽 구간 반복
+  let loopOn = false;              // 줄(장단) 구간 반복 중
+  let loopRange = null;            // {a, b} 반복할 줄 index (a<=b, LINES 전역 index)
+  let loopPickA = -1;              // 시작 줄(A)만 고른 상태의 줄 index — 다음 ↻ 탭이 끝 줄(B)
+  const LOOP_LEAD = 0.02;          // 끝 줄 끝 시각보다 이만큼(초) 앞에서 시작 줄로 되돌린다
+  let loopDockH = 0;               // 도크 높이 변화 감지(배지 글자가 길어져 줄이 늘어날 때 레이아웃 재계산)
 
   // ---------- 메트로놈 ----------
   const M = {
@@ -817,6 +823,11 @@
   function jumpToLine(li, opts) {
     const l = LINES[clamp(Math.round(Number(li) || 0), 0, Math.max(0, LINES.length - 1))];
     if (!l) return null;
+    /* 반복 구간 밖의 줄을 누르면 그 줄부터 새로 재생하고 반복은 해제한다(구간 안의 줄이면 반복 유지) */
+    let loopCleared = false;
+    if (loopOn && loopRange && (l.idx < loopRange.a || l.idx > loopRange.b)) {
+      loopOn = false; loopRange = null; loopPickA = -1; loopCleared = true; paintLoop();
+    }
     measure();
     const t = clamp(l.tStart, 0, totalTime);
     autoT = t;
@@ -843,7 +854,7 @@
        이어서 [줄 시작 찍기]를 누르면 그 줄의 시작 시각이 기록된다(다음 줄로 넘기지 않는다). */
     if (tapSyncOn) { tapNext = clamp(l.idx, 0, Math.max(0, LINES.length - 1)); paintTapInfo(); }
     paintClock(); paintTransport(); paintTapInfo();
-    toast(lineLabel(l.idx) + ' · ' + fmtClockLong(t) + (shouldPlay ? '부터 재생' : '로 이동'));
+    toast(lineLabel(l.idx) + ' · ' + fmtClockLong(t) + (shouldPlay ? '부터 재생' : '로 이동') + (loopCleared ? ' · 반복 해제' : ''));
     return l;
   }
   // 쪽 높이 ÷ 그 쪽의 연주 시간 = 기본 px/sec (화면 폭이 달라져도 시간은 같다)
@@ -969,6 +980,16 @@
       if (window.ScreenWake) window.ScreenWake.hold('audio', false);
     });
     au.el.addEventListener('ended', () => {
+      if (loopOn && loopRange) {
+        const lb = loopBoundsT();
+        if (lb && lb.end >= totalTime - 0.25) {   // 마지막 줄까지 반복 — 끝나면 바로 시작 줄로 되돌아 이어 재생
+          autoT = lb.start;
+          gotoLoopStart(lb);
+          resetShift();
+          playAudio();
+          return;
+        }
+      }
       au.wantPlay = false; autoT = totalTime;
       if (au.raf) { cancelAnimationFrame(au.raf); au.raf = 0; }
       paintTransport(); paintClock();
@@ -1409,11 +1430,201 @@
     if (window.ScreenWake) window.ScreenWake.hold('auto', false);
     if (ended) toast('마지막 쪽까지 내려왔습니다');
   }
-  function loopBounds() {
-    let a = clamp(Math.round(Number($('#loopA') && $('#loopA').value) || 1), 1, PAGES);
-    let b = clamp(Math.round(Number($('#loopB') && $('#loopB').value) || PAGES), 1, PAGES);
-    if (b < a) { const t = a; a = b; b = t; }
-    return { a: a, b: b };
+  /* ---------- 줄(장단) 단위 구간 반복 ---------- */
+  function loopBoundsT() {          // 반복 구간의 시작 시각(시작 줄 시작) ~ 끝 시각(끝 줄 끝 = 다음 줄 시작 직전)
+    if (!loopRange || !LINES.length) return null;
+    const a = clamp(loopRange.a, 0, LINES.length - 1);
+    const b = clamp(loopRange.b, 0, LINES.length - 1);
+    const la = LINES[a], lb = LINES[b];
+    if (!la || !lb) return null;
+    const start = clamp(la.tStart, 0, totalTime);
+    let end = clamp(lb.tEnd, 0, totalTime);
+    if (!(end > start + 0.05)) end = Math.min(totalTime, start + 0.05);
+    return { a: a, b: b, start: start, end: end, count: b - a + 1 };
+  }
+  function loopLineLabel(a, b) {
+    const la = LINES[a], lb = LINES[b];
+    if (!la || !lb) return '';
+    if (a === b) return la.page + '쪽 ' + la.no + '번째 줄';
+    if (la.page === lb.page) return la.page + '쪽 ' + la.no + '~' + lb.no + '번째 줄';
+    return la.page + '쪽 ' + la.no + '번째 줄 ~ ' + lb.page + '쪽 ' + lb.no + '번째 줄';
+  }
+  function loopShortLabel(a, b) {
+    const la = LINES[a], lb = LINES[b];
+    if (!la || !lb) return '';
+    if (a === b) return la.page + '쪽 ' + la.no + '줄';
+    if (la.page === lb.page) return la.page + '쪽 ' + la.no + '~' + lb.no + '줄';
+    return la.page + '쪽 ' + la.no + '줄~' + lb.page + '쪽 ' + lb.no + '줄';
+  }
+  /* 빠른 칩(이 줄만/2줄/3줄)의 기준 줄 — 재생 중이면 지금 재생 중인 줄, 멈춰 있으면 읽기선에 걸린(선택된) 줄 */
+  function loopAnchorLine() {
+    if (drivePlaying()) {
+      const li = lineIndexAtTime(scoreTimeNow());
+      if (li >= 0) return li;
+    }
+    if (curLine >= 0 && LINES[curLine]) return curLine;
+    const r = lineAtReadLine();
+    return r >= 0 ? r : 0;
+  }
+  /* 반복 상태를 화면 전체(줄 하이라이트·줄별 ↻/A/B 버튼·도크 배지·빠른 칩·안내 배지·전체화면 배지)에 반영 */
+  function paintLoop() {
+    const lb = (loopOn && loopRange) ? loopBoundsT() : null;
+    const active = !!lb;
+    for (let i = 0; i < LINES.length; i++) {
+      const l = LINES[i];
+      const el = l.el;
+      if (!el) continue;
+      const inR = active && i >= lb.a && i <= lb.b;
+      el.classList.toggle('in-loop', !!inR);
+      el.classList.toggle('loop-a', !!active && i === lb.a);
+      el.classList.toggle('loop-b', !!active && lb.b !== lb.a && i === lb.b);
+      el.classList.toggle('pick-a', loopPickA === i);
+      const btn = l.loopBtn;
+      if (btn) {
+        let txt = '↻', extra = '', label = lineLabel(i) + ' 반복 시작 줄로 지정';
+        if (loopPickA === i) { txt = 'A'; extra = ' pick'; label = lineLabel(i) + ' 반복 시작 줄 · 이제 끝 줄을 탭하세요'; }
+        else if (active && i === lb.a) { txt = 'A'; extra = ' a'; label = lineLabel(i) + ' 반복 시작 줄 · 누르면 새 시작 줄로 선택'; }
+        else if (active && i === lb.b) { txt = 'B'; extra = ' b'; label = lineLabel(i) + ' 반복 끝 줄 · 누르면 새 시작 줄로 선택'; }
+        if (btn.textContent !== txt) btn.textContent = txt;
+        btn.className = 'sline-loop' + extra;
+        btn.title = label;
+        btn.setAttribute('aria-label', label);
+      }
+    }
+    const bEl = $('#btnLoop');
+    if (bEl) {
+      let txt = '🔁 반복', cls = 'chip loop-badge', press = 'false';
+      let title = '구간 반복 — 누르면 지금 줄을 시작 줄로 잡고, 끝 줄의 ↻를 탭하세요';
+      if (active) {
+        txt = '🔁 ' + loopShortLabel(lb.a, lb.b) + ' 반복';
+        cls += ' on'; press = 'true';
+        title = '반복 중 · ' + loopLineLabel(lb.a, lb.b) + ' (' + lb.count + '장단) · ' + fmtClockLong(lb.start) + '~' + fmtClockLong(lb.end) + ' · 눌러서 해제';
+      } else if (loopPickA >= 0 && LINES[loopPickA]) {
+        txt = '🅰 ' + loopShortLabel(loopPickA, loopPickA) + ' → 끝?';
+        cls += ' pick';
+        title = '시작 줄 ' + lineLabel(loopPickA) + ' · 끝 줄 오른쪽 ↻를 탭하세요 (같은 줄 다시 탭 = 1줄 반복) · 눌러서 취소';
+      }
+      if (bEl.textContent !== txt) bEl.textContent = txt;
+      bEl.className = cls;
+      bEl.setAttribute('aria-pressed', press);
+      bEl.title = title;
+    }
+    const len = active ? lb.count : 0;
+    [[$('#loopQ1'), 1], [$('#loopQ2'), 2], [$('#loopQ3'), 3]].forEach((pair) => {
+      const el = pair[0], n = pair[1];
+      if (!el) return;
+      const on = active && len === n;
+      el.classList.toggle('on', !!on);
+    });
+    const cl = $('#loopClear');
+    if (cl) cl.disabled = !(active || loopPickA >= 0);
+    const g = $('#loopGuide');
+    if (g) {
+      const show = loopPickA >= 0 && !!LINES[loopPickA];
+      g.hidden = !show;
+      if (show) {
+        const tx = $('#loopGuideText');
+        if (tx) tx.textContent = loopLineLabel(loopPickA, loopPickA) + ' 시작 — 끝 줄 오른쪽 ↻를 탭하세요 · 같은 줄 다시 탭 = 1줄 반복';
+      }
+    }
+    const f = $('#fsLoop');
+    if (f) {
+      let txt = '🔁 반복', cls = 'fs-loop', press = 'false', label = '구간 반복 — 지금 줄을 시작 줄로 잡기';
+      if (active) {
+        txt = '🔁 반복 중 ' + loopShortLabel(lb.a, lb.b) + ' · ' + lb.count + '장단';
+        cls += ' on'; press = 'true';
+        label = '반복 중 ' + loopLineLabel(lb.a, lb.b) + ' · 눌러서 해제';
+      } else if (loopPickA >= 0 && LINES[loopPickA]) {
+        txt = '🅰 ' + loopShortLabel(loopPickA, loopPickA) + ' → 끝 줄 ↻';
+        cls += ' pick';
+        label = '시작 줄 ' + lineLabel(loopPickA) + ' · 끝 줄의 ↻를 탭하세요 · 누르면 취소';
+      }
+      if (f.textContent !== txt) f.textContent = txt;
+      f.className = cls;
+      f.setAttribute('aria-pressed', press);
+      f.setAttribute('aria-label', label);
+      f.title = label;
+    }
+    // 배지 글자 길이가 바뀌어 도크 줄이 늘거나 줄면 --dock-h·보이는 띠 높이를 다시 잡는다
+    const dk = $('#dock');
+    if (dk) {
+      const dh = dk.offsetHeight;
+      if (dh !== loopDockH) {
+        loopDockH = dh;
+        syncHeights();
+        measure();
+      }
+    }
+  }
+  /* 반복 시작 줄로 이동 — 화면을 그 줄이 읽기선에 오도록 맞추고(hold) 음원·타이머 위치도 그 줄 시작으로.
+     재생 중이면 멈추지 않고 그 자리에서 이어 흘러간다. */
+  function gotoLoopStart(lb) {
+    if (!lb) return;
+    const l = LINES[lb.a];
+    if (!l) return;
+    autoT = lb.start;
+    autoSec = sectionOfPage(l.page);
+    if (audioActive() || (au.ready && au.linked && !au.error)) seekAudio(lb.start);
+    if (pageTop.get(l.page) === undefined) measure();
+    const y = scrollYAtS(l.topS);
+    smoothY = y;
+    setScroll(y);
+    armHoldAt(y);
+    ignoreManualUntil = now() + 500;
+    setCurPage(l.page, true);
+    setCurLine(lb.a);
+    paintClock();
+    paintTransport();
+  }
+  function setLoopRange(a, b, opts) {
+    if (!LINES.length) return;
+    a = clamp(Math.round(Number(a) || 0), 0, LINES.length - 1);
+    b = clamp(Math.round(Number(b) || 0), 0, LINES.length - 1);
+    if (a > b) { const t = a; a = b; b = t; }   // 끝 줄이 시작 줄보다 위에 있으면 자동 스왑
+    loopRange = { a: a, b: b };
+    loopPickA = -1;
+    loopOn = true;
+    paintLoop();
+    const lb = loopBoundsT();
+    if (!lb) return;
+    let moved = false;
+    const cur = scoreTimeNow();
+    if (cur < lb.start - 0.03 || cur >= lb.end - LOOP_LEAD) {
+      gotoLoopStart(lb);
+      moved = true;
+    }
+    if (!(opts && opts.silent)) {
+      toast('🔁 ' + loopShortLabel(a, b) + ' 반복 (' + lb.count + '장단)' + (moved ? ' · 시작 줄로' : ''));
+    }
+  }
+  function setLoopFromAnchor(n) {   // 지금(재생·선택) 줄부터 n줄(장단) 반복
+    if (!LINES.length) return;
+    const a = loopAnchorLine();
+    const b = clamp(a + Math.max(1, Math.round(Number(n) || 1)) - 1, 0, LINES.length - 1);
+    setLoopRange(a, b, { announce: true });
+  }
+  function clearLoop(opts) {
+    const had = !!(loopOn || loopRange || loopPickA >= 0);
+    loopOn = false; loopRange = null; loopPickA = -1;
+    paintLoop();
+    if (had && !(opts && opts.silent)) toast((opts && opts.msg) || '구간 반복 해제');
+  }
+  function startLoopPick(li) {       // 첫 번째 탭 = 시작 줄(A)
+    if (!LINES.length) return;
+    li = clamp(Math.round(Number(li) || 0), 0, LINES.length - 1);
+    loopRange = null; loopOn = false; loopPickA = li;
+    paintLoop();
+    toast('🅰 ' + loopShortLabel(li, li) + ' 시작 · 끝 줄을 탭하세요');
+  }
+  function onLineLoopTap(li) {       // 줄의 ↻ 버튼 — 첫 탭 A, 두 번째 탭 B(같은 줄이면 1줄 반복)
+    if (!(li >= 0 && li < LINES.length)) return;
+    if (loopPickA < 0) { startLoopPick(li); return; }
+    setLoopRange(loopPickA, li, { announce: true });
+  }
+  function toggleLoopButton() {      // 도크 배지·전체화면 배지 — 누르면 시작 줄 잡기 / 취소 / 해제
+    if (loopPickA >= 0) { clearLoop({ msg: '반복 구간 고르기 취소' }); return; }
+    if (loopOn && loopRange) { clearLoop(); return; }
+    startLoopPick(loopAnchorLine());
   }
 
   function autoStep(ts) {
@@ -1432,10 +1643,13 @@
     if (!(dt > 0)) dt = 0;
     if (dt > 0.3) dt = 0.3;
     autoT += dt * rate;
-    if (loopOn) {
-      const lb = loopBounds();
-      const endT = (pageStart[lb.b + 1] != null) ? pageStart[lb.b + 1] : totalTime;
-      if (autoT >= endT) { autoT = pageStart[lb.a] || 0; armHoldPageTop(lb.a); }
+    if (loopOn && loopRange) {
+      const lb = loopBoundsT();
+      if (lb && autoT >= lb.end) {
+        const over = clamp(autoT - lb.end, 0, 0.25);
+        gotoLoopStart(lb);
+        autoT = lb.start + over;
+      }
     }
     if (autoT > totalTime) autoT = totalTime;
     setCurLine(lineIndexAtTime(autoT));
@@ -1468,7 +1682,7 @@
     if (!audioActive()) { if (ts - au.lastPaint > 250) { au.lastPaint = ts; paintClock(); } return; }
     const el = au.el;
     const playing = audioPlayingNow();
-    const t = clamp(el.currentTime || 0, 0, totalTime);
+    let t = clamp(el.currentTime || 0, 0, totalTime);
     const dt = au.lastFrame ? Math.min(0.35, (ts - au.lastFrame) / 1000) : 0;
     au.lastFrame = ts;
 
@@ -1476,11 +1690,14 @@
     if (!holdDrive && smoothY !== null && now() > ignoreManualUntil && Math.abs(scTop() - expectedScroll) > 2) startManualHold();
 
     if (playing) {
-      // 쪽 구간 반복 — 끝 쪽이 끝나는 시각에 시작 쪽 처음으로 돌아간다
-      if (loopOn) {
-        const lb = loopBounds();
-        const endT = (pageStart[lb.b + 1] != null) ? pageStart[lb.b + 1] : totalTime;
-        if (t >= endT - 0.03) { seekAudio(pageStart[lb.a] || 0); autoT = pageStart[lb.a] || 0; resetShift(); armHoldPageTop(lb.a); }
+      // 줄 구간 반복 — 끝 줄의 끝(다음 줄 시작 직전)에 닿으면 시작 줄 시작으로 되돌아가 이어 재생
+      if (loopOn && loopRange) {
+        const lb = loopBoundsT();
+        if (lb && t >= lb.end - LOOP_LEAD) {
+          gotoLoopStart(lb);
+          t = lb.start;
+          resetShift();
+        }
       }
       autoT = t;
       setCurLine(lineIndexAtTime(t));
@@ -1513,6 +1730,14 @@
   // ---------- 재생 / 정지 / 이동 ----------
   // 백대웅 채보(isaenggang-sanjo)와 같은 [재생][일시정지][처음부터] 흐름
   function play() {
+    /* 반복 중인데 지금 위치가 반복 구간 밖(처음•끝 등)이면 시작 줄로 되돌아간 뒤 재생한다 */
+    if (loopOn && loopRange) {
+      const lb = loopBoundsT();
+      if (lb) {
+        const t0 = audioActive() ? clamp(au.el.currentTime || autoT, 0, totalTime) : clamp(autoT, 0, totalTime);
+        if (t0 < lb.start - 0.05 || t0 >= lb.end - LOOP_LEAD) gotoLoopStart(lb);
+      }
+    }
     if (audioActive()) {
       if (!audioPlayingNow()) playAudio();
       paintTransport();
@@ -1531,6 +1756,8 @@
   }
   function stop() {
     pause();
+    const hadLoop = !!(loopOn || loopRange || loopPickA >= 0);
+    loopOn = false; loopRange = null; loopPickA = -1; paintLoop();
     autoT = 0;
     autoSec = SECTIONS[0];
     if (audioActive()) seekAudio(0);
@@ -1541,6 +1768,7 @@
     scrollToPage(1, { instant: true });
     paintClock();
     paintTransport();
+    if (hadLoop) toast('처음부터 · 구간 반복 해제');
   }
   function playToggle() {
     if (drivePlaying()) pause(); else play();
@@ -1586,6 +1814,11 @@
   function seekScore(t, opts) {
     measure();
     t = clamp(Number(t) || 0, 0, totalTime);
+    /* 반복 구간 밖으로 직접 이동하면 반복은 해제한다 */
+    if (loopOn && loopRange) {
+      const lb = loopBoundsT();
+      if (lb && (t < lb.start - 0.05 || t >= lb.end - LOOP_LEAD)) { loopOn = false; loopRange = null; loopPickA = -1; paintLoop(); }
+    }
     autoT = t;
     autoSec = sectionOfPage(pageAtTime(t));
     if (audioActive()) seekAudio(t);
@@ -1662,12 +1895,32 @@
         holder.appendChild(el);
         l.el = el;
         l.hlEl = hl;
+        /* 줄 오른쪽 여백의 ↻ 반복 지정 버튼 — 첫 탭 = 시작 줄(A), 두 번째 탭 = 끝 줄(B) */
+        const lbEl = document.createElement('button');
+        lbEl.type = 'button';
+        lbEl.tabIndex = -1;             // 403개 줄 버튼이 키보드 Tab 순서를 차지하지 않게(포인터·스크린리더 라벨은 유지)
+        lbEl.className = 'sline-loop';
+        lbEl.dataset.li = String(l.idx);
+        lbEl.textContent = '↻';
+        const xPct = ((l.x1 + padX) / IMG_W * 100).toFixed(3);
+        lbEl.style.left = 'min(calc(' + xPct + '% + 4px), calc(100% - var(--slw, 30px) - 2px))';
+        lbEl.style.top = ((((hitTop + hitBot) / 2) / IMG_H) * 100).toFixed(3) + '%';
+        lbEl.title = p + '쪽 ' + l.no + '번째 줄 반복 시작 줄로 지정';
+        lbEl.setAttribute('aria-label', p + '쪽 ' + l.no + '번째 줄 반복 시작 줄로 지정');
+        holder.appendChild(lbEl);
+        l.loopBtn = lbEl;
       }
     }
   }
 
   function scrollToPage(p, opts) {
     p = clamp(p, 1, PAGES);
+    /* 반복 구간이 걸린 쪽 밖으로 이동하면 반복은 해제한다(구간 안 쪽 이동은 유지) */
+    if (loopOn || loopRange || loopPickA >= 0) {
+      const lb = (loopOn && loopRange) ? loopBoundsT() : null;
+      const inRange = !!(lb && p >= LINES[lb.a].page && p <= LINES[lb.b].page);
+      if (!inRange) { loopOn = false; loopRange = null; loopPickA = -1; paintLoop(); }
+    }
     if (!pageStart[PAGES]) measure();
     const t = pageStart[p];
     const instant = !!(opts && opts.instant);
@@ -1842,6 +2095,7 @@
     let tap = null;
     zone.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target && e.target.closest && e.target.closest('.sline-loop')) { tap = null; return; }   // 줄의 ↻ 버튼은 줄 점프·쪽 넘김으로 보지 않는다
       down.set(e.pointerId, true);
       if (down.size > 1) { tap = null; return; }        // 두 손가락(핀치) → 탭 아님
       const sl = e.target && e.target.closest ? e.target.closest('.sline') : null;
@@ -1863,6 +2117,13 @@
       if (dist > TAP_MOVE || Date.now() - st.t > TAP_TIME) return;   // 끌었거나 오래 밀었으면 점프하지 않는다
       if (st.li != null && isFinite(st.li)) { jumpToLine(st.li); return; }
       turnBy(st.x, zone.getBoundingClientRect());
+    });
+    zone.addEventListener('click', (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('.sline-loop') : null;
+      if (!b) return;
+      e.preventDefault();
+      e.stopPropagation();
+      onLineLoopTap(Number(b.dataset.li));
     });
     zone.addEventListener('contextmenu', () => { tap = null; });
   }
@@ -2000,6 +2261,7 @@
     syncHeights();
     measure();
     paintSync();
+    paintLoop();
     const t = audioActive() ? clamp(au.el.currentTime || 0, 0, totalTime) : clamp(autoT, 0, totalTime);
     autoT = t;
     /* 싱크를 바꾸면 '악보 시각 ↔ 음원 시각' 대응만 달라진다. 음원은 그 자리에 그대로 두고 악보만 새 대응으로 옮긴다. */
@@ -2375,21 +2637,17 @@
       e.currentTarget.setAttribute('aria-pressed', followPage ? 'true' : 'false');
     });
 
-    // 구간 반복 (쪽 시작~끝)
-    $('#btnLoop').addEventListener('click', () => {
-      loopOn = !loopOn;
-      $('#btnLoop').classList.toggle('on', loopOn);
-      $('#btnLoop').setAttribute('aria-pressed', String(loopOn));
-      toast(loopOn ? ('구간 반복 ' + loopBounds().a + '~' + loopBounds().b + '쪽') : '구간 반복 꺼짐');
+    // 구간 반복 (줄=장단 단위) — 배지·빠른 칩·해제
+    $('#btnLoop').addEventListener('click', toggleLoopButton);
+    const fsLoopBtn = $('#fsLoop');
+    if (fsLoopBtn) fsLoopBtn.addEventListener('click', toggleLoopButton);
+    [[$('#loopQ1'), 1], [$('#loopQ2'), 2], [$('#loopQ3'), 3]].forEach((pair) => {
+      if (pair[0]) pair[0].addEventListener('click', () => setLoopFromAnchor(pair[1]));
     });
-    [$('#loopA'), $('#loopB')].forEach((inp) => inp.addEventListener('change', () => {
-      const lb = loopBounds();
-      $('#loopA').value = lb.a; $('#loopB').value = lb.b;
-    }));
-    $('#btnLoopHere').addEventListener('click', () => {
-      $('#loopA').value = curPage;
-      if (Number($('#loopB').value) < curPage) $('#loopB').value = Math.min(PAGES, curPage + 1);
-    });
+    const loopClearBtn = $('#loopClear');
+    if (loopClearBtn) loopClearBtn.addEventListener('click', () => clearLoop());
+    const loopGuideCancel = $('#loopGuideCancel');
+    if (loopGuideCancel) loopGuideCancel.addEventListener('click', () => clearLoop({ msg: '반복 구간 고르기 취소' }));
 
     bindTapTurn();
     bindManualScroll();
@@ -2435,16 +2693,20 @@
       if (e.key === 'ArrowRight') { scrollToPage(curPage + 1); e.preventDefault(); }
       else if (e.key === 'ArrowLeft') { scrollToPage(curPage - 1); e.preventDefault(); }
       else if (e.key === ' ' || e.key === 'Spacebar') { playToggle(); e.preventDefault(); }
-      else if (e.key === 'Escape' && isFs()) { exitFullscreen(); }
+      else if (e.key === 'Escape') {
+        if (loopPickA >= 0) clearLoop({ msg: '반복 구간 고르기 취소' });
+        if (isFs()) exitFullscreen();
+      }
     });
 
     try { if (localStorage.getItem(SMOOTH_KEY) === '0') smoothOn = false; } catch (e) { /* 무시 */ }
     paintSmooth();
     paintSync();
     paintTransport();
+    paintLoop();
     syncHeights();
     requestAnimationFrame(() => {
-      syncHeights(); measure(); paintSync(); paintSpeed(); paintClock(); paintTransport();
+      syncHeights(); measure(); paintSync(); paintSpeed(); paintClock(); paintTransport(); paintLoop();
       setCurLine(lineAtReadLine());
       if (removedAnchors) toast('⚠ 잘못 찍힌 탭 싱크 기록 ' + removedAnchors + '개를 지우고 줄 배분을 되돌렸습니다');
     });
@@ -2485,6 +2747,15 @@
     get curLine() { return curLine; },
     get curLineInfo() { return curLine >= 0 && LINES[curLine] ? { idx: curLine, page: LINES[curLine].page, no: LINES[curLine].no } : null; },
     lineAtTime, lineAtReadLine, lineLabel, jumpToLine, setCurLine,
+    // 구간 반복 (줄=장단 단위 · 2026-12-28)
+    get loopOn() { return loopOn; },
+    get loopRange() {
+      const lb = (loopOn && loopRange) ? loopBoundsT() : null;
+      if (!lb) return null;
+      return { a: lb.a, b: lb.b, start: lb.start, end: lb.end, count: lb.count, label: loopLineLabel(lb.a, lb.b), short: loopShortLabel(lb.a, lb.b) };
+    },
+    get loopPick() { return loopPickA; },
+    loopBoundsT, loopAnchorLine, gotoLoopStart, setLoopRange, setLoopFromAnchor, clearLoop, toggleLoopButton, onLineLoopTap, paintLoop,
     get tapSyncOn() { return tapSyncOn; },
     get tapNext() { return tapNext; },
     setTapSync, recordTap, undoTap, paintTapInfo,

@@ -7,6 +7,10 @@
   --accent: #8a6d3b;
   --accent-soft: rgba(196, 160, 90, 0.20);
   --dock-h: 420px;
+  --loop: #2f6b55;
+  --loop-soft: rgba(64, 128, 104, 0.14);
+  --loop-line: rgba(47, 107, 85, 0.58);
+  --slw: 30px;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -740,3 +744,154 @@ body.fs-score.tap-on .toast { top: calc(64px + env(safe-area-inset-top)); bottom
 }
 body.fs-score .fs-tap { display: inline-flex; align-items: center; gap: 4px; }
 .fs-tap.on { background: rgba(200, 160, 90, 0.92); border-color: #e2bd7f; color: #1a1610; }
+
+/* ========== 베타: 줄(장단) 단위 구간 반복 ========== */
+.row.loop { gap: 6px; }
+.loop-quick { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.loop-quick .chip { font-size: 12px; padding: 6px 10px; white-space: nowrap; }
+.chip.loop-badge {
+  font-weight: 700;
+  border-color: var(--loop-line);
+  color: #23503f;
+  background: var(--loop-soft);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chip.loop-badge.on { background: var(--loop); border-color: var(--loop); color: #fff; }
+.chip.loop-badge.pick { background: #b8721e; border-color: #b8721e; color: #fff; }
+.loop-quick .chip.q.on { background: var(--loop-soft); border-color: var(--loop-line); color: #1f4a3a; font-weight: 800; box-shadow: inset 0 0 0 1px var(--loop-line); }
+
+/* 각 오선 줄 오른쪽 여백의 ↻ 반복 지정 버튼 (첫 탭 A → 끝 줄 탭 B) */
+.sline-loop {
+  position: absolute;
+  width: var(--slw, 30px);
+  height: var(--slw, 30px);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1.5px solid var(--loop-line);
+  background: rgba(255, 253, 247, 0.94);
+  color: #23503f;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  transform: translateY(-50%);
+  z-index: 4;
+  box-shadow: 0 1px 3px rgba(20, 18, 12, 0.16);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sline-loop:active { background: #e6efe9; }
+.sline-loop.a, .sline-loop.b { background: var(--loop); border-color: var(--loop); color: #fff; box-shadow: 0 1px 6px rgba(47, 107, 85, 0.45); }
+.sline-loop.pick { background: #b8721e; border-color: #b8721e; color: #fff; box-shadow: 0 1px 6px rgba(184, 114, 30, 0.5); }
+@media (min-width: 820px) { :root { --slw: 34px; } .sline-loop { font-size: 16px; } }
+
+/* 반복 구간(시작 줄 ~ 끝 줄) 하이라이트 — 지금 재생 중인 줄(.on, 금색)과 겹쳐도 둘 다 구분되게 */
+.sline.in-loop .sline-hl {
+  background: rgba(64, 128, 104, 0.14);
+  box-shadow: inset 0 0 0 2px var(--loop-line);
+}
+.sline.in-loop.loop-a .sline-hl,
+.sline.in-loop.loop-b .sline-hl {
+  box-shadow: inset 0 0 0 2.5px rgba(47, 107, 85, 0.82);
+}
+.sline.in-loop.on .sline-hl {
+  background: rgba(196, 160, 90, 0.25);
+  box-shadow: inset 0 0 0 2px rgba(47, 107, 85, 0.85), 0 0 0 4px rgba(64, 128, 104, 0.18);
+}
+.sline.pick-a .sline-hl {
+  background: rgba(184, 114, 30, 0.15);
+  box-shadow: inset 0 0 0 2px rgba(184, 114, 30, 0.80);
+}
+.sline.pick-a .sline-hl::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 18%;
+  bottom: 18%;
+  width: 4px;
+  border-radius: 2px;
+  background: #b8721e;
+  box-shadow: 0 0 6px rgba(184, 114, 30, 0.55);
+}
+
+/* 시작 줄만 고른 상태의 안내 배지 (헤더 바로 아래 · 전체화면에서는 상단 컨트롤 아래)
+   도크 위에 두면 끝 줄로 고를 바로 아래 줄의 ↻ 버튼을 가리므로 위쪽에 띄운다 */
+.loopguide {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  top: calc(var(--head-h, 100px) + 6px);
+  bottom: auto;
+  z-index: 66;
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px 9px 12px;
+  background: #fff8ec;
+  border: 1.5px solid rgba(184, 114, 30, 0.65);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(20, 18, 12, 0.24);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #6b4310;
+}
+.loopguide[hidden] { display: none; }
+.lg-a {
+  flex: none;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: #b8721e;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+}
+.lg-text { flex: 1 1 auto; min-width: 0; line-height: 1.35; word-break: keep-all; }
+.lg-x {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(184, 114, 30, 0.55);
+  background: #fff;
+  color: #6b4310;
+}
+body.fs-score .loopguide {
+  top: calc(92px + env(safe-area-inset-top));
+  bottom: auto;
+  max-width: 560px;
+}
+
+/* 전체화면 전용 구간 반복 배지 (▶ 스크롤 시작 아래) */
+.fs-loop {
+  display: none;
+  position: fixed;
+  top: calc(52px + env(safe-area-inset-top));
+  left: 10px;
+  z-index: 70;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: rgba(18, 17, 14, 0.62);
+  color: #fff;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  white-space: nowrap;
+}
+body.fs-score .fs-loop { display: inline-flex; align-items: center; gap: 4px; }
+.fs-loop.on { background: rgba(47, 107, 85, 0.94); border-color: #8fc7b2; color: #fff; }
+.fs-loop.pick { background: rgba(184, 114, 30, 0.94); border-color: #e2bd7f; color: #fff; }

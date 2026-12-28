@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32x32.png?v=2">
 <link rel="manifest" href="../manifest.json?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon.png?v=2">
-<link rel="stylesheet" href="assets/style.css?v=2">
+<link rel="stylesheet" href="assets/style.css?v=3">
 </head>
 <body>
 
@@ -29,7 +29,7 @@
   <button class="fs-btn" id="btnFs" type="button" aria-label="악보 전체화면으로 보기" aria-expanded="false">⛶ 전체화면</button>
 </header>
 
-<p class="copyright" style="margin-bottom:6px">※ <b>이용구 님이 1989년 8월 19일 손으로 채보한 《이생강류 대금산조》 35쪽의 베타 화면</b>입니다. <b>오선 줄을 터치/클릭</b>하면 그 줄 시작 시각으로 점프해 바로 재생되고(끌어서 스크롤한 것은 점프로 보지 않습니다), 재생 중 <b>지금 줄이 실시간으로 하이라이트</b>됩니다(전체화면도 같습니다). 음원과 줄이 어긋나면 <b>🎯 간편 탭 싱크</b>를 켜고 다음 줄로 넘어갈 때마다 큰 <b>[다음 줄 찍기 (Space)]</b>를 한 번씩 누르세요 — 현재 재생 시각이 그 줄의 시작 시각으로 순서대로 기록되고, <b>↩ 실행취소</b>·<b>📋 싱크표 복사</b>로 JSON을 그대로 받을 수 있습니다. 기본 배분은 2024년 음반 장단별 트랙 길이를 <b>35쪽 403개 오선 줄의 실측 좌표·폭</b>에 비례해 나눕니다. <b>음정</b>은 <b>−1 / ＋1</b>로 반음 단위(±2반음), <b>−10¢ / ＋10¢</b>로 10센트씩 미세하게 옮기고 <b>0 초기화</b>로 원음으로 돌아갑니다. <b>소리</b>는 <b>🎧 개인 음원</b>(개인 전용 키 필요) 또는 <b>🔇 악보만</b> 타이머 스크롤, <b>⛶ 전체화면</b>에서는 악보만 화면 가득 보이며 <b>▶ 스크롤 시작 / ⏸ 정지</b>를 바로 누를 수 있습니다. 설정은 이 기기에 저장됩니다(안정 버전과 별도 저장소).</p>
+<p class="copyright" style="margin-bottom:6px">※ <b>이용구 님이 1989년 8월 19일 손으로 채보한 《이생강류 대금산조》 35쪽의 베타 화면</b>입니다. <b>오선 줄을 터치/클릭</b>하면 그 줄 시작 시각으로 점프해 바로 재생되고(끌어서 스크롤한 것은 점프로 보지 않습니다), 재생 중 <b>지금 줄이 실시간으로 하이라이트</b>됩니다(전체화면도 같습니다). 음원과 줄이 어긋나면 <b>🎯 간편 탭 싱크</b>를 켜고 다음 줄로 넘어갈 때마다 큰 <b>[다음 줄 찍기 (Space)]</b>를 한 번씩 누르세요 — 현재 재생 시각이 그 줄의 시작 시각으로 순서대로 기록되고, <b>↩ 실행취소</b>·<b>📋 싱크표 복사</b>로 JSON을 그대로 받을 수 있습니다. 기본 배분은 2024년 음반 장단별 트랙 길이를 <b>35쪽 403개 오선 줄의 실측 좌표·폭</b>에 비례해 나눕니다. <b>음정</b>은 <b>−1 / ＋1</b>로 반음 단위(±2반음), <b>−10¢ / ＋10¢</b>로 10센트씩 미세하게 옮기고 <b>0 초기화</b>로 원음으로 돌아갑니다. <b>소리</b>는 <b>🎧 개인 음원</b>(개인 전용 키 필요) 또는 <b>🔇 악보만</b> 타이머 스크롤, <b>⛶ 전체화면</b>에서는 악보만 화면 가득 보이며 <b>▶ 스크롤 시작 / ⏸ 정지</b>를 바로 누를 수 있습니다. <b>구간 반복</b>은 각 오선 줄 오른쪽의 <b>↻</b>를 시작 줄 → 끝 줄 순서로 두 번 탭하면 그 줄 구간만 반복되고(같은 줄을 두 번 탭하면 그 1줄만 반복), 도크의 <b>이 줄만 / 2줄 / 3줄</b>으로 지금 재생·선택 중인 줄부터 한 번에 잡을 수도 있습니다. 반복 중에는 반복할 줄들이 초록 테두리로 표시되고 도크에 <b>🔁 9쪽 3~5줄 반복</b> 배지가 뜹니다. 설정은 이 기기에 저장됩니다(안정 버전과 별도 저장소).</p>
 
 <main id="score" aria-label="손사보 악보"></main>
 
@@ -79,11 +79,14 @@
     <button class="chip on" id="btnFollow" type="button" aria-pressed="true" title="지금 보고 있는 쪽의 장단으로 자동 전환">쪽 따라가기</button>
   </div>
 
-  <div class="row loop">
-    <button id="btnLoop" class="chip" aria-pressed="false">구간 반복</button>
-    <label class="loopf">시작 <input type="number" id="loopA" min="1" max="35" value="1" inputmode="numeric"></label>
-    <label class="loopf">끝 <input type="number" id="loopB" min="1" max="35" value="35" inputmode="numeric"></label>
-    <button id="btnLoopHere" class="chip ghost" title="지금 쪽을 시작으로">A←현재</button>
+  <div class="row loop" id="loopRow">
+    <button id="btnLoop" class="chip loop-badge" type="button" aria-pressed="false" title="구간 반복 — 누르면 지금 줄을 시작 줄로 잡습니다">🔁 반복</button>
+    <div class="loop-quick" role="group" aria-label="지금 줄부터 빠른 반복">
+      <button id="loopQ1" class="chip q" type="button" data-n="1" title="지금 줄 1장단(1줄)만 반복">이 줄만</button>
+      <button id="loopQ2" class="chip q" type="button" data-n="2" title="지금 줄부터 2장단(2줄) 반복">2줄</button>
+      <button id="loopQ3" class="chip q" type="button" data-n="3" title="지금 줄부터 3장단(3줄) 반복">3줄</button>
+      <button id="loopClear" class="chip ghost" type="button" title="구간 반복 해제">해제</button>
+    </div>
   </div>
 
   <div class="row syncer">
@@ -129,7 +132,14 @@
   <div class="sync-list" id="syncList"></div>
 </section>
 
+<div class="loopguide" id="loopGuide" hidden role="status" aria-live="polite">
+  <span class="lg-a" aria-hidden="true">A</span>
+  <span class="lg-text" id="loopGuideText">끝 줄을 탭하세요 · 같은 줄 다시 탭=1줄 반복</span>
+  <button id="loopGuideCancel" class="lg-x" type="button">취소</button>
+</div>
+
 <button class="fs-play" id="fsPlay" type="button" aria-pressed="false" aria-label="스크롤 시작">▶ 스크롤 시작</button>
+<button class="fs-loop" id="fsLoop" type="button" aria-pressed="false" aria-label="구간 반복">🔁 반복</button>
 <button class="fs-tap" id="fsTap" type="button" aria-pressed="false" aria-label="간편 탭 싱크 켜기">🎯 탭 싱크</button>
 <button class="fs-exit" id="fsExit" type="button" aria-label="전체화면 나가기">✕ 전체화면 나가기</button>
 
@@ -138,6 +148,6 @@
 <script src="assets/pitchshift.js?v=1"></script>
 <script src="../assets/wakelock.js?v=1"></script>
 <script src="assets/lines.js?v=1"></script>
-<script src="assets/app.js?v=4"></script>
+<script src="assets/app.js?v=5"></script>
 </body>
 </html>
